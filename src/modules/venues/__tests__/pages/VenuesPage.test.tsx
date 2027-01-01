@@ -202,7 +202,7 @@ describe('VenuesPage', () => {
 
         renderComponent();
 
-        expect(screen.getByText('Error loading venues')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the venues')).toBeInTheDocument();
 
         fireEvent.click(screen.getByRole('button', {name: /^Retry$/i}));
 

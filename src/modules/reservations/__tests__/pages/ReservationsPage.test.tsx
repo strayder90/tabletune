@@ -8,6 +8,8 @@ import {Provider} from 'react-redux';
 import {configureStore} from '@reduxjs/toolkit';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 
+import {FirestoreServiceError} from '@/services/errors';
+import {toAppError} from '@utils/errors/appError';
 import {ThemeProvider, theme as appTheme} from '@utils/mui';
 import ReservationsPage from '@modules/reservations/pages/ReservationsPage';
 import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
@@ -196,7 +198,7 @@ const defaultMockData = {
     // Settled successfully with no venues — NOT a failure. The venue-error rows
     // below flip this to prove the two are rendered differently.
     venuesError: false,
-    errorMessage: '',
+    error: null,
     handleRefetch: vi.fn(),
 };
 
@@ -327,14 +329,14 @@ describe('ReservationsPage', () => {
             ...defaultMockData,
             isError: true,
             isLoading: false,
-            errorMessage: 'Failed to load',
+            error: toAppError(new FirestoreServiceError('unavailable', 'reservations of org-1'), 'load-reservations'),
             handleRefetch,
         });
 
         renderReservationsPage();
 
-        expect(screen.getByText('Error loading reservations')).toBeInTheDocument();
-        expect(screen.getByText('Failed to load')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the reservations')).toBeInTheDocument();
+        expect(screen.queryByText(/org-1/)).not.toBeInTheDocument();
         const retryButton = screen.getByText('Retry');
         expect(retryButton).toBeInTheDocument();
 
@@ -560,11 +562,11 @@ describe('ReservationsPage — failed venue read', () => {
     });
 
     test('given the venue read FAILED, when the page renders, then the retryable error state shows instead of the empty state', () => {
-        mockUseReservationsPage.mockReturnValue({...defaultMockData, venuesError: true});
+        mockUseReservationsPage.mockReturnValue({...defaultMockData, venuesError: true, error: toAppError(new Error('x'), 'load-venues')});
 
         renderReservationsPage();
 
-        expect(screen.getByText('Unable to Load Venues')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the venues')).toBeInTheDocument();
         expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
         // NOT "this account has no reservations": the org-scoped reads are
         // disabled while the org is unknown, so they carry no data AND no error.
@@ -575,12 +577,12 @@ describe('ReservationsPage — failed venue read', () => {
     test('given the venue read FAILED, when the page renders, then the Add Reservation CTA is NOT offered', () => {
         // The org scope is unresolved, so the write would land in a tenant we
         // failed to read.
-        mockUseReservationsPage.mockReturnValue({...defaultMockData, venuesError: true});
+        mockUseReservationsPage.mockReturnValue({...defaultMockData, venuesError: true, error: toAppError(new Error('x'), 'load-venues')});
 
         renderReservationsPage();
 
         expect(screen.queryByText('Add Reservation')).not.toBeInTheDocument();
-        expect(screen.getByText('Unable to Load Venues')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the venues')).toBeInTheDocument();
     });
 
     test('given the venue read FAILED, when Retry is clicked, then the retry re-reads the venues', () => {
@@ -596,12 +598,12 @@ describe('ReservationsPage — failed venue read', () => {
 
     test('given the venue read FAILED, when the page renders, then no spinner is shown', () => {
         // A FAILED read is SETTLED — it must not read as "still resolving".
-        mockUseReservationsPage.mockReturnValue({...defaultMockData, venuesError: true, isLoading: false});
+        mockUseReservationsPage.mockReturnValue({...defaultMockData, venuesError: true, error: toAppError(new Error('x'), 'load-venues'), isLoading: false});
 
         renderReservationsPage();
 
         expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-        expect(screen.getByText('Unable to Load Venues')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the venues')).toBeInTheDocument();
     });
 
     test('given a resolved-but-EMPTY venue list, when the page renders, then the normal empty state still shows', () => {
@@ -617,7 +619,7 @@ describe('ReservationsPage — failed venue read', () => {
 
         renderReservationsPage();
 
-        expect(screen.queryByText('Unable to Load Venues')).not.toBeInTheDocument();
+        expect(screen.queryByText('Unable to load the venues')).not.toBeInTheDocument();
         expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
         expect(screen.queryByText('No Active Event')).not.toBeInTheDocument();
         expect(screen.getByText('No reservations found')).toBeInTheDocument();
@@ -866,8 +868,8 @@ describe('ReservationsPage — route-based detail modal', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Check'}));
         const {onSuccess, onError} = mockUpdateMutate.mock.lastCall![1];
 
-        act(() => onError(new Error('This table is already reserved during that time.')));
-        expect(screen.getByText('This table is already reserved during that time.')).toBeInTheDocument();
+        act(() => onError(new FirestoreServiceError('reservation/table-conflict', 'x')));
+        expect(screen.getByText('Table already reserved')).toBeInTheDocument();
         expect(mockNavigate).not.toHaveBeenCalledWith('/operations/reservations');
 
         onSuccess();
@@ -1202,7 +1204,7 @@ describe('ReservationsPage — interactions', () => {
         expect(screen.queryByText('Edit')).not.toBeInTheDocument();
     });
 
-    test('delete action opens confirm dialog and confirms', () => {
+    test('deletes after a question that stays open until the booking is gone', async () => {
         renderWithData('res-1', 'Guest One');
 
         fireEvent.click(screen.getByLabelText('Actions for Guest One'));
@@ -1212,7 +1214,11 @@ describe('ReservationsPage — interactions', () => {
 
         fireEvent.click(screen.getByRole('button', {name: 'Delete'}));
 
-        expect(mockDeleteMutate).toHaveBeenCalledWith('res-1');
+        expect(mockDeleteMutate).toHaveBeenCalledWith('res-1', {onSuccess: expect.any(Function)});
+        // A refused deletion must not look like one that worked.
+        expect(screen.getByText('Delete Reservation?')).toBeInTheDocument();
+        act(() => mockDeleteMutate.mock.lastCall![1].onSuccess());
+        await waitFor(() => expect(screen.queryByText('Delete Reservation?')).not.toBeInTheDocument());
     });
 
     test('delete confirm dialog cancel dismisses without deleting', () => {
@@ -1697,8 +1703,8 @@ describe('ReservationsPage — mobile filters sheet', () => {
     test('given loading, error or venue-error on mobile, then no trigger or sheet is rendered', () => {
         const earlyReturns = [
             {isLoading: true},
-            {isError: true, errorMessage: 'Failed to load'},
-            {venuesError: true},
+            {isError: true, error: toAppError(new Error('x'), 'load-reservations')},
+            {venuesError: true, error: toAppError(new Error('x'), 'load-venues')},
         ];
 
         for (const earlyReturn of earlyReturns) {
@@ -1722,11 +1728,11 @@ describe('ReservationsPage — mobile filters sheet', () => {
     });
 
     test('given an open sheet, when the reservations query errors and then recovers, then the sheet stays closed and filters survive', async () => {
-        await expectSheetResetAfterEarlyReturn({isError: true, errorMessage: 'Failed to load'});
+        await expectSheetResetAfterEarlyReturn({isError: true, error: toAppError(new Error('x'), 'load-reservations')});
     });
 
     test('given an open sheet, when the venue read fails and then recovers, then the sheet stays closed and filters survive', async () => {
-        await expectSheetResetAfterEarlyReturn({venuesError: true});
+        await expectSheetResetAfterEarlyReturn({venuesError: true, error: toAppError(new Error('x'), 'load-venues')});
     });
 
     test('given an open sheet, when Retry succeeds after a venue error, then the sheet stays closed and filters survive', async () => {

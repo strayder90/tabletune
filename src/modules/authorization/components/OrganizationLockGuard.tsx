@@ -6,6 +6,7 @@ import PageLoader from '@modules/app/components/PageLoader';
 import AccountOffScreen from '@modules/authorization/components/AccountOffScreen';
 import {useOwnedOrganization, useStartTrial} from '@/hooks/organizations.hooks';
 import {useOrganizationLock} from '@/hooks/useOrganizationLock';
+import {toLoadError} from '@utils/errors/appError';
 
 interface OrganizationLockGuardProps {
     /** What the main owner sees in place of the app. Comes from `routes.tsx`, because it belongs to another module. */
@@ -21,7 +22,7 @@ function OrganizationLockGuard({ownerPage}: OrganizationLockGuardProps) {
     const lock = useOrganizationLock();
     const ownedOrganization = useOwnedOrganization();
     // Every page of a signed-in person opens through here, so this is where a first login is noticed.
-    const {hasFailed, retry} = useStartTrial();
+    const {hasFailed, error, retry} = useStartTrial();
 
     if (lock === 'loading') return <PageLoader isSignedIn />;
 
@@ -30,7 +31,7 @@ function OrganizationLockGuard({ownerPage}: OrganizationLockGuardProps) {
     if (!ownedOrganization) return <AccountOffScreen reason={lock} />;
 
     // Here for the first time: the free days begin now, and the rules let nothing be saved before that.
-    if (lock === 'ended' && !ownedOrganization.trialStartedAt) return hasFailed ? <ErrorState onRetry={retry} /> : <PageLoader isSignedIn />;
+    if (lock === 'ended' && !ownedOrganization.trialStartedAt) return hasFailed ? <ErrorState error={toLoadError(error, 'load-account')} onRetry={retry} /> : <PageLoader isSignedIn />;
 
     return OWNER_PATHS.some((path) => matchPath(path, pathname)) ? <Outlet /> : ownerPage;
 }

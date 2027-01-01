@@ -1,6 +1,7 @@
 import type {CustomerChange} from '@/hooks/administration.hooks';
 import type {AppUser, Organization, Payment} from '@/types/firestore';
 import type {OrganizationAccess} from '@/utils/organizationAccess';
+import type {ShownError} from '@utils/errors/types';
 
 export type AdministrationTab = 'requests' | 'customers' | 'support';
 
@@ -40,7 +41,7 @@ export interface CustomerActionProps {
     open: boolean;
     customer: Customer;
     busy: boolean;
-    error: string | null;
+    error: ShownError | null;
     onClose: () => void;
     onConfirm: (change: CustomerChange) => void;
 }

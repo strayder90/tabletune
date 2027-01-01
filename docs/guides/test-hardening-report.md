@@ -121,7 +121,10 @@ not line coverage. Every test has its own restaurant, real emulators, and checks
 Confirmed on the unchanged app. Each has a test named `KNOWN DEFECT: …` that describes the right behaviour and is marked as
 expected to fail, so nobody mistakes the defect for the intention.
 
-### 1. A refused deletion looks like a success (medium)
+**Later:** defects 1 and 2 were repaired with the [error handling](../engineering/error-handling.md), and their tests are normal tests now. 3, 4
+and 5 are open.
+
+### 1. A refused deletion looks like a success (medium, repaired)
 
 - **Where:** deleting a booking from the list of reservations.
 - **Reproduce:** open the delete dialog, lose the right to delete or the connection, and confirm. The dialog closes without a word
@@ -131,7 +134,7 @@ expected to fail, so nobody mistakes the defect for the intention.
 - **Smallest repair:** keep the dialog open until the answer, and show the error in it.
 - **Security and speed:** none. The rules did their work.
 
-### 2. An approved sign-up can become declined (low)
+### 2. An approved sign-up can become declined (low, repaired)
 
 - **Where:** Administration, two administrators with the same request.
 - **Reproduce:** one approves while the other declines. The customer exists, but the request says "declined".

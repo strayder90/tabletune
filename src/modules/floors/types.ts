@@ -1,4 +1,12 @@
 import type {FloorMap, FloorMapUsageEvent} from '@/types/firestore';
+import type {FloorPlanFile} from '@modules/floorEditor/utils/floorPlanFile';
+import type {ShownError} from '@utils/errors/types';
+import type {FirestoreServiceError} from '@/services/errors';
+
+interface FloorImport {
+    venueId: string;
+    create: (plan: FloorPlanFile, name: string) => Promise<void>;
+}
 
 // ── Form Values ──
 export interface CreateFloorMapFormValues {
@@ -43,12 +51,13 @@ export interface MobileFloorMapCardProps {
 }
 
 export interface CreateFloorMapDialogProps {
+    floorImport?: FloorImport;
     defaultFloorCount?: 1 | 2;
     open: boolean;
     onClose: () => void;
     onSubmit: (data: CreateFloorMapFormValues) => void;
     isSubmitting: boolean;
-    submitError: string | null;
+    submitError: ShownError | null;
     floorMap?: FloorMap | null;
 }
 
@@ -58,14 +67,14 @@ export interface RenameFloorMapDialogProps {
     onClose: () => void;
     onSubmit: (newName: string) => void;
     isSubmitting: boolean;
-    submitError: string | null;
+    submitError: ShownError | null;
 }
 
 export interface DeleteFloorMapDialogProps {
     open: boolean;
     floorMap: FloorMap | null;
     isSubmitting: boolean;
-    submitError: string | null;
+    submitError: ShownError | null;
     onClose: () => void;
     onConfirm: (mapId: string) => void;
     /** Events currently referencing the map — rendered in the error branch when deletion is blocked. */
@@ -73,6 +82,7 @@ export interface DeleteFloorMapDialogProps {
 }
 
 export interface UseFloorMapsReturn {
+    floorImport?: FloorImport;
     defaultFloorCount?: 1 | 2;
     floorMapsQuery: FloorMapsQueryResult;
     /**
@@ -82,6 +92,7 @@ export interface UseFloorMapsReturn {
      * not read).
      */
     venuesError: boolean;
+    venuesFailure?: FirestoreServiceError | null;
     isCreateOpen: boolean;
     renameTarget: FloorMap | null;
     deleteTarget: FloorMap | null;
@@ -91,10 +102,10 @@ export interface UseFloorMapsReturn {
     isRenaming: boolean;
     isDeleting: boolean;
     isSettingActive: boolean;
-    createError: string | null;
-    renameError: string | null;
-    deleteError: string | null;
-    setActiveError: string | null;
+    createError: ShownError | null;
+    renameError: ShownError | null;
+    deleteError: ShownError | null;
+    setActiveError: ShownError | null;
     openCreate: () => void;
     closeCreate: () => void;
     openRename: (map: FloorMap) => void;
@@ -119,7 +130,7 @@ export interface UseFloorMapsReturn {
     isEditOpen: boolean;
     editTarget: FloorMap | null;
     isUpdating: boolean;
-    updateError: string | null;
+    updateError: ShownError | null;
     openEdit: (map: FloorMap) => void;
     closeEdit: () => void;
     handleUpdate: (mapId: string, data: CreateFloorMapFormValues, onSuccess?: () => void) => void;

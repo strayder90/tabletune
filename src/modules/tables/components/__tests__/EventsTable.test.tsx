@@ -56,17 +56,18 @@ describe('EventsTable', () => {
         const onRefetch = vi.fn();
         renderComponent({isError: true, error: new Error('Failed to fetch'), onRefetch});
 
-        expect(screen.getByText('Failed to fetch')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the events')).toBeInTheDocument();
+        expect(screen.queryByText(/Failed to fetch/)).not.toBeInTheDocument();
 
         const retryButton = screen.getByText('Retry');
         fireEvent.click(retryButton);
         expect(onRefetch).toHaveBeenCalled();
     });
 
-    test('renders error state with default message when no error message', () => {
+    test('says what is missing also when the error says nothing', () => {
         renderComponent({isError: true, error: null});
 
-        expect(screen.getByText('Failed to load events')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the events')).toBeInTheDocument();
     });
 
     // ── Empty state ──

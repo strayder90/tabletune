@@ -12,7 +12,8 @@ import type {DocumentReference} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
 import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
-import {mapToFirestoreServiceError} from '@/services/errors';
+import {FirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
+import {confirmWrite} from '@/services/timedReads';
 import {getFloorMap} from '@/services/floorMaps';
 import {getTablesByFloorMap} from '@/services/tables';
 import {portableOrder} from '@/utils/floorOrder';
@@ -84,10 +85,10 @@ export async function getEventFloorMapsByVenue(venueId: string, organizationId: 
  */
 export async function createEventFloorMap(data: CreateEventFloorMapInput): Promise<string> {
     try {
-        const docRef = await addDoc(collection(db, COLLECTION_NAME), {
+        const docRef = await confirmWrite(addDoc(collection(db, COLLECTION_NAME), {
             ...data,
             createdAt: serverTimestamp(),
-        });
+        }));
 
         return docRef.id;
     } catch (error: unknown) {
@@ -102,7 +103,7 @@ export async function createEventFloorMap(data: CreateEventFloorMapInput): Promi
  */
 export async function deleteEventFloorMap(snapshotId: string): Promise<void> {
     try {
-        await deleteDoc(eventFloorMapDocRef(snapshotId));
+        await confirmWrite(deleteDoc(eventFloorMapDocRef(snapshotId)));
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to delete event floor map ${snapshotId}`);
     }
@@ -135,7 +136,7 @@ export async function createEventWithSnapshot(
         const floorMap = await getFloorMap(floorMapId);
 
         if (!floorMap) {
-            throw new Error(`FloorMap ${floorMapId} not found`);
+            throw new FirestoreServiceError('not-found', 'The floor map of the event no longer exists.');
         }
 
         // 2. Fetch all tables for this floor map (the snapshot data).
@@ -217,7 +218,7 @@ export async function createEventWithSnapshot(
         });
 
         // 7. Commit the batch
-        await batch.commit();
+        await confirmWrite(batch.commit());
 
         return eventDocRef.id;
     } catch (error: unknown) {

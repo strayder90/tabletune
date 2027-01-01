@@ -165,7 +165,7 @@ All venue staff who need to monitor and manage table and event operations for th
 ### Error Alert
 
 - While `isError` (events, direct floor-map, tables, reservations or day-to-day guests failed — legacy `eventFloorMaps`-path
-  errors are excluded): red `AppBanner` "Failed to load dashboard data." with **Retry**, which asks again only for what failed
+  errors are excluded): red `AppBanner` "Unable to load the overview" with **Retry**, which asks again only for what failed
 - **What is not known is never shown as free or as zero.** Numbers that need the missing data are a dash, and the floor preview
   is left out until every booking that can hold a table is there: event bookings and day-to-day guests. "No upcoming event"
   only shows when the events have really answered
@@ -468,7 +468,7 @@ All venue staff who need to monitor and manage table and event operations for th
    active (desktop header-row copy + mobile grid copy). `RecentActivityCard` and `EventFloorPreview` also require their
    independent capability gates (`activityLogs.view` / `floorPreview.view`) — see Permissions above
 2. **Loading gate:** While any query in the `useDashboardOverview` chain is loading, only the plain heading and the centered spinner render
-3. **Error alert:** A red "Failed to load dashboard data." alert with Retry shows when the events, direct floor-map, tables,
+3. **Error alert:** A red "Unable to load the overview" alert with Retry shows when the events, direct floor-map, tables,
    reservations or day-to-day guests fail. Errors from the two legacy `eventFloorMaps`-chain queries are excluded (best-effort
    fallback path — one of the two floor-map queries is a guaranteed-miss, so a permission failure there must not
    surface a permanent error). Without the events there is neither a no-active-event banner nor an empty state
@@ -508,7 +508,7 @@ All venue staff who need to monitor and manage table and event operations for th
 ## Edge Cases
 
 - **Loading:** Spinner shown until every query in the chain settles
-- **Query error:** Red "Failed to load dashboard data." alert with Retry (events / direct floor-map / tables / reservations /
+- **Query error:** Red "Unable to load the overview" alert with Retry (events / direct floor-map / tables / reservations /
   day-to-day guests — legacy eventFloorMaps-path errors are suppressed); a dash instead of unknown numbers and no floor preview
 - **No active event (event-only venue or no venue):** Info banner + centered empty state shown; metric cards, Recent Activity card, floor preview,
   and the Live Operations Feed heading are all hidden

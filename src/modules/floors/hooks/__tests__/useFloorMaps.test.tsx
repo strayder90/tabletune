@@ -6,6 +6,7 @@ import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import type {FloorMap, FloorMapUsageEvent} from '@/types/firestore';
 import {floorMapKeys} from '@/hooks/queryKeys';
 import {useFloorMaps} from '@modules/floors/hooks/useFloorMaps';
+import {createPermissionGate, createRoleGate} from '@/testing/permissionGate';
 
 // ── Mocks ──
 const {mockDuplicateMutate, mockCreateMutate, mockUpdateMutate, mockSetActiveMutate, mockDeleteMutate} = vi.hoisted(() => ({
@@ -17,6 +18,11 @@ const {mockDuplicateMutate, mockCreateMutate, mockUpdateMutate, mockSetActiveMut
 }));
 
 const mockSelectUser = vi.hoisted(() => vi.fn());
+const importPlan = vi.hoisted(() => vi.fn());
+const permissions = vi.hoisted(() => vi.fn());
+
+vi.mock('@/services/floorPlanPersistence', () => ({importFloorPlan: importPlan}));
+vi.mock('@/hooks/permissions.hooks', () => ({usePermissionGate: permissions}));
 
 const mockGetFloorMapUsage = vi.hoisted(() => vi.fn());
 
@@ -146,6 +152,7 @@ describe('useFloorMaps', () => {
         vi.clearAllMocks();
         deleteOptions = {};
         mockSelectUser.mockReturnValue({uid: 'user-1'});
+        permissions.mockReturnValue(createPermissionGate());
         // Settled-by-default venue/org, matching every pre-existing row in this
         // suite (which is about the delete/usage behaviour, not org resolution).
         mockUseActiveVenue.mockReturnValue(resolvedActiveVenue());
@@ -153,6 +160,23 @@ describe('useFloorMaps', () => {
             disabledFloorMapQuery({data: [], refetch: vi.fn()})
         );
         mockUseUsersByOrganization.mockReturnValue({data: [], isLoading: false, isError: false});
+    });
+
+    test('requires both create permissions and imports the layout into the active venue as an inactive copy', async () => {
+        permissions.mockReturnValue(createRoleGate({resources: ['floors']}));
+        const {result, rerender} = renderHook(() => useFloorMaps(), {wrapper: createWrapper()});
+
+        expect(result.current.floorImport).toBeUndefined();
+        permissions.mockReturnValue(createPermissionGate());
+        rerender();
+        const floor = {canvasWidth: 800, canvasHeight: 700, name: 'Old', backgroundColor: '#333333', gridStep: 24, structureElements: []};
+
+        await act(async () => {
+            await result.current.floorImport!.create({format: 'tabletune-floor-plan', version: 2, floor, tables: []}, 'New');
+        });
+        expect(importPlan).toHaveBeenCalledWith({...floor, name: 'New', venueId: 'venue-1', organizationId: 'org-1',
+            createdBy: 'user-1', activeMap: false}, []);
+        expect(result.current.successMessage).toContain('inactive');
     });
 
     test('duplicates under a free name and reports the inactive copy, or the reason it failed', () => {
@@ -166,7 +190,7 @@ describe('useFloorMaps', () => {
         act(() => options.onSuccess());
         expect(result.current.successMessage).toBe('Created Terrace copy 2. The copy is inactive.');
         act(() => options.onError(new Error('Offline')));
-        expect(result.current.setActiveError).toBe('Offline');
+        expect(result.current.setActiveError).toMatchObject({title: 'The floor map wasn’t created'});
     });
 
     test('openDelete sets deleteTarget / closeDelete clears it (error retained during exit)', () => {
@@ -183,15 +207,11 @@ describe('useFloorMaps', () => {
         act(() => {
             result.current.handleDelete('map-1');
         });
-        const guardError = new Error(
-            'This floor map cannot be deleted because it is already in use by events.'
-        );
+        const guardError = Object.assign(new Error('x'), {code: 'floor-map-reserved'});
         act(() => {
             deleteOptions.onError?.(guardError);
         });
-        expect(result.current.deleteError).toBe(
-            'This floor map cannot be deleted because it is already in use by events.'
-        );
+        expect(result.current.deleteError).toMatchObject({title: 'This floor map has reservations'});
 
         // 3. closeDelete clears target but RETAINS error — prevents confirm-view
         // flash during MUI Dialog exit animation (mirrors closeEdit pattern).
@@ -199,9 +219,7 @@ describe('useFloorMaps', () => {
             result.current.closeDelete();
         });
         expect(result.current.deleteTarget).toBeNull();
-        expect(result.current.deleteError).toBe(
-            'This floor map cannot be deleted because it is already in use by events.'
-        );
+        expect(result.current.deleteError).toMatchObject({title: 'This floor map has reservations'});
 
         // 4. Next openDelete clears stale error and sets new target
         act(() => {
@@ -229,17 +247,13 @@ describe('useFloorMaps', () => {
             expect.anything()
         );
 
-        const guardError = new Error(
-            'This floor map cannot be deleted because it is already in use by events.'
-        );
+        const guardError = Object.assign(new Error('x'), {code: 'floor-map-reserved'});
 
         act(() => {
             deleteOptions.onError?.(guardError);
         });
 
-        expect(result.current.deleteError).toBe(
-            'This floor map cannot be deleted because it is already in use by events.'
-        );
+        expect(result.current.deleteError).toMatchObject({title: 'This floor map has reservations'});
         // Dialog stays open — the in-use target is NOT cleared on rejection.
         expect(result.current.deleteTarget).toEqual(mockFloorMap);
     });
@@ -295,9 +309,7 @@ describe('useFloorMaps', () => {
         await act(async () => {});
 
         expect(mockGetFloorMapUsage).toHaveBeenCalledWith('map-1');
-        expect(result.current.deleteError).toBe(
-            'This floor map cannot be deleted because it is already in use by events.'
-        );
+        expect(result.current.deleteError).toMatchObject({title: 'This floor map is still in use'});
         expect(result.current.deleteUsage).toEqual([usageEntry]);
         // Dialog stays open — the in-use target is NOT cleared on rejection.
         expect(result.current.deleteTarget).toEqual(mockFloorMap);
@@ -319,7 +331,7 @@ describe('useFloorMaps', () => {
         await act(async () => {});
 
         expect(mockGetFloorMapUsage).not.toHaveBeenCalled();
-        expect(result.current.deleteError).toBe('Something exploded');
+        expect(result.current.deleteError).toMatchObject({title: 'The floor map wasn’t deleted'});
         expect(result.current.deleteUsage).toBeNull();
     });
 
@@ -419,9 +431,7 @@ describe('useFloorMaps', () => {
         // Silent catch path: guard error message stays, no usage list populated,
         // no unhandled rejection (the awaited act would surface it).
         expect(mockGetFloorMapUsage).toHaveBeenCalledWith('map-1');
-        expect(result.current.deleteError).toBe(
-            'This floor map cannot be deleted because it is already in use by events.'
-        );
+        expect(result.current.deleteError).toMatchObject({title: 'This floor map is still in use'});
         expect(result.current.deleteUsage).toBeNull();
     });
 
@@ -950,7 +960,7 @@ describe('useFloorMaps', () => {
         });
 
         expect(result.current.isCreateOpen).toBe(true);
-        expect(result.current.createError).toBe('Create failed');
+        expect(result.current.createError).toMatchObject({title: 'The floor map wasn’t created'});
     });
 
     test('handleCreate runs its onSuccess callback when the caller supplies one', () => {
@@ -1017,7 +1027,7 @@ describe('useFloorMaps', () => {
             lastMutateOptions(mockUpdateMutate).onError?.(new Error('Rename failed'));
         });
 
-        expect(result.current.renameError).toBe('Rename failed');
+        expect(result.current.renameError).toMatchObject({title: 'The floor wasn’t saved'});
         // Dialog stays open so the operator can correct and retry.
         expect(result.current.renameTarget).toEqual(mockFloorMap);
     });
@@ -1066,7 +1076,7 @@ describe('useFloorMaps', () => {
             lastMutateOptions(mockUpdateMutate).onError?.(new Error('Update failed'));
         });
 
-        expect(result.current.updateError).toBe('Update failed');
+        expect(result.current.updateError).toMatchObject({title: 'The floor wasn’t saved'});
         expect(result.current.isEditOpen).toBe(true);
     });
 
@@ -1104,7 +1114,7 @@ describe('useFloorMaps', () => {
             lastMutateOptions(mockSetActiveMutate).onError?.(new Error('Toggle failed'));
         });
 
-        expect(result.current.setActiveError).toBe('Toggle failed');
+        expect(result.current.setActiveError).toMatchObject({title: 'The floor in use wasn’t changed'});
         const cached = queryClient.getQueryData<FloorMap[]>(floorMapKeys.byVenue('venue-1', 'org-1'));
         expect(cached?.find((m) => m.id === 'map-1')?.activeMap).toBe(false);
     });
@@ -1129,7 +1139,7 @@ describe('useFloorMaps', () => {
 
         // No `previous` snapshot exists, so there is nothing to restore — and the
         // failure must still surface.
-        expect(result.current.setActiveError).toBe('Toggle failed');
+        expect(result.current.setActiveError).toMatchObject({title: 'The floor in use wasn’t changed'});
     });
 
     test('handleSetActive with no venue and no org still scopes the mutation to empty strings', () => {

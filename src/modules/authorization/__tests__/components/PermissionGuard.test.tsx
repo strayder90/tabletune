@@ -143,7 +143,7 @@ describe('PermissionGuard', () => {
 
         renderGuard({resource: 'venues'});
 
-        expect(screen.getByText('Could not load your permissions')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load your account')).toBeInTheDocument();
         expect(screen.queryByText(/Protected Content/)).not.toBeInTheDocument();
         expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
     });
@@ -189,7 +189,7 @@ describe('PermissionGuard', () => {
 
         renderGuard({resource: 'venues', redirectTo: '/fallback'});
 
-        expect(screen.getByText('Could not load your permissions')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load your account')).toBeInTheDocument();
         expect(screen.queryByText('Fallback Page')).not.toBeInTheDocument();
     });
 
@@ -259,7 +259,7 @@ describe('PermissionGuard', () => {
         ).toBeInTheDocument();
         expect(screen.getByRole('button', {name: 'Go to dashboard'})).toBeInTheDocument();
         // The technical-details collapse stays hidden (no error is passed in).
-        expect(screen.queryByText('Show Technical Details')).not.toBeInTheDocument();
+        expect(screen.queryByText('Show details')).not.toBeInTheDocument();
     });
 
     test('the no-access action navigates to the dashboard', () => {
@@ -523,7 +523,7 @@ describe('PermissionGuard', () => {
 
             renderGuard({any: OR_GATE});
 
-            expect(screen.getByText('Could not load your permissions')).toBeInTheDocument();
+            expect(screen.getByText('Unable to load your account')).toBeInTheDocument();
             expect(screen.queryByText('No access')).not.toBeInTheDocument();
         });
 

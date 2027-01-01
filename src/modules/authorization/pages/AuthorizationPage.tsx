@@ -12,19 +12,20 @@ import {useAppDispatch, useAppSelector} from '@redux/hooks';
 import {selectVenue} from '@redux/venue/VenueSlice';
 import {useUser} from '@/hooks/users.hooks';
 import {isAccountOff, isStaffRole} from '@utils/roleUtils';
+import {toLoadError} from '@utils/errors/appError';
 
 function AuthorizationPage(): React.JSX.Element {
     const isAuthenticated: boolean = useAppSelector(selectIsAuthenticated);
     const authInitialized: boolean = useAppSelector(selectAuthInitialized);
     const authUser = useAppSelector(selectUser);
-    const {hasVenues, venues, isError, refetch} = useOnboardingGate();
+    const {hasVenues, venues, isError, error, refetch} = useOnboardingGate();
     const navigate: ReturnType<typeof useNavigate> = useNavigate();
     const dispatch = useAppDispatch();
     const {submitLogin, serverError} = useLoginActions();
 
     // The Firestore profile carries role + venueIds, which routing needs to send
     // org-assigned staff straight to /dashboard instead of onboarding.
-    const {data: profile, isError: profileFailed, refetch: refetchProfile} = useUser(authUser?.uid);
+    const {data: profile, isError: profileFailed, error: profileError, refetch: refetchProfile} = useUser(authUser?.uid);
     // Somebody whose account is turned off goes the same way: the dashboard's guard tells them.
     const skipsOnboarding: boolean = isStaffRole(profile?.role) || isAccountOff(profile);
 
@@ -82,7 +83,7 @@ function AuthorizationPage(): React.JSX.Element {
         // Wait for the Firestore profile before routing: staff must never flash
         // through /onboarding while their role is still resolving.
         if (profile === undefined) {
-            if (profileFailed) return <ErrorState onRetry={() => { void refetchProfile(); }} />;
+            if (profileFailed) return <ErrorState error={toLoadError(profileError, 'load-account')} onRetry={() => { void refetchProfile(); }} />;
 
             return <LoadingSpinner inline />;
         }
@@ -92,7 +93,7 @@ function AuthorizationPage(): React.JSX.Element {
         // a query failure with persisted hasVenues=true must not spin forever.
         // Staff skip this entirely — their routing never depends on owned venues.
         if (!skipsOnboarding && isError && (hasVenues === null || (hasVenues && venues === undefined))) {
-            return <ErrorState onRetry={refetch} />;
+            return <ErrorState error={toLoadError(error, 'load-venues')} onRetry={refetch} />;
         }
 
         // Loading indicator under the logo until the gate resolves AND the effect

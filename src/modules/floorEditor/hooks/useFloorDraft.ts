@@ -5,6 +5,8 @@ import type {CanvasObject} from '@modules/floorEditor/utils/canvasTools';
 import {floorAtLevel, type FloorLevel} from '@/utils/floorLevels';
 import {moveStructures} from '@modules/floorEditor/utils/structureGeometry';
 import type {FloorPlan} from '@modules/floorEditor/utils/floorPlanChanges';
+import {toShownError} from '@utils/errors/appError';
+import type {ShownError} from '@utils/errors/types';
 
 import type {useFloorPersistence} from './useFloorPersistence';
 
@@ -48,7 +50,7 @@ export function useFloorDraft(backend: Backend, floor: FloorMap | null, tables: 
     const saving = useRef(false);
     const lastMerge = useRef<{key: string; at: number} | null>(null);
     const [busy, setBusy] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError] = useState<ShownError | null>(null);
     const base = (): Draft => current.current ?? {floor, tables: tables ?? [], history: [], level};
     const publish = (next: Draft | null) => {current.current = next; setDraft(next);};
 
@@ -184,7 +186,7 @@ export function useFloorDraft(backend: Backend, floor: FloorMap | null, tables: 
             origin.current = null; past.current = []; future.current = [];
             publish(null);
         } catch (cause) {
-            setError(cause instanceof Error ? cause.message : 'Unable to save the floor draft.');
+            setError(toShownError(cause, 'save-floor'));
         } finally {
             saving.current = false; setBusy(false);
         }

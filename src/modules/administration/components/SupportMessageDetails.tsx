@@ -23,6 +23,7 @@ import {resolveRoleLabel} from '@modules/settings/constants/accountLabels';
 import type {SupportMessage} from '@/types/firestore';
 import {toShownLogin} from '@/utils/teamLogin';
 import {formButtonSx, wordsOnlyWhenTightSx} from '@utils/mui/formButtonSx';
+import type {ShownError} from '@utils/errors/types';
 
 interface SupportMessageDetailsProps {
     open: boolean;
@@ -30,7 +31,7 @@ interface SupportMessageDetailsProps {
     /** Missing for an organization from before there were records. */
     organizationName: string | undefined;
     busy: boolean;
-    error: string | null;
+    error: ShownError | null;
     onClose: () => void;
     onStatusChange: (status: SupportMessage['status']) => void;
     onDelete: () => void;
@@ -70,7 +71,7 @@ function SupportMessageDetails({open, message, organizationName, busy, error, on
                 </>
             )}
         >
-            {error && <ErrorBanner message={error} />}
+            {error && <ErrorBanner error={error} />}
             <DetailSection title='Message' Icon={EditNoteOutlined}>
                 <Stack spacing={1} sx={{py: 0.5, alignItems: 'flex-start'}}>
                     <SupportTopicPill topic={topic} />

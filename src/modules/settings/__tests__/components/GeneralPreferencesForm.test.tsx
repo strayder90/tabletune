@@ -250,7 +250,7 @@ describe('GeneralPreferencesForm', () => {
 
         await submit();
 
-        expect(screen.getByText('Quota exceeded')).toBeInTheDocument();
+        expect(screen.getByRole('alert')).toHaveTextContent('Your preferences weren’t saved');
         expect(screen.queryByText('Preferences saved.')).not.toBeInTheDocument();
     });
 
@@ -347,7 +347,7 @@ describe('GeneralPreferencesForm', () => {
         const bar = actionBar();
         const children = Array.from(bar.parentElement?.children ?? []);
 
-        expect(children.indexOf(screen.getByText('Quota exceeded'))).toBeLessThan(children.indexOf(bar));
+        expect(children.indexOf(screen.getByRole('alert'))).toBeLessThan(children.indexOf(bar));
         expect(children[children.length - 1]).toBe(bar);
         expect(bar.querySelectorAll('button')).toHaveLength(2);
     });

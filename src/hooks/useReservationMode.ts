@@ -24,6 +24,7 @@ export function useReservationMode() {
     const isVenueKnown = venue.venuesResolved;
     const isResolved = isVenueKnown && (!venue.id || events.data !== undefined);
     const error = venue.venuesError || events.isError;
+    const failure: unknown = venue.venuesFailure ?? events.error;
 
     const retry = useStableCallback(() => {
         if (venue.venuesError) venue.refetchVenues();
@@ -47,10 +48,12 @@ export function useReservationMode() {
         now,
         isResolved,
         error,
+        /** What went wrong then. */
+        failure,
         // A venue that opens every day has a schedule with or without an event, so nobody waits for the events to know that.
         canOpenSchedule: isVenueKnown && Boolean(dayToDayBusiness || activeEvent),
         retry,
-    }), [venueId, hours, dayToDayBusiness, activeEvent, tableEvent, cancelledEvent, isEventLive, servicePhase, hasOpenedSinceEvent, now, isVenueKnown, isResolved, error, retry]);
+    }), [venueId, hours, dayToDayBusiness, activeEvent, tableEvent, cancelledEvent, isEventLive, servicePhase, hasOpenedSinceEvent, now, isVenueKnown, isResolved, error, failure, retry]);
 }
 
 export type ReservationMode = ReturnType<typeof useReservationMode>;

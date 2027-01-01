@@ -1,3 +1,5 @@
+import type {AppError} from '@utils/errors/types';
+
 /** Shown by `NoticeSnackbar`. */
 export interface Notice {
     severity: 'success' | 'warning';
@@ -21,18 +23,17 @@ export interface AppErrorBoundaryProps {
 }
 
 export interface AppErrorBoundaryState {
-    error: unknown;
+    error: AppError | null;
     resetKey: string;
 }
 
 /** Props for the reusable ErrorState component */
 export interface ErrorStateProps {
-    /** Human-readable title (default: "Something Went Wrong") */
+    /** What failed. It brings its own words, and the details for support. */
+    error?: AppError | null;
+    /** Instead of the title and the words of the error. */
     title?: string;
-    /** Friendly description of what happened */
     description?: string;
-    /** Raw error object — logged to console, optionally shown in technical details */
-    error?: unknown;
     /** Retry callback — renders Retry button when provided */
     onRetry?: () => void;
     /** Primary action button config */
@@ -50,15 +51,13 @@ export interface ErrorStateProps {
 }
 
 export interface ErrorDialogProps {
-    open: boolean;
-    title?: string;
-    message: string;
-    /** Label for the primary action button (default: "Back to page"). */
-    actionLabel?: string;
-    /**
-     * Optional dismiss action. When omitted, no Cancel button or close icon
-     * is rendered and the dialog can only be exited via `onBackToPage`.
-     */
-    onCancel?: () => void;
-    onBackToPage: () => void;
+    /** The window is open while there is one. */
+    error: AppError | null;
+    /** The way on. */
+    action?: {
+        label: string;
+        onClick: () => void;
+    };
+    /** Left out when nothing behind the window can be used. */
+    onClose?: () => void;
 }

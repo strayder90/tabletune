@@ -16,7 +16,7 @@ import {onlyWithoutIndex, readFormattedDocument, readFormattedDocuments} from '@
 import {watchFormattedDocument, watchFormattedDocuments} from '@/services/liveReads';
 import type {Watch} from '@/services/liveReads';
 import {mapToFirestoreServiceError} from '@/services/errors';
-import {getDoc} from '@/services/timedReads';
+import {confirmWrite, getDoc} from '@/services/timedReads';
 import type {Event, CreateEventInput, UpdateEventInput} from '@/types/firestore';
 import {addLocalDays} from '@/utils/venue-time';
 
@@ -135,7 +135,7 @@ export async function createEvent(data: CreateEventInput): Promise<string> {
     };
 
     try {
-        const docRef = await addDoc(collection(db, COLLECTION_NAME), firestoreData);
+        const docRef = await confirmWrite(addDoc(collection(db, COLLECTION_NAME), firestoreData));
 
         return docRef.id;
     } catch (error: unknown) {
@@ -151,10 +151,10 @@ export async function createEvent(data: CreateEventInput): Promise<string> {
  */
 export async function updateEvent(eventId: string, data: UpdateEventInput): Promise<void> {
     try {
-        await updateDoc(eventDocRef(eventId), {
+        await confirmWrite(updateDoc(eventDocRef(eventId), {
             ...data,
             updatedAt: serverTimestamp(),
-        });
+        }));
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to update event ${eventId}`);
     }

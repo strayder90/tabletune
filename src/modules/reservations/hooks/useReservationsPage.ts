@@ -20,6 +20,7 @@ import {selectReservationTab} from '@redux/reservations/reservationsSelectors';
 import type {BookingGuest, ScheduleReservation} from '@/types/firestore';
 import type {TabType, ReservationDisplayData, StatsData} from '@modules/reservations/types';
 import {buildReservationDisplayData} from '@modules/reservations/types';
+import {toLoadError} from '@utils/errors/appError';
 
 /** Three digits or more, written the way people write phone numbers. */
 const PHONE_SEARCH = /^\+?(?:[\s()/.-]*\d){3,}[\s()/.-]*$/;
@@ -38,6 +39,7 @@ export function useReservationsPage() {
         ownerId,
         isLoading: isVenueLoading,
         venuesError,
+        venuesFailure,
         venuesResolved,
         refetchVenues,
     } = useActiveVenue();
@@ -323,10 +325,8 @@ export function useReservationsPage() {
     const isLoading =
         isVenueLoading || (!venuesResolved && !venuesError) || isOrgPending || isLoadingEvents || (Boolean(venueId && orgId) && events === undefined && !isEventsError) || isLoadingReservations;
     const isError = isEventsError || isReservationsError;
-    const errorMessage =
-        eventsError?.message ||
-        reservationsError?.message ||
-        'Something went wrong';
+    const error = toLoadError(venuesError ? venuesFailure : null, 'load-venues') ?? toLoadError(eventsError, 'load-events') ??
+        toLoadError(reservationsError, 'load-reservations');
 
     // The same objects between renders, so that the toolbar is only drawn again when something in it changes.
     const shownOperations = useMemo(() => ({...operations, tab: isGeneralMode ? 'day' as const : 'event' as const, setTab}), [operations, isGeneralMode, setTab]);
@@ -388,7 +388,7 @@ export function useReservationsPage() {
         isLoading,
         isError,
         venuesError,
-        errorMessage,
+        error,
         handleRefetch,
     };
 }

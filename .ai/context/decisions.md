@@ -370,6 +370,7 @@ createEventWithSnapshot() no longer batch-updates table documents.
 - A listener stays open for a minute after the last page that needs it, so going back and forth reads nothing again.
 - A refused listener falls back to the plain read and tries again every 30 seconds.
 - The own organization is live too, so that a plan or a pause reaches the whole team at once (since 2026-12-27).
+- A booking saved on this device shows as soon as the database has accepted it, before the listener reports it (since 2027-01-01). It is kept in memory only and compared by server time: `docs/pages/tanstack-query-hooks.md#saved-bookings-show-at-once`.
 - Guests, users, roles, venues and analytics are not live: they rarely change during service.
 
 **Consequences**:

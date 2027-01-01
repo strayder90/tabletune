@@ -93,7 +93,7 @@ collection with their roles, assigned venues, and active/disabled status. Full C
 Uses the shared shell described in [Shared Page Shell](../features/shared-page-shell.md); there is no per-page inline
 shell. Page-specific header values:
 
-- **Title:** "Users"; **helper:** "Manage users - N user(s)" (loading: "Manage users."; users error: "Failed to load users.").
+- **Title:** "Users"; **helper:** "Manage users - N user(s)" (loading: "Manage users."; users error: "Manage users").
 - **Header controls:** back arrow and desktop-only burger (`toggleDrawer`). The old Dashboard button is removed.
 - **Tools row:** desktop/tablet (sm+) keeps the original `StaffFilters` bar below the divider inside the constrained
   Container. Mobile (<sm) shows only a 44px-tall **Filters** trigger (`staff-filters-open`, tune + chevron icons, no
@@ -246,7 +246,7 @@ shell. Page-specific header values:
 - **Page clamped during render:** a filter change that removes the current page immediately shows the last valid page, with no empty intermediate frame.
 - **Filtered (no match):** "No users found." text
 - **Empty (no users):** `PeopleOutlined` icon + "No users yet" + "Add your first user"
-- **Error:** "Failed to load users. Please try again later."
+- **Error:** `ErrorState` "Unable to load the team" with Retry
 - **Edit mode:** Dialog pre-filled with user data (Phone Number from `staff.phoneNumber ?? ''`), password hidden, Active switch set; Save starts disabled until a tracked field changes
 - **Venue list failed to load (`venuesError`):** inside `CreateStaffDialog`'s Venues section, "Couldn't load venues —
   try again." replaces the venue cards. This is deliberately distinct from the empty case ("No venues yet — create a
@@ -267,7 +267,7 @@ shell. Page-specific header values:
    handler **fails closed**: with no resolved org (active venue not loaded, or the venues read failed) the create is
    a no-op rather than a write against the wrong scope.
    - **Never substitute `user.uid` for the org on any page.** A read scoped by the operator's own uid is a *cross-tenant*
-     query the rules deny — it surfaces as "Access denied" on a hard refresh, before `useActiveVenue()` resolves, while
+     query the rules deny — it surfaces as "You don’t have access" on a hard refresh, before `useActiveVenue()` resolves, while
      client-side navigation still appears to work off the cached result. This is the exact defect fixed on
      `/floor-maps` and `/operations/events` (see [Floor Maps](floor-maps.md) and [Events](events.md)); the rule here is
      why `StaffPage` was never affected.

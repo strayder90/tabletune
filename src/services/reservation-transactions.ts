@@ -9,7 +9,7 @@ import {
     ACTIVE_RESERVATION_STATUSES, bookingInterval, holdsSameTime, isTableTaken, keepsTable, requestedInterval, withoutUnclaimedTable,
     type TableBookingInterval,
 } from '@/services/reservation-availability';
-import {FirestoreServiceError, isConnectionError, isPermissionDeniedError, mapToFirestoreServiceError} from '@/services/errors';
+import {FirestoreServiceError, isConnectionError, isPermissionDeniedError, mapToFirestoreServiceError, UNCONFIRMED_CODE} from '@/services/errors';
 import {getEventWindow, isGuestPresent} from '@/utils/operations';
 
 type Changes = UpdateReservationInput | UpdateServiceReservationInput;
@@ -100,6 +100,8 @@ export function observeSavedReservations(observer: (saved: SavedReservation) => 
 type WriteRequest = {create: CreateData} | {id: string; changes: Changes; assignScheduled?: AssignScheduledScope;
     assignExisting?: {organizationId: string; venueId: string; originalTableId: string | null}} | {id: string; free: true} | {id: string; remove: true};
 
+const isRefusal = (error: unknown) => isPermissionDeniedError(mapToFirestoreServiceError(error, ''));
+
 /** How often a table is looked at again when others keep booking it at the same moment. */
 const MAX_ATTEMPTS = 5;
 
@@ -114,23 +116,65 @@ async function hasChangedSince(revisions: ReadonlyMap<string, number>): Promise<
     }
 }
 
-/**
- * A line that breaks right after the database took a new booking looks like a failure, and trying again would book twice.
- * Firestore's own second try can also end in a refusal then, because it changes a booking that somebody may only create.
- * So the database is asked once whether it has the booking. Without an answer the save counts as failed.
- */
-async function findCreated(ref: DocumentReference, error: unknown): Promise<SavedReservation | null> {
-    const failure = mapToFirestoreServiceError(error, '');
+/** A new booking that the database may or may not have. Its id tells them apart later, see `findUnconfirmedReservation`. */
+export class UnconfirmedReservationError extends FirestoreServiceError {
+    public readonly reservationId: string;
 
-    if (!isConnectionError(failure) && !isPermissionDeniedError(failure)) return null;
+    public constructor(reservationId: string) {
+        super(UNCONFIRMED_CODE, 'The database did not confirm the new reservation.');
+        this.reservationId = reservationId;
+    }
+}
 
+/** Asks the database whether it has this new booking. Whoever may not see it did not make it. Without an answer it fails. */
+async function findCreated(ref: DocumentReference): Promise<SavedReservation | null> {
     try {
         const snapshot = await getDoc(ref);
 
         return snapshot.exists() ? {id: ref.id, before: null, after: toReservation(ref.id, snapshot.data())} : null;
-    } catch {
-        return null;
+    } catch (error: unknown) {
+        if (isPermissionDeniedError(mapToFirestoreServiceError(error, ''))) return null;
+
+        throw new UnconfirmedReservationError(ref.id);
     }
+}
+
+/**
+ * A line that breaks right after the database took a change looks like a failure. For a new booking, trying again would book twice,
+ * so the database is asked once whether it has it. Firestore's own second try can also end in a refusal then, because it changes a
+ * booking that somebody may only create. Nothing is in doubt as long as the change was not sent.
+ */
+async function settleFailure(
+    ref: DocumentReference, request: WriteRequest, error: unknown, isSent: boolean, wasSentBefore: boolean
+): Promise<SavedReservation> {
+    const isLost = isConnectionError(mapToFirestoreServiceError(error, ''));
+
+    if ('create' in request && (wasSentBefore || (isSent && (isLost || isRefusal(error))))) {
+        const created = await findCreated(ref);
+
+        if (created) return created;
+    } else if (isSent && isLost) {
+        throw new FirestoreServiceError(UNCONFIRMED_CODE, 'The database did not confirm the change of the reservation.');
+    }
+
+    throw error;
+}
+
+function report(saved: SavedReservation, listening: Iterable<(saved: SavedReservation) => void>): void {
+    for (const observer of listening) {
+        try {
+            observer(saved);
+        } catch { /* The booking is made. Reported as failed, it would be made a second time. */ }
+    }
+}
+
+/** Looks again for a new booking that the database did not confirm. True when it is there after all. */
+export async function findUnconfirmedReservation(reservationId: string): Promise<boolean> {
+    const created = await findCreated(doc(db, 'reservations', reservationId));
+
+    if (created) report(created, observers);
+
+    return created !== null;
 }
 
 /**
@@ -145,35 +189,40 @@ export async function writeReservationAtomically(request: WriteRequest): Promise
     const ref = 'create' in request ? doc(collection(db, 'reservations')) : doc(db, 'reservations', request.id);
     const listening = [...observers];
 
+    // A booking of an earlier attempt can be there after all, whatever the last one says.
+    let wasSent = false;
+
     for (let attempt = 1; ; attempt += 1) {
-        const revisions = new Map<string, number>();
+        const progress: Progress = {revisions: new Map(), isSent: false};
 
         let saved: SavedReservation;
 
         try {
-            saved = await writeOnce(ref, request, revisions);
+            saved = await writeOnce(ref, request, progress);
         } catch (error: unknown) {
-            const isRefused = isPermissionDeniedError(error) || isPermissionDeniedError(mapToFirestoreServiceError(error, ''));
+            if (isRefusal(error) && attempt < MAX_ATTEMPTS && await hasChangedSince(progress.revisions)) {
+                wasSent ||= progress.isSent;
+                continue;
+            }
 
-            if (isRefused && attempt < MAX_ATTEMPTS && await hasChangedSince(revisions)) continue;
-            const created = 'create' in request ? await findCreated(ref, error) : null;
-
-            if (!created) throw error;
-            saved = created;
+            saved = await settleFailure(ref, request, error, progress.isSent, wasSent);
         }
 
-        for (const observer of listening) {
-            try {
-                observer(saved);
-            } catch { /* The booking is made. Reported as failed, it would be made a second time. */ }
-        }
+        report(saved, listening);
 
         return saved.id;
     }
 }
 
-/** `revisions` takes down which version of each table this attempt counted on. */
-async function writeOnce(ref: DocumentReference, request: WriteRequest, revisions: Map<string, number>): Promise<SavedReservation> {
+/** What an attempt takes down while it runs. */
+interface Progress {
+    /** Which version of each table it counted on. */
+    revisions: Map<string, number>;
+    /** The change went out to the database, so from now on a lost answer leaves it open whether it was saved. */
+    isSent: boolean;
+}
+
+async function writeOnce(ref: DocumentReference, request: WriteRequest, progress: Progress): Promise<SavedReservation> {
     return runTransaction(db, async (transaction) => {
         const snapshot = 'create' in request ? null : await transaction.get(ref);
 
@@ -367,6 +416,8 @@ async function writeOnce(ref: DocumentReference, request: WriteRequest, revision
             }
         }
 
+        const {revisions} = progress;
+
         revisions.clear();
 
         // All transaction reads precede writes.
@@ -374,6 +425,8 @@ async function writeOnce(ref: DocumentReference, request: WriteRequest, revision
             revisions.set(tableId, lock.revision);
             transaction.set(doc(db, 'reservationTableLocks', tableId), {...lock, revision: lock.revision + 1, lastReservationId: ref.id});
         }
+
+        progress.isSent = true;
 
         if ('remove' in operation) {
             transaction.delete(ref);

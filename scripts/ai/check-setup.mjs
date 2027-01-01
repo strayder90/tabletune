@@ -16,17 +16,24 @@ const LINKS = '.claude/skills';
 const INSTRUCTIONS = ['CLAUDE.md', 'AGENTS.md', '.ai/rules', SKILLS, '.claude/agents', '.opencode/agents', '.ai/orchestration'];
 const GATE = '.ai/rules/implementation-gate.md';
 const ENTRY_POINTS = ['AGENTS.md', 'CLAUDE.md', '.ai/orchestration/pipeline.md', '.ai/rules/review-rubric.md'];
+/** Files that everybody has to follow, and where they must be named. */
+const REQUIRED = {
+    [GATE]: ENTRY_POINTS,
+    '.ai/skills/error-handling/SKILL.md': [...ENTRY_POINTS, GATE],
+};
 /** A path in backticks from the top of the project, without placeholders such as `<feature>` or `*`. */
 const NAMED_PATH = /`((?:src|scripts|docs|e2e|performance|\.ai|\.claude|\.config|\.github|\.opencode)\/[\w./@-]+)`/g;
 
 const isFile = (path) => existsSync(path) && lstatSync(path).isFile();
 
 /** A valid rule is ineffective if the implementer or reviewer no longer loads it. */
-export function checkGate(root) {
-    if (!isFile(join(root, GATE))) return [`Missing mandatory rule ${GATE}`];
+export function checkRequired(root) {
+    return Object.entries(REQUIRED).flatMap(([rule, places]) => {
+        if (!isFile(join(root, rule))) return [`Missing mandatory rule ${rule}`];
 
-    return ENTRY_POINTS.filter((path) => !isFile(join(root, path)) || !readFileSync(join(root, path), 'utf8').includes(GATE))
-        .map((path) => `${path} must reference ${GATE}`);
+        return places.filter((path) => !isFile(join(root, path)) || !readFileSync(join(root, path), 'utf8').includes(rule))
+            .map((path) => `${path} must reference ${rule}`);
+    });
 }
 
 /** Skills that Claude Code cannot load, each with the reason. */
@@ -74,7 +81,7 @@ export function checkPaths(root) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-    const problems = [...checkSkills(root, process.argv.includes('--fix')), ...checkPaths(root), ...checkGate(root)];
+    const problems = [...checkSkills(root, process.argv.includes('--fix')), ...checkPaths(root), ...checkRequired(root)];
 
     for (const problem of problems) console.error(problem);
     console.log(problems.length ? `${problems.length} problem(s) in the AI setup` : 'The AI setup is in order');

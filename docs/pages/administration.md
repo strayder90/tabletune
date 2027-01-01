@@ -49,7 +49,7 @@ the message is marked as sent. **Send password email again** stays.
 An email that already has a login is refused, because whoever made that login knows its password. Delete the unused login
 in Firebase under Authentication, then approve again. The page loads at most 100 open requests.
 
-**Decline** marks the request `declined`; no account or message follows.
+**Decline** marks the request `declined`; no account or message follows. A request that another admin has approved meanwhile stays approved.
 
 **Chosen plans** shows what the owner wrote with their request. A click opens the details (`PlanRequestDetails`): the plan and
 price, what they use now, the message, and the address for the payment details. **Answer** opens an email to that address,

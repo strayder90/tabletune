@@ -53,6 +53,7 @@ If a required field is missing, send it back once. Findings go to coder, then re
 | Floor editor, canvas, event floor | `floor-editor` | `docs/pages/floor-canvas.md` |
 | Tests | `testing` | |
 | Bug or failing test | `debugging` | |
+| Anything new that can fail, error messages, retries | `error-handling` | `.ai/skills/error-handling/SKILL.md`, `docs/engineering/error-catalog.md` |
 | Mobile filter sheet | `replicating-native-mobile-filters` | |
 | Dependencies, Docker, build, lint | none | `.ai/workflows/` |
 

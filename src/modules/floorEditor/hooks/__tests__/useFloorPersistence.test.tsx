@@ -78,7 +78,7 @@ describe('saving a floor draft', () => {
         ['canDeleteTable', {floor, tables: [table]}],
         ['canUpdateFloor', {floor: {...floor, name: 'Renamed'}, tables: before.tables}],
     ])('needs %s', async (permission, after) => {
-        await expect(setup({[permission]: false}).result.current.save(before, after)).rejects.toThrow('permission');
+        await expect(setup({[permission]: false}).result.current.save(before, after)).rejects.toMatchObject({code: 'permission-denied'});
         await expect(setup().result.current.save(before, after)).resolves.toBeUndefined();
         expect(mocks.save).toHaveBeenCalledOnce();
     });
@@ -106,9 +106,9 @@ describe('importing a file', () => {
         const large = file('', 1024 * 1024 + 1);
 
         await act(() => denied.current.importFile(file('{}')));
-        expect(denied.current.error).toContain('permission');
+        expect(denied.current.error).toMatchObject({title: 'You don’t have access'});
         await act(() => allowed.current.importFile(large));
-        expect(allowed.current.error).toContain('1 MB');
+        expect(allowed.current.error).toMatchObject({title: 'The floor plan can’t be used', message: expect.stringContaining('1 MB')});
         expect(large.text).not.toHaveBeenCalled();
         expect(mocks.importPlan).not.toHaveBeenCalled();
     });

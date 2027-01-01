@@ -54,7 +54,7 @@ describe('deleting an event', () => {
     test('a lost connection stops it, and the event stays so that it can be repeated', async () => {
         failWhen((paths) => paths.some((path) => path.startsWith('reservations/')), 'unavailable');
 
-        await expect(remove()).rejects.toMatchObject({code: 'unavailable'});
+        await expect(remove()).rejects.toMatchObject({code: 'unconfirmed'});
         expect(db().read('events/gala')).toBeDefined();
         expect(db().list('reservations')).toHaveLength(2);
     });
@@ -62,7 +62,8 @@ describe('deleting an event', () => {
     test('a lost connection at the last step is no reason to leave the saved floor behind', async () => {
         failWhen((paths) => paths.includes('events/gala'), 'unavailable');
 
-        await expect(remove()).rejects.toMatchObject({code: 'unavailable'});
+        // The bookings are gone by then, so it must not read as if nothing had happened.
+        await expect(remove()).rejects.toMatchObject({code: 'deletion/incomplete'});
         expect(db().read('events/gala')).toBeDefined();
         expect(db().read('eventFloorMaps/copy')).toBeDefined();
     });

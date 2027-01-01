@@ -7,6 +7,7 @@ import type {PermissionActionValue, PermissionExpression} from '@/utils/permissi
 import type {AccountFormValues} from '@modules/settings/forms/accountSchema';
 import type {ChangePasswordFormValues} from '@modules/settings/forms/changePasswordSchema';
 import type {GeneralPreferencesFormValues} from '@modules/settings/forms/generalPreferencesSchema';
+import type {ShownError} from '@utils/errors/types';
 
 /**
  * Accent color vocabulary for the settings catalogue. Each token resolves to a
@@ -149,8 +150,8 @@ export interface SettingsFormSubmission<TValues extends FieldValues> {
     errors: FieldErrors<TValues>;
     onSubmit: (event?: BaseSyntheticEvent) => Promise<void>;
     isPending: boolean;
-    /** Message of the last failed submit, or `null`. */
-    submitError: string | null;
+    /** The last failed submit, or `null`. */
+    submitError: ShownError | null;
     /** True once a submit settled successfully (cleared when the next one starts). */
     isSaved: boolean;
 }

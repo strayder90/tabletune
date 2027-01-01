@@ -1,6 +1,7 @@
 import {createAsyncThunk} from '@reduxjs/toolkit';
 
 import {
+    AuthorizationServiceError,
     loginUser,
     logoutUser,
     mapFirebaseUserToAuthUser,
@@ -10,6 +11,11 @@ import {login, logout, setAuthInitialized} from '@redux/authentication/Authentic
 import {clearVenue} from '@redux/venue/VenueSlice';
 import type {AppDispatch} from '@redux/store';
 import type {LoginWithEmailPayload, User} from '@redux/authentication/types';
+
+/** Redux holds plain values only, so the page gets the code and finds the words for it. */
+function readErrorCode(error: unknown): string {
+    return error instanceof AuthorizationServiceError ? error.code : 'auth/unknown';
+}
 
 let unsubscribeAuthStateListener: (() => void) | null = null;
 
@@ -60,9 +66,7 @@ export const loginWithEmailThunk = createAsyncThunk<User, LoginWithEmailPayload,
 
             return mappedUser;
         } catch (error: unknown) {
-            const message: string = error instanceof Error ? error.message : 'Unable to sign in. Please try again.';
-
-            return thunkApi.rejectWithValue(message);
+            return thunkApi.rejectWithValue(readErrorCode(error));
         }
     }
 );
@@ -78,9 +82,7 @@ export const logoutThunk = createAsyncThunk<void, void, {rejectValue: string}>(
             thunkApi.dispatch(logout());
             thunkApi.dispatch(clearVenue());
         } catch (error: unknown) {
-            const message: string = error instanceof Error ? error.message : 'Unable to log out. Please try again.';
-
-            return thunkApi.rejectWithValue(message);
+            return thunkApi.rejectWithValue(readErrorCode(error));
         }
     }
 );

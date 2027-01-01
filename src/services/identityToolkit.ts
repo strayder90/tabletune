@@ -69,7 +69,7 @@ function mapIdentityToolkitError(error: unknown, context: string): FirestoreServ
         default:
             return new FirestoreServiceError(
                 'auth/unknown',
-                `${context}: ${message ?? 'The authentication service returned an unexpected error.'}`
+                `${context}: The authentication service returned an unexpected error.`
             );
     }
 }

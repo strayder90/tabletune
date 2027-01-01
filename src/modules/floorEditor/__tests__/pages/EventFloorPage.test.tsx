@@ -399,17 +399,24 @@ describe('EventFloorPage', () => {
 
     // ── Error states ──
 
-    test('renders error when query has error', () => {
+    test('a floor that cannot be read says so without the words of the database, and can be asked for again', () => {
+        const refetch = vi.fn();
+
         mockUseResolveFloorMapId.mockReturnValue({
             data: undefined,
             isLoading: false,
             isError: true,
             error: new Error('Failed to fetch'),
+            refetch,
         });
+        mockUseFloorMap.mockReturnValue({data: undefined, isLoading: false, isError: false, refetch});
 
         render(renderTree());
 
-        expect(screen.getByText('Failed to load floor plan')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the floor')).toBeInTheDocument();
+        expect(screen.queryByText('Failed to fetch')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', {name: 'Retry'}));
+        expect(refetch).toHaveBeenCalledTimes(2);
     });
 
     test('renders error when auto-create has error', () => {
@@ -421,7 +428,7 @@ describe('EventFloorPage', () => {
 
         render(renderTree());
 
-        expect(screen.getByText('Failed to load floor plan')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the floor')).toBeInTheDocument();
     });
 
     // ── Data state ──
@@ -510,7 +517,7 @@ describe('EventFloorPage', () => {
             mockUseFloorMap.mockReturnValue({data: undefined, isLoading: false, isError: true, error: new Error('denied')});
             render(renderTree());
 
-            expect(screen.getByText('Failed to load floor plan')).toBeInTheDocument();
+            expect(screen.getByText('Unable to load the floor')).toBeInTheDocument();
             expect(MockFloorCanvas).not.toHaveBeenCalled();
         });
     });
@@ -1099,7 +1106,7 @@ describe('EventFloorPage', () => {
             answer({isError: true});
             render(renderTree());
             expect(screen.queryByTestId('mock-floor-canvas')).not.toBeInTheDocument();
-            expect(screen.getByText(/Unable to load the bookings/)).toBeInTheDocument();
+            expect(screen.getByText('Unable to say which tables are free')).toBeInTheDocument();
             fireEvent.click(screen.getByRole('button', {name: 'Retry'}));
             expect(refetch).toHaveBeenCalledOnce();
         } finally {

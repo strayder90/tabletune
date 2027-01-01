@@ -5,7 +5,6 @@ import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 
 import {raisedActionSx} from '@utils/mui/formButtonSx';
-import AppBanner from '@modules/app/components/AppBanner';
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import FloorPlanPageHeader from '@modules/floorEditor/components/FloorPlanPageHeader';
 import {useEvent} from '@/hooks/events.hooks';
@@ -41,6 +40,9 @@ import {joinQueries} from '@/utils/react-query/joinQueries';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import {eventBookingDefaults} from '@/utils/operations';
 import {resolveVenueTimeZone} from '@/utils/venue-time';
+import {toAppError, toShownError} from '@utils/errors/appError';
+import ErrorBanner from '@modules/app/components/ErrorBanner';
+import ErrorState from '@modules/app/components/ErrorState';
 
 const NO_TABLES: Table[] = [];
 
@@ -364,9 +366,10 @@ function EventFloorPage(): React.JSX.Element {
         // ── Error state ──
         if (hasFailed) {
             return (
-                <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', p: 3}}>
-                    <Typography color='error'>Failed to load floor plan</Typography>
-                </Box>
+                <ErrorState
+                    error={toAppError(queryResult.error ?? floorMapQuery.error, 'load-floor')}
+                    onRetry={() => { void queryResult.refetch(); void floorMapQuery.refetch(); }}
+                />
             );
         }
 
@@ -374,9 +377,7 @@ function EventFloorPage(): React.JSX.Element {
         if (bookings.isError) {
             return (
                 <Box sx={{p: 2}}>
-                    <AppBanner severity='error' action={<Button color='inherit' onClick={bookings.refetch}>Retry</Button>}>
-                        Unable to load the bookings of this event.
-                    </AppBanner>
+                    <ErrorBanner error={toAppError(bookings.error, 'load-availability')} action={{label: 'Retry', onClick: bookings.refetch}} />
                 </Box>
             );
         }
@@ -487,8 +488,7 @@ function EventFloorPage(): React.JSX.Element {
                         timeZone={timeZone}
                         canUpdate={canUpdateReservation}
                         pending={checkInMutation.isPending || freeMutation.isPending}
-                        error={(checkInMutation.error ?? freeMutation.error)?.message ?? ''}
-                        errorRevision={checkInMutation.failureCount + freeMutation.failureCount}
+                        error={toShownError(checkInMutation.error, 'check-in') ?? toShownError(freeMutation.error, 'free-table')}
                         onErrorClose={() => { checkInMutation.reset(); freeMutation.reset(); }}
                         onEdit={handleListEdit}
                         onCheckIn={handleCheckIn}
@@ -514,7 +514,7 @@ function EventFloorPage(): React.JSX.Element {
                     reservation={detailDisplayData}
                     onClose={handleDetailModalClose}
                     isCheckInPending={checkInMutation.isPending}
-                    errorMessage={checkInMutation.error?.message}
+                    error={toShownError(checkInMutation.error, 'check-in')}
                     onErrorClose={checkInMutation.reset}
                     hideFloorPlanAction
                     isCreatorLoading={isTeamLoading}

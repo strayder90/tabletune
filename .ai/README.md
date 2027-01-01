@@ -21,6 +21,7 @@ Every implementation starts with `.ai/rules/implementation-gate.md`.
 | Docs after a change | `syncing-docs-to-diff` |
 | Mobile filter sheet | `replicating-native-mobile-filters` |
 | Something slow, a benchmark, a speed limit | `performance` |
+| Something that can fail, an error message, a retry, a code such as TT-RES-001 | `error-handling` |
 
 Skills live in `.ai/skills/<name>/SKILL.md` and are linked into `.claude/skills/`, which OpenCode and Claude Code both
 read. To add one: create the folder with `name` and `description` frontmatter, then run `node scripts/ai/check-setup.mjs --fix`, which links it.
@@ -37,6 +38,7 @@ How all of this is checked: `docs/guides/ai-harness.md`.
 | Styling, state, routing, Firebase constraints | `rules/{styling,state,routing,firebase}-rules.md` |
 | Patterns and principles | `rules/design-patterns.md` |
 | How fast it has to be, and what may be claimed | `rules/performance-rules.md` |
+| What people may read when something fails | `skills/error-handling/SKILL.md` |
 
 ## How is it built?
 

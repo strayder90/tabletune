@@ -3,11 +3,15 @@ import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
+import {createWrapper} from '@/hooks/__tests__/testUtils';
+import {FirestoreServiceError} from '@/services/errors';
 import ScheduleReservationEditor from '@modules/reservations/schedule/components/ScheduleReservationEditor';
 import type {Event, GuestProfile, Reservation, ServiceReservation, VenueServiceHours} from '@/types/firestore';
 
 function render(component: React.ReactElement) {
-    return renderComponent(component, {wrapper: ({children}) => <LocalizationProvider dateAdapter={AdapterDayjs}>{children}</LocalizationProvider>});
+    const QueryWrapper = createWrapper();
+
+    return renderComponent(component, {wrapper: ({children}) => <QueryWrapper><LocalizationProvider dateAdapter={AdapterDayjs}>{children}</LocalizationProvider></QueryWrapper>});
 }
 
 const mocks = vi.hoisted(() => ({create: vi.fn(), update: vi.fn(), remove: vi.fn(), guest: vi.fn(), updateGuest: vi.fn(), scheduled: [] as ServiceReservation[], scheduledFailed: false,
@@ -82,7 +86,7 @@ describe('ScheduleReservationEditor', () => {
         expect(screen.getByText('Delete Reservation?')).toBeInTheDocument();
         const confirm = screen.getByRole('button', {name: 'Delete'});
         fireEvent.click(confirm);
-        await screen.findByText('Delete failed');
+        await screen.findByText('The reservation wasn’t deleted');
         expect(close).not.toHaveBeenCalled();
         fireEvent.click(confirm);
         await waitFor(() => expect(close).toHaveBeenCalled());
@@ -438,7 +442,7 @@ describe('ScheduleReservationEditor', () => {
         fireEvent.click(screen.getByRole('option', {name: /Alex Smith/}));
         fireEvent.change(screen.getByLabelText('Phone Number'), {target: {value: '+15550000000'}});
         fireEvent.click(screen.getByRole('button', {name: 'Create'}));
-        expect(await screen.findByText('Already assigned')).toBeInTheDocument();
+        expect(await screen.findByText('The table wasn’t assigned')).toBeInTheDocument();
         expect(mocks.updateGuest).not.toHaveBeenCalled();
         expect(mocks.create).not.toHaveBeenCalled();
     });
@@ -454,7 +458,7 @@ describe('ScheduleReservationEditor', () => {
         fireEvent.click(screen.getByRole('option', {name: /Alex Smith/}));
         fireEvent.change(screen.getByLabelText('Phone Number'), {target: {value: '+15550000000'}});
         fireEvent.click(screen.getByRole('button', {name: 'Create'}));
-        expect(await screen.findByText(/Reservation saved, but guest details/)).toBeInTheDocument();
+        expect(await screen.findByText('Guest details weren’t saved')).toBeInTheDocument();
         mocks.scheduled = [];
         view.rerender(<ScheduleReservationEditor {...props} initialTableId='t' onClose={close} />);
         expect(screen.getByRole('switch', {name: 'Add scheduled reservation'})).toBeDisabled();
@@ -474,12 +478,12 @@ describe('ScheduleReservationEditor', () => {
         render(<ScheduleReservationEditor {...props} reservation={{...existing, tableId: 't'}} onClose={close} onSavingChange={onSavingChange} />);
         fireEvent.change(screen.getByLabelText(/Last Name/), {target: {value: 'Jones'}});
         fireEvent.click(screen.getByRole('button', {name: 'Save'}));
-        expect(await screen.findByText('Offline')).toBeInTheDocument();
+        expect(await screen.findByText('The reservation wasn’t saved')).toBeInTheDocument();
         expect(onSavingChange.mock.calls).toEqual([[true], [false]]);
 
         // The reservation is stored now; the form stays for another try with the guest details.
         fireEvent.click(screen.getByRole('button', {name: 'Save'}));
-        expect(await screen.findByText(/Reservation saved, but guest details/)).toBeInTheDocument();
+        expect(await screen.findByText('Guest details weren’t saved')).toBeInTheDocument();
         expect(onSavingChange).toHaveBeenLastCalledWith(true);
         expect(close).not.toHaveBeenCalled();
     });
@@ -670,7 +674,7 @@ describe('ScheduleReservationEditor', () => {
     test('keeps the editor open when assignment fails', async () => {
         const close = vi.fn();
 
-        mocks.update.mockRejectedValue(new Error('Table already reserved'));
+        mocks.update.mockRejectedValue(new FirestoreServiceError('reservation/table-conflict', 'x'));
         render(<ScheduleReservationEditor {...props} reservation={{...existing, tableId: 't'}} onClose={close} />);
         fireEvent.change(screen.getByLabelText('Notes'), {target: {value: 'Changed'}});
         fireEvent.click(screen.getByRole('button', {name: 'Save'}));
@@ -679,13 +683,13 @@ describe('ScheduleReservationEditor', () => {
     });
 
     test('shows table conflicts in a dismissible error banner', async () => {
-        mocks.update.mockRejectedValue(new Error('This table is already reserved during that time.'));
+        mocks.update.mockRejectedValue(new FirestoreServiceError('reservation/table-conflict', 'x'));
         render(<ScheduleReservationEditor {...props} reservation={{...existing, tableId: 't'}} onClose={vi.fn()} />);
         fireEvent.change(screen.getByLabelText('Notes'), {target: {value: 'Changed'}});
         fireEvent.click(screen.getByRole('button', {name: 'Save'}));
         const banner = await screen.findByRole('alert');
 
-        expect(banner).toHaveTextContent('This table is already reserved during that time.');
+        expect(banner).toHaveTextContent('Table already reserved');
         expect(window.getComputedStyle(banner).borderLeftWidth).toBe('4px');
         fireEvent.click(screen.getByRole('button', {name: 'Close'}));
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
@@ -809,7 +813,7 @@ describe('ScheduleReservationEditor', () => {
         render(<ScheduleReservationEditor {...props} onClose={vi.fn()} />);
         enterGuest();
         fireEvent.click(screen.getByRole('button', {name: 'Create'}));
-        expect(await screen.findByText('Unable to save reservation.')).toBeInTheDocument();
+        expect(await screen.findByText('The reservation wasn’t saved')).toBeInTheDocument();
         expect(screen.getByLabelText(/First Name/)).toHaveValue('Ada');
     });
 
@@ -818,7 +822,7 @@ describe('ScheduleReservationEditor', () => {
         render(<ScheduleReservationEditor {...props} reservation={existing} canDelete onClose={vi.fn()} />);
         fireEvent.click(screen.getByRole('button', {name: 'Delete'}));
         fireEvent.click(screen.getByRole('button', {name: 'Delete'}));
-        expect(await screen.findByText('Unable to delete reservation.')).toBeInTheDocument();
+        expect(await screen.findByText('The reservation wasn’t deleted')).toBeInTheDocument();
     });
 
     test('closes on Cancel without saving', () => {

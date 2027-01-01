@@ -1,185 +1,45 @@
-import {act, render, screen, fireEvent, waitFor} from '@testing-library/react';
-import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
+import {fireEvent, render, screen} from '@testing-library/react';
+import {describe, expect, test, vi} from 'vitest';
+
+import {FirestoreServiceError} from '@/services/errors';
 import ErrorState from '@modules/app/components/ErrorState';
+import {toAppError} from '@utils/errors/appError';
 
-let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
-
-beforeEach(() => {
-    consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-});
-
-afterEach(() => {
-    consoleErrorSpy.mockRestore();
-});
+const INDEX_LINK = 'The query requires an index. You can create it here: https://console.firebase.google.com/project/secret';
 
 describe('ErrorState', () => {
-    test('renders default title and description when no props provided', () => {
-        render(<ErrorState />);
-        expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
-        expect(
-            screen.getByText(
-                /We couldn't load your data right now/,
-            ),
-        ).toBeInTheDocument();
-    });
-
-    test('renders custom title and description', () => {
-        render(
-            <ErrorState
-                title='Custom Error'
-                description='Custom description text'
-            />,
-        );
-        expect(screen.getByText('Custom Error')).toBeInTheDocument();
-        expect(screen.getByText('Custom description text')).toBeInTheDocument();
-    });
-
-    test('renders Retry button when onRetry provided and calls it on click', () => {
+    test('says what could not be loaded and offers to try again', () => {
         const onRetry = vi.fn();
-        render(<ErrorState onRetry={onRetry} />);
-        const retryBtn = screen.getByRole('button', {name: /retry/i});
-        expect(retryBtn).toBeInTheDocument();
-        fireEvent.click(retryBtn);
-        expect(onRetry).toHaveBeenCalledTimes(1);
+        render(<ErrorState error={toAppError(new FirestoreServiceError('unavailable', 'x'), 'load-events')} onRetry={onRetry} />);
+
+        expect(screen.getByText('Unable to load the events')).toBeInTheDocument();
+        expect(screen.getByText(/can’t reach the server/)).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', {name: 'Retry'}));
+        expect(onRetry).toHaveBeenCalledOnce();
     });
 
-    test('does not render Retry button when onRetry is not provided', () => {
-        render(<ErrorState />);
-        expect(screen.queryByRole('button', {name: /retry/i})).not.toBeInTheDocument();
+    test('never shows the link of Firebase to a missing index, not even in the details', () => {
+        render(<ErrorState error={toAppError(new FirestoreServiceError('missing-index', INDEX_LINK), 'load-events')} />);
+        fireEvent.click(screen.getByRole('button', {name: 'Show details'}));
+
+        expect(screen.getByText('TT-DB-004')).toBeInTheDocument();
+        expect(document.body).not.toHaveTextContent(/console\.firebase|secret/);
     });
 
-    test('renders primaryAction button when provided and calls onClick', () => {
-        const onClick = vi.fn();
-        render(
-            <ErrorState
-                primaryAction={{label: 'Go Home', onClick}}
-            />,
-        );
-        const btn = screen.getByRole('button', {name: /go home/i});
-        expect(btn).toBeInTheDocument();
-        fireEvent.click(btn);
-        expect(onClick).toHaveBeenCalledTimes(1);
+    test('a page can use its own words, and without an error there are no details', () => {
+        render(<ErrorState title='This app is not available on a phone' description='Use a computer.' />);
+
+        expect(screen.getByText('Use a computer.')).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Show details'})).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Retry'})).not.toBeInTheDocument();
     });
 
-    test('renders secondaryAction button when provided and calls onClick', () => {
-        const onClick = vi.fn();
-        render(
-            <ErrorState
-                secondaryAction={{label: 'Go Back', onClick}}
-            />,
-        );
-        const btn = screen.getByRole('button', {name: /go back/i});
-        expect(btn).toBeInTheDocument();
-        fireEvent.click(btn);
-        expect(onClick).toHaveBeenCalledTimes(1);
-    });
+    test('leads elsewhere when trying again is no help', () => {
+        const [main, back] = [vi.fn(), vi.fn()];
+        render(<ErrorState primaryAction={{label: 'Go to dashboard', onClick: main}} secondaryAction={{label: 'Go Back', onClick: back}} />);
 
-    test('hides technical details by default', () => {
-        render(<ErrorState error={new Error('test error')} />);
-        // "Show Technical Details" button visible; "Hide..." not visible
-        expect(
-            screen.getByRole('button', {name: /show technical details/i}),
-        ).toBeInTheDocument();
-        expect(
-            screen.queryByRole('button', {name: /hide technical details/i}),
-        ).not.toBeInTheDocument();
-    });
-
-    test('shows technical details after clicking "Show Technical Details" when error is provided', () => {
-        const testErr = new Error('detailed error message');
-        render(<ErrorState error={testErr} />);
-        const showBtn = screen.getByRole('button', {name: /show technical details/i});
-        fireEvent.click(showBtn);
-        expect(screen.getByText('Hide Technical Details')).toBeInTheDocument();
-        expect(screen.getByText('detailed error message')).toBeInTheDocument();
-    });
-
-    test('hides technical details section when no error provided', () => {
-        render(<ErrorState />);
-        expect(
-            screen.queryByRole('button', {name: /show technical details/i}),
-        ).not.toBeInTheDocument();
-        expect(
-            screen.queryByRole('button', {name: /hide technical details/i}),
-        ).not.toBeInTheDocument();
-    });
-
-    test('logs error to console.error on mount', async () => {
-        const testErr = new Error('logged error');
-        render(<ErrorState error={testErr} />);
-        await waitFor(() => {
-            expect(consoleErrorSpy).toHaveBeenCalledWith('[ErrorState]', testErr);
-        });
-    });
-
-    test('does not call console.error when no error provided', () => {
-        render(<ErrorState />);
-        expect(consoleErrorSpy).not.toHaveBeenCalled();
-    });
-
-    test('renders all action buttons when provided', () => {
-        render(
-            <ErrorState
-                onRetry={() => {}}
-                primaryAction={{label: 'Action', onClick: () => {}}}
-                secondaryAction={{label: 'Back', onClick: () => {}}}
-            />,
-        );
-        expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
-        expect(screen.getByRole('button', {name: /action/i})).toBeInTheDocument();
-        expect(screen.getByRole('button', {name: /back/i})).toBeInTheDocument();
-    });
-
-    test('accepts custom icon', () => {
-        render(<ErrorState icon={<span data-testid='custom-icon'>X</span>} />);
-        expect(screen.getByTestId('custom-icon')).toBeInTheDocument();
-    });
-
-    test('shows Copy Error button in technical details when error is present', () => {
-        render(<ErrorState error={new Error('something broke')} />);
-        fireEvent.click(screen.getByRole('button', {name: /show technical details/i}));
-        expect(screen.getByRole('button', {name: /copy error/i})).toBeInTheDocument();
-    });
-
-    test('does not show Copy Error button when no error', () => {
-        render(<ErrorState />);
-        expect(screen.queryByRole('button', {name: /copy error/i})).not.toBeInTheDocument();
-    });
-
-    test('shows index-specific description for Firebase index errors', () => {
-        const indexErr = new Error(
-            'The query requires an index. You can create it here: https://console.firebase.google.com/...'
-        );
-        render(<ErrorState error={indexErr} />);
-        expect(
-            screen.getByText(/database index needs to be created/i)
-        ).toBeInTheDocument();
-    });
-
-    test('shows default description for non-index errors', () => {
-        render(<ErrorState error={new Error('some other error')} />);
-        expect(
-            screen.getByText(/couldn't load your data right now/i)
-        ).toBeInTheDocument();
-    });
-
-    test.each([['an error', new Error('index missing'), 'index missing'], ['a plain text', 'offline', 'offline']])('copies the details of %s for support and says so', (_, error, text) => {
-        const writeText = vi.fn().mockResolvedValue(undefined);
-
-        vi.useFakeTimers();
-        vi.stubGlobal('navigator', {...window.navigator, clipboard: {writeText}});
-
-        try {
-            render(<ErrorState error={error} />);
-            fireEvent.click(screen.getByRole('button', {name: /show technical details/i}));
-            fireEvent.click(screen.getByRole('button', {name: /copy error/i}));
-            expect(writeText).toHaveBeenCalledWith(text);
-            expect(screen.getByRole('button', {name: 'Copied'})).toBeInTheDocument();
-            act(() => { vi.advanceTimersByTime(2000); });
-            expect(screen.getByRole('button', {name: /copy error/i})).toBeInTheDocument();
-        } finally {
-            vi.unstubAllGlobals();
-            vi.useRealTimers();
-        }
+        fireEvent.click(screen.getByRole('button', {name: 'Go to dashboard'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Go Back'}));
+        expect([main, back].map(({mock}) => mock.calls.length)).toEqual([1, 1]);
     });
 });

@@ -6,7 +6,7 @@ import {deleteOrganizationWithContents} from '@/services/cascadeDelete';
 import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
 import {mapToFirestoreServiceError} from '@/services/errors';
 import {watchFormattedDocument, watchFormattedDocuments} from '@/services/liveReads';
-import {withTimeLimit} from '@/services/timedReads';
+import {confirmWrite, withTimeLimit} from '@/services/timedReads';
 import type {Watch} from '@/services/liveReads';
 import {extendedTrialDays} from '@/utils/organizationAccess';
 import type {BillingPeriod, Organization, PlanId, RequestPlanInput, UpdateOrganizationInput} from '@/types/firestore';
@@ -21,7 +21,7 @@ function orgDocRef(orgId: string): DocumentReference {
 /** Every write has a time limit: without a connection Firestore never settles it, and a window would wait forever. */
 async function save(orgId: string, changes: UpdateData<DocumentData>, errorContext: string): Promise<void> {
     try {
-        await withTimeLimit(updateDoc(orgDocRef(orgId), {...changes, updatedAt: serverTimestamp()}));
+        await confirmWrite(updateDoc(orgDocRef(orgId), {...changes, updatedAt: serverTimestamp()}));
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, errorContext);
     }

@@ -119,7 +119,7 @@ login/logout: component → hook → thunk → authorization/services/authServic
 
 Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
 
-- Wrap errors with `mapToFirestoreServiceError(error, 'Failed to …')`. For reads, use `readFormattedDocument(s)` or
+- Wrap errors with `mapToFirestoreServiceError(error, 'Failed to …')`, and plain writes with `confirmWrite` (`services/timedReads.ts`). For reads, use `readFormattedDocument(s)` or
   `readFirstFormattedDocument` from `services/formattedReads.ts`; a missing document returns `null`.
 - Never import `getDoc` or `getDocs` from the SDK: `services/timedReads.ts` has the same functions with a time limit, so a
   dead connection ends in an error with Retry instead of an endless spinner. ESLint rejects the SDK ones.
@@ -153,6 +153,8 @@ Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
 - **Table status is derived, never stored.** Use `useTableStatusMap()`. Table documents hold layout only.
 - **Reservation writes go through `writeReservationAtomically`** (via `services/reservations.ts`). It maintains
   `reservationTableLocks` to prevent double booking. Never write to `reservations` directly.
+- **A saved booking shows at once,** without waiting for the listener: every mutation that changes one runs inside `showingSaved`
+  (`hooks/showingSaved.ts`), and every live query that shows bookings names its `bookings` scope.
 - **Two reservation kinds share one collection:** event bookings (`eventId`, `date`, `time`) and restaurant bookings
   (`bookingType: 'service'`, `serviceDate`, `startsAt`). Handle or exclude both deliberately.
 - One venue can be a restaurant by day and an event by night on **one floor**: both kinds block the same tables.
@@ -173,6 +175,8 @@ Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
   never does. Reserve space for it once, through `PageScrollArea` or `MOBILE_NAV_LIFT`, never both.
 - Mobile first: tables on larger screens, **cards on mobile**, touch targets ≥ 44px, no horizontal scroll from 320px.
   For the exact switch point (`sm` or `md`), match the neighbouring page.
+- **Errors:** follow `.ai/skills/error-handling/SKILL.md` for anything new that can fail. Pages use `toLoadError` with `ErrorState`, forms `toShownError` with
+  `ErrorBanner`. Never show `error.message` of Firebase, never draw missing data as empty or zero, never repeat an unconfirmed new save.
 - Every data view handles loading, error with retry, empty and success. Page loading is the same header plus
   `<LoadingSpinner />`; no skeletons. Submitting dialogs show a top `LinearProgress`.
 - Reuse `ConfirmDialog`, `ConfirmDeleteDialog`, `ConfirmDialogShell`, `AppDialog`, `SearchInput` (`ExpandingSearch` where room is short), `StatusPill`, `InfoTooltip`,
@@ -264,7 +268,7 @@ Mechanics:
 ## Skills and agents
 
 - Skills load when a task matches: `ui`, `forms`, `data-firestore`, `permissions`, `floor-editor`, `testing`, `debugging`,
-  `syncing-docs-to-diff`, `replicating-native-mobile-filters`, `performance`. The source is `.ai/skills/`; `.claude/skills/` only links
+  `syncing-docs-to-diff`, `replicating-native-mobile-filters`, `performance`, `error-handling`. The source is `.ai/skills/`; `.claude/skills/` only links
   to it.
 - `security-reviewer` agent: run it on changes to login, guards, roles, `firestore.rules`, tenant filters or migrations.
 - `docs-sync` agent: use it for step 5 when a change affects behaviour described in larger docs. For a small doc fix,
@@ -281,6 +285,7 @@ Mechanics:
 | UI patterns, responsive rules | `.ai/context/component-architecture.md`, `.ai/context/responsive-strategy.md` |
 | Restaurant schedule and floor | `docs/pages/restaurant-schedule.md` |
 | Canvas and floor editor | `docs/pages/floor-canvas.md` |
+| Error codes, retries, what support sees | `docs/engineering/error-handling.md` |
 | Past mistakes | search `.ai/memory/lessons/` by keyword; don't read whole files |
 | Known bugs, decisions | `.ai/context/known-issues.md`, `.ai/context/decisions.md` |
 | How fast it is, limits, what to speed up next | `docs/performance/overview.md`, `.ai/rules/performance-rules.md` |

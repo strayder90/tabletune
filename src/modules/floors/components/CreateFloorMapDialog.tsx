@@ -1,5 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {Grid, Stack} from '@mui/material';
+import {Button, Grid, Stack, Typography} from '@mui/material';
+import UploadFileOutlined from '@mui/icons-material/UploadFileOutlined';
 import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
 import Grid4x4Outlined from '@mui/icons-material/Grid4x4Outlined';
 import MapOutlined from '@mui/icons-material/MapOutlined';
@@ -20,6 +21,9 @@ import {createSecondLevel} from '@/utils/floorLevels';
 import type {FloorMap} from '@/types/firestore';
 import type {CreateFloorMapDialogProps} from '@modules/floors/types';
 import {floorMapSchema} from '@modules/floors/forms/floorMapSchema';
+import type {FloorPlanFile} from '@modules/floorEditor/utils/floorPlanFile';
+import {toShownError} from '@utils/errors/appError';
+import type {ShownError} from '@utils/errors/types';
 
 const SECOND_FLOOR_LOCKED = 'You can’t go back to 1 floor, because that would delete the Floor 2 layout and its tables.';
 
@@ -39,7 +43,8 @@ function CreateFloorMapDialog({
     open,
     onClose,
     onSubmit,
-    isSubmitting,
+    isSubmitting: saving,
+    floorImport,
     submitError,
     floorMap,
     defaultFloorCount = 1,
@@ -55,6 +60,31 @@ function CreateFloorMapDialog({
     const [gridStep, setGridStep] = useState<string>('24');
     const [backgroundColor, setBackgroundColor] = useState<string>('#333333');
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+    const picker = useRef<HTMLInputElement>(null);
+    const [plan, setPlan] = useState<FloorPlanFile>();
+    const [importError, setImportError] = useState<ShownError | null>(null);
+    const [busy, setBusy] = useState(false);
+    const isSubmitting = saving || busy;
+
+    async function choosePlan(file: File) {
+        setBusy(true);
+        setImportError(null);
+
+        try {
+            const {readFloorPlanFile} = await import('@modules/floorEditor/utils/floorPlanFile');
+            const next = await readFloorPlanFile(file);
+
+            setPlan(next);
+            setName(next.floor.name);
+            setFieldErrors({});
+        } catch (error) {
+            if (plan) setName('');
+            setPlan(undefined);
+            setImportError(toShownError(error, 'import-floor'));
+        } finally {
+            setBusy(false);
+        }
+    }
 
     function handleClose(): void {
         if (!isSubmitting) {
@@ -76,6 +106,8 @@ function CreateFloorMapDialog({
     }
 
     function handleReset(): void {
+        setPlan(undefined);
+        setImportError(null);
         setFloorCountOverride(undefined);
         setFieldErrors({});
         fillForm(shownFloorMap);
@@ -86,6 +118,8 @@ function CreateFloorMapDialog({
     useEffect(() => {
         if (!open) {
             filledWith.current = null;
+            setPlan(undefined);
+            setImportError(null);
 
             return;
         }
@@ -120,7 +154,8 @@ function CreateFloorMapDialog({
 
     const background = normalizeHex(backgroundColor);
     // Wrong sizes are explained when the form is submitted. The colour field says at once what is wrong with it.
-    const isComplete = Boolean(name.trim() && canvasWidth && canvasHeight && gridStep && background);
+    const nameTooLong = Boolean(plan && name.trim().length > 100);
+    const isComplete = Boolean(name.trim() && !nameTooLong && (plan ? floorImport : canvasWidth && canvasHeight && gridStep && background));
 
     const result = floorMapSchema.safeParse({
         name,
@@ -130,7 +165,25 @@ function CreateFloorMapDialog({
         backgroundColor: background ?? backgroundColor,
     });
 
-    function handleSubmit(): void {
+    async function handleSubmit(): Promise<void> {
+        if (plan) {
+            if (!isComplete || !floorImport) return;
+
+            setBusy(true);
+            setImportError(null);
+
+            try {
+                await floorImport.create(plan, name.trim());
+                onClose();
+            } catch (error) {
+                setImportError(toShownError(error, 'create-floor'));
+            } finally {
+                setBusy(false);
+            }
+
+            return;
+        }
+
         if (!result.success) {
             const flattened = z.flattenError(result.error).fieldErrors;
             const errors: Record<string, string> = {};
@@ -160,8 +213,8 @@ function CreateFloorMapDialog({
             setFieldErrors(({[field]: _fixed, ...others}) => others);
         },
         disabled: isSubmitting,
-        error: Boolean(fieldErrors[field]),
-        helperText: fieldErrors[field],
+        error: Boolean(fieldErrors[field]) || (field === 'name' && nameTooLong),
+        helperText: field === 'name' && nameTooLong ? 'Use at most 100 characters.' : fieldErrors[field],
     });
 
     return (
@@ -172,7 +225,7 @@ function CreateFloorMapDialog({
             avatar={<GradientAvatar><MapOutlined /></GradientAvatar>}
             busy={isSubmitting}
             closeDisabled={isSubmitting}
-            error={submitError}
+            error={importError ?? (plan ? null : submitError)}
             onClose={handleClose}
             onSubmit={handleSubmit}
             actions={(
@@ -185,37 +238,62 @@ function CreateFloorMapDialog({
                 />
             )}
         >
-            <FormField label='Name' Icon={BadgeOutlined} placeholder='e.g. Main Floor' required autoFocus {...textField('name', name, setName)} />
+            <Stack direction={{xs: 'column', sm: 'row'}} spacing={1.5} sx={{alignItems: {sm: 'flex-end'}}}>
+                <Stack sx={{flex: 1, minWidth: 0}}>
+                    <FormField label='Name' Icon={BadgeOutlined} placeholder='e.g. Main Floor' required autoFocus {...textField('name', name, setName)} />
+                </Stack>
+                {!isEditMode && floorImport && <>
+                    <input type='file' hidden ref={picker} accept='.json,application/json' aria-label='Choose floor JSON'
+                        disabled={isSubmitting} onChange={(event) => {
+                            const file = event.target.files?.[0];
 
-            <Grid container spacing={1.5}>
-                <Grid size={{xs: 6, sm: 4}}>
-                    <FormField label='Canvas Width' Icon={SwapHorizOutlined} type='number' required slotProps={WHOLE_NUMBER}
-                        {...textField('canvasWidth', canvasWidth, setCanvasWidth)} />
-                </Grid>
-                <Grid size={{xs: 6, sm: 4}}>
-                    <FormField label='Canvas Height' Icon={SwapVertOutlined} type='number' required slotProps={WHOLE_NUMBER}
-                        {...textField('canvasHeight', canvasHeight, setCanvasHeight)} />
-                </Grid>
-                <Grid size={{xs: 12, sm: 4}}>
-                    <FormField label='Grid Step' Icon={Grid4x4Outlined} type='number' slotProps={WHOLE_NUMBER}
-                        {...textField('gridStep', gridStep, setGridStep)} />
-                </Grid>
-            </Grid>
+                            event.target.value = '';
 
-            <Stack>
-                <FormFieldLabel Icon={PaletteOutlined}>Background color</FormFieldLabel>
-                <FloorBackgroundField hideLabel label='Background color' value={backgroundColor} disabled={isSubmitting}
-                    onChange={setBackgroundColor} onDraftChange={setBackgroundColor} />
+                            if (file) void choosePlan(file);
+                        }}/>
+                    <Button type='button' variant='outlined' disabled={isSubmitting} startIcon={<UploadFileOutlined/>}
+                        onClick={() => picker.current?.click()} sx={{minHeight: 44, borderRadius: '12px', textTransform: 'none'}}>
+                        Import floor map
+                    </Button>
+                </>}
             </Stack>
 
-            <FloorCountField
-                label='Number of floors'
-                description='Floors drawn on this map.'
-                value={floorCount}
-                onChange={setFloorCountOverride}
-                disabled={isSubmitting || Boolean(shownFloorMap?.secondLevel)}
-                info={shownFloorMap?.secondLevel ? SECOND_FLOOR_LOCKED : undefined}
-            />
+            {plan ? (
+                <Typography role='status' variant='body2'>
+                    {plan.floor.secondLevel ? '2 floors' : '1 floor'} · {plan.tables.length} {plan.tables.length === 1 ? 'table' : 'tables'}.
+                    {' '}Create saves an inactive copy. Reset clears the import.
+                </Typography>
+            ) : <Stack spacing={1.5}>
+                <Grid container spacing={1.5}>
+                    <Grid size={{xs: 6, sm: 4}}>
+                        <FormField label='Canvas Width' Icon={SwapHorizOutlined} type='number' required slotProps={WHOLE_NUMBER}
+                            {...textField('canvasWidth', canvasWidth, setCanvasWidth)} />
+                    </Grid>
+                    <Grid size={{xs: 6, sm: 4}}>
+                        <FormField label='Canvas Height' Icon={SwapVertOutlined} type='number' required slotProps={WHOLE_NUMBER}
+                            {...textField('canvasHeight', canvasHeight, setCanvasHeight)} />
+                    </Grid>
+                    <Grid size={{xs: 12, sm: 4}}>
+                        <FormField label='Grid Step' Icon={Grid4x4Outlined} type='number' slotProps={WHOLE_NUMBER}
+                            {...textField('gridStep', gridStep, setGridStep)} />
+                    </Grid>
+                </Grid>
+
+                <Stack>
+                    <FormFieldLabel Icon={PaletteOutlined}>Background color</FormFieldLabel>
+                    <FloorBackgroundField hideLabel label='Background color' value={backgroundColor} disabled={isSubmitting}
+                        onChange={setBackgroundColor} onDraftChange={setBackgroundColor} />
+                </Stack>
+
+                <FloorCountField
+                    label='Number of floors'
+                    description='Floors drawn on this map.'
+                    value={floorCount}
+                    onChange={setFloorCountOverride}
+                    disabled={isSubmitting || Boolean(shownFloorMap?.secondLevel)}
+                    info={shownFloorMap?.secondLevel ? SECOND_FLOOR_LOCKED : undefined}
+                />
+            </Stack>}
         </FormDialog>
     );
 }

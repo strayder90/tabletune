@@ -174,7 +174,7 @@ describe('AccountProfileForm', () => {
 
         await submit();
 
-        expect(screen.getByText('Permission denied')).toBeInTheDocument();
+        expect(screen.getByText('Your details weren’t saved')).toBeInTheDocument();
         expect(screen.queryByText('Profile updated.')).not.toBeInTheDocument();
     });
 
@@ -338,10 +338,10 @@ describe('AccountProfileForm', () => {
         renderForm();
 
         await submit();
-        expect(screen.getByText('Permission denied')).toBeInTheDocument();
+        expect(screen.getByText('Your details weren’t saved')).toBeInTheDocument();
 
         await clickButton('Reset');
 
-        expect(screen.queryByText('Permission denied')).not.toBeInTheDocument();
+        expect(screen.queryByText('Your details weren’t saved')).not.toBeInTheDocument();
     });
 });

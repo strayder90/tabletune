@@ -7,6 +7,7 @@ import {changePasswordSchema} from '@modules/settings/forms/changePasswordSchema
 import type {ChangePasswordFormValues} from '@modules/settings/forms/changePasswordSchema';
 import {mapAuthErrorToField} from '@modules/settings/utils/authErrorMapping';
 import type {ChangePasswordFormState} from '@modules/settings/types';
+import {toShownError} from '@utils/errors/appError';
 
 /**
  * React Hook Form wiring for the change-password surface.
@@ -89,7 +90,7 @@ export function useChangePasswordForm(): ChangePasswordFormState {
         errors,
         onSubmit,
         isPending,
-        submitError: authFieldError?.field === null ? authFieldError.message : null,
+        submitError: authFieldError?.field === null ? toShownError(error, 'change-password') : null,
         isSaved,
         authFieldError,
         clearForm,

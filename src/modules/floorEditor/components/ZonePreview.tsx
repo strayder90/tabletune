@@ -16,6 +16,6 @@ export function ZonePreview({element}: {element: DecorElement}) {
         <rect x={0.5} y={0.5} width={Math.max(0, width - 1)} height={Math.max(0, height - 1)}
             fill={appearance.fill} fillOpacity={label.opacity} stroke={appearance.stroke} strokeOpacity={0.65}/>
         <text x={x} y={centered ? height / 2 : 5 + label.fontSize} textAnchor={label.align === 'right' ? 'end' : label.align === 'center' ? 'middle' : 'start'}
-            dominantBaseline={centered ? 'middle' : undefined} fontSize={label.fontSize} fontWeight={700} fill='#E2E8F0'>{element.name || appearance.name}</text>
+            dominantBaseline={centered ? 'middle' : undefined} fontSize={label.fontSize} fontWeight={700} fill={element.style?.fill ?? '#E2E8F0'}>{element.name || appearance.name}</text>
     </svg>;
 }

@@ -15,6 +15,9 @@ import {getCurrentWorkDate, getServiceDayWindow, resolveVenueTimeZone} from '@/u
 import type {TimeSpan} from '@/services/reservation-availability';
 import type {Event, ReservationStatus, ServiceReservation} from '@/types/firestore';
 import {defaultBookingStart} from '@modules/reservations/schedule/utils/bookingTimes';
+import {toLoadError} from '@utils/errors/appError';
+import ErrorBanner from '@modules/app/components/ErrorBanner';
+import {joinQueries} from '@/utils/react-query/joinQueries';
 
 import ScheduleReservationEditor from './ScheduleReservationEditor';
 
@@ -65,17 +68,21 @@ function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, on
     }
 
     if (failed || !active.id || !active.organizationId || !user?.uid || !venue.data) {
-        const reason = venue.isError ? 'The venue could not be loaded.'
-            : guests.isError ? 'Guest details could not be loaded.'
-            : tables.isError || (!floorId && floor.isError) ? 'The floor tables could not be loaded.'
-                : active.venuesError || operator.isError ? 'Your venue or account details could not be loaded.'
-                : !user?.uid ? 'Sign in to create a reservation.' : 'Select an available venue first.';
+        const failure = toLoadError(venue.error, 'load-venues') ?? toLoadError(guests.error, 'load-guests') ??
+            toLoadError(tables.error ?? (floorId ? null : floor.error), 'load-tables') ??
+            (active.id ? null : toLoadError(active.venuesFailure, 'load-venues') ?? toLoadError(operator.error, 'load-account'));
 
         return (
             <Dialog open onClose={onClose} fullWidth maxWidth='xs'>
                 <DialogTitle>Unable to open reservation</DialogTitle>
                 <DialogContent>
-                    <AppBanner severity='error'>{reason}</AppBanner>
+                    {failure ? (
+                        <ErrorBanner error={failure} action={{label: 'Retry', onClick: () => {
+                            joinQueries([venue, floor, tables, guests, operator]).refetch();
+
+                            if (active.venuesError) active.refetchVenues();
+                        }}} />
+                    ) : <AppBanner severity='error'>{user?.uid ? 'Select an available venue first.' : 'Sign in to create a reservation.'}</AppBanner>}
                 </DialogContent>
                 <DialogActions><Button onClick={onClose}>Close</Button></DialogActions>
             </Dialog>

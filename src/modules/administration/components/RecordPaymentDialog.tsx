@@ -23,13 +23,14 @@ import {zodResolver} from '@utils/zodResolver';
 
 const PERIODS = [{months: '1', label: '1 month'}, {months: '12', label: '12 months'}] as const;
 
-function RecordPaymentDialog({customer: {organization, payments = []}, onConfirm, ...dialog}: CustomerActionProps) {
+function RecordPaymentDialog({customer: {organization, payments: stored = []}, onConfirm, ...dialog}: CustomerActionProps) {
     const {plan} = organization;
+    // One for the whole form, so that a second try after a lost answer does not count the money twice. By then the list can hold the first try.
+    const [id] = useState(() => crypto.randomUUID());
+    const payments = stored.filter((payment) => payment.id !== id);
     const priceFor = (months: string) => plan ? String(getPrice(getPlan(plan), months === '12' ? 'annual' : 'monthly')) : '';
     const usualMonths = getCurrentPeriod({organization, payments}) === 'annual' ? '12' : '1';
-    // One for the whole form, so that a second try after a lost answer does not count the money twice.
     const {palette} = useTheme();
-    const [id] = useState(() => crypto.randomUUID());
     const {register, handleSubmit, control, setValue, formState: {errors}} = useForm<RecordPaymentFormValues>({
         resolver: zodResolver(recordPaymentSchema),
         defaultValues: {amount: priceFor(usualMonths), months: usualMonths, paidAt: dayjs().format('YYYY-MM-DDTHH:mm'), note: ''},

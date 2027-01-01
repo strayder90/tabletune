@@ -1,44 +1,66 @@
-import {act, render, screen} from '@testing-library/react';
-import {describe, expect, test, vi} from 'vitest';
+import {act, fireEvent, render, screen} from '@testing-library/react';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
-import ErrorBanner, {TABLE_CONFLICT_MESSAGE} from '@modules/app/components/ErrorBanner';
+import {FirestoreServiceError, UNCONFIRMED_CODE} from '@/services/errors';
+import ErrorBanner from '@modules/app/components/ErrorBanner';
+import {toAppError} from '@utils/errors/appError';
+
+const fail = (code: string) => toAppError(new FirestoreServiceError(code, 'x'), 'create-reservation');
 
 describe('ErrorBanner', () => {
-    test('dismisses conflicts after five seconds and restarts the timer for a repeat', () => {
-        vi.useFakeTimers();
+    beforeEach(() => { vi.useFakeTimers(); });
+    afterEach(() => { vi.useRealTimers(); });
+
+    test('a taken table goes away by itself after five seconds, counted anew for the next one', () => {
         const close = vi.fn();
+        const {rerender} = render(<ErrorBanner error={fail('reservation/table-conflict')} onClose={close} />);
 
-        try {
-            const {rerender, unmount} = render(<ErrorBanner message={TABLE_CONFLICT_MESSAGE} onClose={close} resetKey={1} />);
-
-            act(() => vi.advanceTimersByTime(4000));
-            rerender(<ErrorBanner message={TABLE_CONFLICT_MESSAGE} onClose={close} resetKey={2} />);
-            act(() => vi.advanceTimersByTime(4999));
-            expect(close).not.toHaveBeenCalled();
-            act(() => vi.advanceTimersByTime(1));
-            expect(close).toHaveBeenCalledTimes(1);
-            unmount();
-        } finally {
-            vi.useRealTimers();
-        }
+        act(() => vi.advanceTimersByTime(4000));
+        rerender(<ErrorBanner error={fail('reservation/table-conflict')} onClose={close} />);
+        act(() => vi.advanceTimersByTime(4999));
+        expect(close).not.toHaveBeenCalled();
+        act(() => vi.advanceTimersByTime(1));
+        expect(close).toHaveBeenCalledTimes(1);
     });
 
-    test('keeps other errors visible and cancels pending dismissal on unmount', () => {
-        vi.useFakeTimers();
+    test.each([['a failure', fail('permission-denied')], ['a save without an answer', fail(UNCONFIRMED_CODE)], ['a sentence of the form', 'Unable to save.']])('%s stays until somebody answers', (_, error) => {
         const close = vi.fn();
+        render(<ErrorBanner error={error} onClose={close} />);
 
-        try {
-            const {rerender, unmount} = render(<ErrorBanner message='Unable to save.' onClose={close} />);
+        act(() => vi.advanceTimersByTime(60_000));
+        expect(screen.getByRole('alert')).toBeInTheDocument();
+        expect(close).not.toHaveBeenCalled();
+    });
 
-            act(() => vi.advanceTimersByTime(10_000));
-            expect(screen.getByRole('alert')).toHaveTextContent('Unable to save.');
-            expect(close).not.toHaveBeenCalled();
-            rerender(<ErrorBanner message={TABLE_CONFLICT_MESSAGE} onClose={close} />);
-            unmount();
-            act(() => vi.advanceTimersByTime(5000));
-            expect(close).not.toHaveBeenCalled();
-        } finally {
-            vi.useRealTimers();
-        }
+    test('a banner that is gone closes nothing later', () => {
+        const close = vi.fn();
+        render(<ErrorBanner error={fail('reservation/table-conflict')} onClose={close} />).unmount();
+
+        act(() => vi.advanceTimersByTime(5000));
+        expect(close).not.toHaveBeenCalled();
+    });
+
+    test('details are there for what support has to solve, not for what people solve themselves', () => {
+        const {rerender} = render(<ErrorBanner error={fail('internal')} />);
+        expect(screen.getByRole('button', {name: 'Show details'})).toBeInTheDocument();
+
+        rerender(<ErrorBanner error={fail('reservation/capacity')} />);
+        expect(screen.queryByRole('button', {name: 'Show details'})).not.toBeInTheDocument();
+
+        rerender(<ErrorBanner error={fail(UNCONFIRMED_CODE)} />);
+        expect(screen.getByRole('button', {name: 'Show details'})).toBeInTheDocument();
+
+        rerender(<ErrorBanner error='Enter a name.' />);
+        expect(screen.queryByRole('button', {name: 'Show details'})).not.toBeInTheDocument();
+    });
+
+    test('its action cannot be pressed twice while it runs', () => {
+        const onClick = vi.fn();
+        const {rerender} = render(<ErrorBanner error={fail(UNCONFIRMED_CODE)} action={{label: 'Check reservation', onClick}} />);
+
+        fireEvent.click(screen.getByRole('button', {name: 'Check reservation'}));
+        rerender(<ErrorBanner error={fail(UNCONFIRMED_CODE)} action={{label: 'Checking...', busy: true, onClick}} />);
+        expect(screen.getByRole('button', {name: 'Checking...'})).toBeDisabled();
+        expect(onClick).toHaveBeenCalledOnce();
     });
 });

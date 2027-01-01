@@ -12,6 +12,7 @@ import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {SETTINGS_CATEGORIES} from '@modules/settings/constants/settingsCategories';
 import {isSettingsGateSatisfied} from '@modules/settings/utils/settingsGates';
 import SettingsCard from '@modules/settings/components/SettingsCard';
+import {toLoadError} from '@utils/errors/appError';
 // The static `SecurityCard` is deliberately NOT rendered any more: for this MVP
 // its "Coming soon" chip is false and it duplicates the new navigable Security
 // card. The component and its test stay in the repo for future reuse as a
@@ -78,7 +79,7 @@ function SettingsPage(): React.JSX.Element {
             <PageShell background={theme.palette.gradientDark}>
                 {header}
                 <PageScrollArea>
-                    <ErrorState onRetry={permissions.retry} />
+                    <ErrorState error={toLoadError(permissions.error, 'load-account')} onRetry={permissions.retry} />
                 </PageScrollArea>
             </PageShell>
         );

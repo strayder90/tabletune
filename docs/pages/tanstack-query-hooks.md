@@ -63,6 +63,30 @@ change by anybody at once. `read` is the `get*` service function and `watch` the
 **Not live:** guest profiles (their names are on the bookings, so a new name still shows at once), users, roles, venues, activity logs, analytics
 (`useReservationsByVenue`) and the immutable `eventFloorMaps`.
 
+### Saved bookings show at once
+
+The database accepts a booking and reports it to the listeners in two steps. A page must not wait for the second one, or a
+table that was just given away looks free. So every mutation that changes a booking runs inside `showingSaved`
+(`src/hooks/showingSaved.ts`), and so does deleting an event:
+
+1. `writeReservationAtomically` tells `observeSavedReservations` what the booking was before and what it is now. It does that
+   after the commit, never from inside the transaction.
+2. `showingSaved` puts that booking into every loaded query that names a `bookings` scope and would find it there, and takes it
+   out of the others. The scope (`holds`, `position`) repeats the filters and the order of the query, so organization, venue,
+   event, kind and days are respected. A list nobody has loaded stays unloaded.
+3. The listener stays in charge. A report is older than the save while the booking in it still has the `updatedAt` that the save
+   replaced, and newer from then on. Only times of the server are compared, never the clock of the device. `src/hooks/liveSaves.ts`
+   puts the save into older reports and older reads.
+
+A normal save costs no extra read, write or listener. If a report is still missing after 5 seconds (`REPORT_LATE_MS`), the one
+booking is read, at most four times and each time later. A refused listener and a sign-out forget everything that was kept, and
+nothing is saved in the browser.
+
+**When you add something:** a new query that shows bookings names its `bookings` scope, and a new mutation that changes one runs
+inside `showingSaved`. Don't patch the cache from a page. Tests: `savedReservations.hooks.test.tsx` and `instantTables.test.tsx`
+use a database double that reports late on purpose (`src/testing/fakeFirestore.ts`), `e2e/instant-tables.spec.ts` holds the real
+reports back. Why and how fast: [the report](../performance/instant-table-status-synchronization.md).
+
 ### Invalidation Rules
 
 | Mutation Hook          | Invalidates on Success                                           |

@@ -26,6 +26,7 @@ import ReservationMapPanel from '@modules/floorEditor/components/ReservationMapP
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useFloorMapViewport} from '@modules/floorEditor/hooks/useFloorMapViewport';
 import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
+import {toAppError, toShownError} from '@utils/errors/appError';
 
 function ReservationFloorPlanPage(): React.JSX.Element {
     const navigate = useNavigate();
@@ -37,7 +38,7 @@ function ReservationFloorPlanPage(): React.JSX.Element {
 
 
     // ── Data fetching ──
-    const {data: event, isLoading: eventLoading, isError: eventError} = useEvent(eventId);
+    const {data: event, isLoading: eventLoading, isError: eventError, error: eventFailure} = useEvent(eventId);
     const floorMapSnapshotId = event?.floorMapSnapshotId;
 
     const organizationId = event?.organizationId ?? '';
@@ -156,8 +157,7 @@ function ReservationFloorPlanPage(): React.JSX.Element {
     if (eventError && !eventLoading) {
         return (
             <PageLoadError
-                title='Event not found'
-                description="This event may have been deleted or you don't have access."
+                error={toAppError(eventFailure, 'load-event')}
                 actionLabel='Back to Reservations'
                 onAction={handleBack}
             />
@@ -167,8 +167,10 @@ function ReservationFloorPlanPage(): React.JSX.Element {
     // A floor without all bookings would show taken tables as free.
     if (bookings.isError) {
         return (
-            <PageLoadError title='Unable to load the bookings' description='Without them nobody can say which tables are free. Please try again.'
-                onAction={bookings.refetch} />
+            <PageLoadError
+                error={toAppError(bookings.error, 'load-availability')}
+                onAction={bookings.refetch}
+            />
         );
     }
 
@@ -205,7 +207,7 @@ function ReservationFloorPlanPage(): React.JSX.Element {
                     />
                     {/* Check-in dialog */}
                     <CheckInReservationConfirmation open={!!checkInTarget} guestName={guestName} tableLabel={checkInTarget?.label ?? ''}
-                        pending={checkInMutation.isPending} error={checkInMutation.error?.message}
+                        pending={checkInMutation.isPending} error={toShownError(checkInMutation.error, 'check-in')}
                         onCancel={() => { checkInMutation.reset(); setCheckInTarget(null); }} onConfirm={handleCheckInConfirm} />
 
                     {/* ── Desktop snackbar ── */}

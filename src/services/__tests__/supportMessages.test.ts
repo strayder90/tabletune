@@ -65,7 +65,7 @@ describe('sendSupportMessage', () => {
 
     test.each([
         ['permission-denied', SEND_REFUSED_CODE],
-        ['unavailable', 'unavailable'],
+        ['unavailable', 'unconfirmed'],
     ])('tells a second message within 5 minutes from other failures: %s', async (code, reported) => {
         mocks.setDoc.mockRejectedValue(Object.assign(new Error('no'), {code}));
 
@@ -80,7 +80,7 @@ test.each([
 ])('%s gives up when the database stays silent', async (_what, write, run) => {
     vi.useFakeTimers();
     write.mockReturnValue(new Promise(() => undefined));
-    const result = expect(run()).rejects.toMatchObject({code: 'deadline-exceeded'});
+    const result = expect(run()).rejects.toMatchObject({code: 'unconfirmed'});
 
     await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS);
     await result;

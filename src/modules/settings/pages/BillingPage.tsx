@@ -14,6 +14,7 @@ import {useAppSelector} from '@redux/hooks';
 import {useOrganization} from '@/hooks/organizations.hooks';
 import {useUser} from '@/hooks/users.hooks';
 import type {BillingPeriod} from '@/types/firestore';
+import {toLoadError} from '@utils/errors/appError';
 
 function BillingPage(): React.JSX.Element {
     const authUser = useAppSelector(selectUser);
@@ -35,6 +36,7 @@ function BillingPage(): React.JSX.Element {
             helper='Compare plans, request the one you want and review your usage.'
             isLoading={profile.isLoading || organization.isLoading}
             hasError={profile.isError || !profile.data || organization.isError}
+            error={toLoadError(profile.error ?? organization.error, 'load-account')}
             onRetry={() => {
                 void profile.refetch();
 

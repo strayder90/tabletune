@@ -100,7 +100,7 @@ describe('somebody of the team', () => {
         await press('Delete', topDialog());
 
         expect(db().read('users/mia')).toBeDefined();
-        expect(topDialog().getByText(/permission|not allowed|access/i)).toBeInTheDocument();
+        expect(screen.getByText('You don’t have access')).toBeInTheDocument();
     });
 
     test('of another organization is not listed and cannot be opened', async () => {

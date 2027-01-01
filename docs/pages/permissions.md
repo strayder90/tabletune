@@ -445,7 +445,7 @@ field — it remains the coarse authorization pivot on `users.role`.
   `DEFAULT_ROLE_MASK_BY_KIND` shape; existing doc in the legacy shape (flat `permissions: string[]`, or missing
   `capabilities`) → upgraded **in place** to the canonical maps; otherwise skipped untouched.
 - Returns `{created}` count; the mutation invalidates `roleKeys.all` + `permissionKeys.all` so fresh queries refetch.
-- On failure, the page shows a non-blocking error banner: "Failed to seed default roles and permissions: …".
+- On failure, the page shows a non-blocking error banner: "The role wasn’t created".
   (The seed-hook swallows failures; the page-level seed retries on the next mount.)
 
 ---
@@ -455,7 +455,7 @@ field — it remains the coarse authorization pivot on `users.role`.
 | State | Rendering |
 |-------|-----------|
 | Loading (roles/permissions/users) | Header + centered spinner (`LoadingSpinner`); stat values show `—` |
-| Roles query error | Centered "Failed to load roles and permissions. Please try again later." |
+| Roles query error | Centered "Unable to load the roles" |
 | Empty (no roles) | Shield icon + "No roles yet" + "Default roles are seeded automatically." |
 | Search with no matches | "No roles match your search." |
 | Permissions search with no matches | "No permissions match your search." |

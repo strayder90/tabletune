@@ -65,7 +65,7 @@ describe('a request from the website', () => {
         });
         await press('Approve', topDialog());
 
-        expect(await screen.findByText('This request was already answered.')).toBeInTheDocument();
+        expect(await screen.findByText('Already answered')).toBeInTheDocument();
         expect(world.removeLogin).toHaveBeenCalledWith('token');
         expect(db().read('organizations/elena')).toBeUndefined();
         expect(db().read('users/elena')).toBeUndefined();

@@ -10,7 +10,6 @@ import {PermissionAction} from '@/utils/permission';
 import {floorOrder} from '@/utils/floorOrder';
 import {expandGroups} from '@/utils/objectGroups';
 import {floorAreaStyle, isAreaType} from '@/utils/floorAreas';
-import {getErrorMessage} from '@modules/app/utils/errorMessages';
 import ErrorBanner from '@modules/app/components/ErrorBanner';
 import PageInfoBanner from '@modules/app/components/PageInfoBanner';
 import {DECOR_TYPES, type DecorElement, type DecorType, type FloorMap, type StructureElement, type StructureType, type Table} from '@/types/firestore';
@@ -34,6 +33,8 @@ import {DECOR_CATALOG} from '@modules/floorEditor/utils/decorArtwork';
 import {inspectZoneRectangle, toggleZoneTable, zoneBounds, zoneData, type ZoneRect} from '@modules/floorEditor/utils/zoneGeometry';
 import type {LayoutPreview} from '@modules/floorEditor/utils/tableLayout';
 import {canvasObjects, type CanvasKey, type ToolMode} from '@modules/floorEditor/utils/canvasTools';
+import {toAppError, toShownError} from '@utils/errors/appError';
+import type {ShownError} from '@utils/errors/types';
 
 import {LiveStatusBar, ZoomPercent} from './LiveReadouts';
 import {ZoneInspector} from './ZoneInspector';
@@ -78,7 +79,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     const canCreateFloor = can('floors', PermissionAction.CREATE);
     const readOnly = !canCreateTable && !canUpdateTable && !canDeleteTable && !canUpdateFloor;
     const venueId = activeMap?.venueId ?? '';
-    const {data: serverTables, isError, isLoading} = useTablesByFloorMap(venueId, floorMapId);
+    const {data: serverTables, error: tablesError, isError, isLoading} = useTablesByFloorMap(venueId, floorMapId);
     const persistence = useFloorPersistence({floorMapId, venueId, organizationId: activeMap?.organizationId ?? '',
         tables: serverTables, canCreateTable, canUpdateTable, canDeleteTable, canUpdateFloor, canCreateFloor, onImported});
     const [selectedLevel, setSelectedLevel] = useState<FloorLevel>(1);
@@ -111,7 +112,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     const showCursor = useMediaQuery('(min-width: 1536px)');
     const [cursor] = useState(() => createLiveValue<CursorPosition | null>(null));
     const [zoomPercent] = useState(() => createLiveValue(100));
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError] = useState<ShownError | null>(null);
     const compact = useMediaQuery('(max-width: 979px)');
     const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
     const [library, setLibrary] = useState(!compact);
@@ -543,7 +544,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
             try {
                 downloadFloorPlan(edits.floor, edits.tables);
             } catch (cause: unknown) {
-                setError(getErrorMessage(cause));
+                setError(toShownError(cause, 'export-floor'));
             }
         }
     }
@@ -630,7 +631,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
 
             if (toolMode === 'select') setToolSelection([]);
         },
-        writeFailed: (cause: unknown) => setError(getErrorMessage(cause)),
+        writeFailed: (cause: unknown) => setError(toShownError(cause, 'save-floor')),
         deleteTable: (id: string) => actions.remove([`table:${id}`]),
         toggleTableLock: () => actions.setLocked([currentKey], !tableLocked),
         deselect,
@@ -666,10 +667,10 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
             {readOnly && <Box data-testid='floor-editor-read-only'><PageInfoBanner>
                 You are viewing this floor plan in read-only mode. Ask an administrator if you need to add, move or remove tables.
             </PageInfoBanner></Box>}
-            {isError && <ErrorBanner message='Unable to load tables. Reopen this floor before editing.'/>}
-            {error && <ErrorBanner message={error} onClose={() => setError(null)}/>}
-            {edits.error && <ErrorBanner message={edits.error}/>}
-            {persistence.error && !edits.dirty && <ErrorBanner message={persistence.error} onClose={() => persistence.setError(null)}/>}
+            {tablesError && <ErrorBanner error={toAppError(tablesError, 'load-tables')}/>}
+            {error && <ErrorBanner error={error} onClose={() => setError(null)}/>}
+            {edits.error && <ErrorBanner error={edits.error}/>}
+            {persistence.error && !edits.dirty && <ErrorBanner error={persistence.error} onClose={() => persistence.setError(null)}/>}
         </Box>
         {!preview && !readOnly && <Box inert={!library || edits.busy} aria-hidden={!library}
             sx={{gridArea: 'library', minWidth: 0, minHeight: 0, overflow: 'hidden'}}>

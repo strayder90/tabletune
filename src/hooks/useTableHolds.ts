@@ -27,7 +27,7 @@ function useEventVenue(event: Event | null | undefined) {
     const activeHours = useVenueHours();
     const isElsewhere = Boolean(event) && event!.venueId !== active.id;
     const isListSettled = active.venuesResolved || active.venuesError;
-    const {data: own, isLoading, isError, refetch} = useVenue(isElsewhere && isListSettled ? event!.venueId : null);
+    const {data: own, isLoading, isError, error, refetch} = useVenue(isElsewhere && isListSettled ? event!.venueId : null);
     const ownHours = useMemo<VenueHours>(
         () => ({dayToDayBusiness: own?.dayToDayBusiness, timeZone: own?.timeZone, serviceHours: own?.serviceHours}), [own]
     );
@@ -36,6 +36,7 @@ function useEventVenue(event: Event | null | undefined) {
         hours: isElsewhere ? ownHours : activeHours,
         isLoading: isElsewhere && (!isListSettled || isLoading),
         isError: isElsewhere && isError,
+        error,
         refetch,
     };
 }
@@ -58,6 +59,7 @@ interface DayToDayHolds {
     /** Until these bookings are known, a table of day-to-day guests would look free. */
     isLoading: boolean;
     isError: boolean;
+    error?: unknown;
     refetch: () => void;
 }
 
@@ -69,7 +71,7 @@ export function useDayToDayHolds(event: Event | null | undefined, arrival?: numb
     const window = useMemo(() => event ? getEventWindow(event, venue) : null, [event, venue]);
     const date = window ? event!.startDate.slice(0, 10) : '';
     const enabled = Boolean(window && venue.dayToDayBusiness && now < window.end);
-    const {data, isLoading, isError, refetch} = useScheduleReservations(event?.organizationId, event?.venueId, date && addLocalDays(date, -1), date && addLocalDays(date, 1),
+    const {data, isLoading, isError, error, refetch} = useScheduleReservations(event?.organizationId, event?.venueId, date && addLocalDays(date, -1), date && addLocalDays(date, 1),
         {enabled, context: {kind: 'service'}});
 
     const bookings = useMemo(() => {
@@ -84,6 +86,7 @@ export function useDayToDayHolds(event: Event | null | undefined, arrival?: numb
         bookings,
         isLoading: place.isLoading || (enabled && isLoading),
         isError: place.isError || (enabled && isError),
+        error: place.error ?? error,
         refetch: () => { void (place.isError ? place.refetch() : refetch()); },
     };
 }
@@ -107,6 +110,7 @@ interface EventHolds {
     /** Until these bookings are known, a table of the event would look free. */
     isLoading: boolean;
     isError: boolean;
+    error?: unknown;
     refetch: () => void;
 }
 
@@ -117,12 +121,12 @@ export function useEventHolds(event: Event | null | undefined): EventHolds {
     const window = useMemo(() => event ? getEventWindow(event, venue) : null, [event, venue]);
     const enabled = Boolean(window && now > window.start - DAY_MS && now < getEventTableEnd(event!, venue)!);
     const eventId = enabled ? event?.id : null;
-    const {data, isError, refetch} = useReservationsByEvent(eventId, event?.organizationId);
+    const {data, isError, error, refetch} = useReservationsByEvent(eventId, event?.organizationId);
     const holds = useMemo(() => {
         const planned = enabled ? (data ?? []).filter((item) => keepsTable(item, venue, now, event)) : NO_BOOKINGS;
 
         return {bookings: window && now > window.start - DEFAULT_STAY_MS ? planned : NO_BOOKINGS, planned};
     }, [enabled, data, event, window, venue, now]);
 
-    return {...holds, isError: enabled && isError, isLoading: enabled && data === undefined && !isError, refetch: () => { void refetch(); }};
+    return {...holds, isError: enabled && isError, error, isLoading: enabled && data === undefined && !isError, refetch: () => { void refetch(); }};
 }

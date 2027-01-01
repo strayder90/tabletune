@@ -3,6 +3,7 @@ import {act, render, screen, fireEvent, waitFor, within} from '@testing-library/
 
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import {ThemeProvider} from '@utils/mui';
+import {FirestoreServiceError} from '@/services/errors';
 import {PermissionAction} from '@/utils/permission';
 import StaffPage from '@modules/staff/pages/StaffPage';
 import type {ActiveVenue} from '@/hooks/useActiveVenue';
@@ -502,18 +503,18 @@ describe('StaffPage', () => {
         expect(screen.queryByRole('button', {name: /add user/i, hidden: true})).not.toBeInTheDocument();
     });
 
-    test('shows failed to load users helper and body on error', () => {
+    test('a list that cannot be read says so with a retry, and does not look like a team of nobody', () => {
+        const refetch = vi.fn();
         mockUseUsersByOrganization.mockReturnValue({
-            data: undefined,
-            isLoading: false,
-            isError: true,
+            data: undefined, isLoading: false, isError: true, refetch, error: new FirestoreServiceError('unavailable', 'users/u1'),
         });
 
         renderComponent();
 
-        expect(screen.getByText('Failed to load users.')).toBeInTheDocument();
-        expect(screen.getByText('Failed to load users. Please try again later.')).toBeInTheDocument();
-        expect(screen.queryByText(/Manage users ·/)).not.toBeInTheDocument();
+        expect(screen.getByText('Unable to load the team')).toBeInTheDocument();
+        expect(screen.queryByText(/users\/u1|No users yet|0 users/)).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', {name: 'Retry'}));
+        expect(refetch).toHaveBeenCalledOnce();
     });
 
     test('shows empty state when no users', () => {
@@ -1305,7 +1306,7 @@ describe('StaffPage', () => {
 
     // ── Error dialog (mutation failure) ──
 
-    test('shows error dialog when create mutation fails', async () => {
+    test('a person who could not be added: the form keeps everything and says so', async () => {
         mockCreateMutate.mockImplementation((_input: unknown, {onError}: {onError: (err: Error) => void}) => {
             onError(new Error('Permission denied'));
         });
@@ -1336,89 +1337,10 @@ describe('StaffPage', () => {
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
         await waitFor(() => {
-            expect(screen.getByText(/permission denied/i)).toBeInTheDocument();
+            expect(screen.getByRole('alert')).toHaveTextContent('The employee wasn’t added');
         });
-    }, 10000);
-
-    test('error dialog cancel closes it', async () => {
-        mockCreateMutate.mockImplementation((_input: unknown, {onError}: {onError: (err: Error) => void}) => {
-            onError(new Error('Server error'));
-        });
-
-        setupAddMode();
-        renderComponent();
-
-        fireEvent.change(screen.getByRole('textbox', {name: /first name/i}), {target: {value: 'Test'}});
-        fireEvent.change(screen.getByRole('textbox', {name: /last name/i}), {target: {value: 'User'}});
-
-        const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
-        fireEvent.change(emailInput, {target: {value: 'testuser'}});
-
-        const passwordInput = screen.getByLabelText(/^password/i) as HTMLInputElement;
-        fireEvent.change(passwordInput, {target: {value: 'password123'}});
-
-        const roleFields = screen.getAllByLabelText(/^role/i);
-        const roleField = roleFields[roleFields.length - 1];
-        fireEvent.mouseDown(roleField);
-        const roleListbox = await screen.findByRole('listbox', {hidden: true});
-        fireEvent.click(within(roleListbox).getByText('Manager'));
-
-        // Select venue via card click (scoped to dialog — table rows render venue names too)
-        const staffDialog = screen.getByRole('dialog', {name: /create new user/i});
-        pickVenue(staffDialog, 'Luminus Vienna');
-
-        fireEvent.click(screen.getByRole('button', {name: /create/i}));
-
-        // Wait for error dialog to appear (title = "Error")
-        const errorDialog = await screen.findByRole('dialog', {name: /error/i});
-
-        // Click Cancel inside the error dialog specifically
-        fireEvent.click(within(errorDialog).getByText('Cancel'));
-
-        await waitFor(() => {
-            expect(screen.queryByText(/server error/i)).not.toBeInTheDocument();
-        });
-    }, 10000);
-
-    test('error dialog back-to-page navigates to /venues', async () => {
-        mockCreateMutate.mockImplementation((_input: unknown, {onError}: {onError: (err: Error) => void}) => {
-            onError(new Error('Critical error'));
-        });
-
-        setupAddMode();
-        renderComponent();
-
-        fireEvent.change(screen.getByRole('textbox', {name: /first name/i}), {target: {value: 'Test'}});
-        fireEvent.change(screen.getByRole('textbox', {name: /last name/i}), {target: {value: 'User'}});
-
-        const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
-        fireEvent.change(emailInput, {target: {value: 'testuser'}});
-
-        const passwordInput = screen.getByLabelText(/^password/i) as HTMLInputElement;
-        fireEvent.change(passwordInput, {target: {value: 'password123'}});
-
-        const roleFields = screen.getAllByLabelText(/^role/i);
-        const roleField = roleFields[roleFields.length - 1];
-        fireEvent.mouseDown(roleField);
-        const roleListbox = await screen.findByRole('listbox', {hidden: true});
-        fireEvent.click(within(roleListbox).getByText('Manager'));
-
-        // Select venue via card click (scoped to dialog — table rows render venue names too)
-        const staffDialog = screen.getByRole('dialog', {name: /create new user/i});
-        pickVenue(staffDialog, 'Luminus Vienna');
-
-        fireEvent.click(screen.getByRole('button', {name: /create/i}));
-
-        await waitFor(() => {
-            expect(screen.getByText(/critical error/i)).toBeInTheDocument();
-        });
-
-        // Click Back to page on error dialog
-        fireEvent.click(screen.getByText('Back to page'));
-
-        await waitFor(() => {
-            expect(mockNavigate).toHaveBeenCalledWith('/venues');
-        });
+        expect(screen.queryByText(/permission denied/i)).not.toBeInTheDocument();
+        expect(screen.getByRole('textbox', {name: /first name/i})).toHaveValue('Test');
     }, 10000);
 
     // ── Delete in edit mode ──
@@ -1447,7 +1369,7 @@ describe('StaffPage', () => {
 
     // ── Edit mutation error ──
 
-    test('shows error dialog when edit mutation fails', async () => {
+    test('a person who could not be saved: the form stays and says so', async () => {
         mockUpdateMutate.mockImplementation((_input: unknown, {onError}: {onError: (err: Error) => void}) => {
             onError(new Error('Update failed'));
         });
@@ -1461,13 +1383,13 @@ describe('StaffPage', () => {
         // Submit the form
         fireEvent.click(screen.getByRole('button', {name: /save/i}));
 
-        const errorDialog = await screen.findByRole('dialog', {name: /error/i});
-        expect(within(errorDialog).getByText(/update failed/i)).toBeInTheDocument();
+        expect(await screen.findByText('The employee wasn’t saved')).toBeInTheDocument();
+        expect(screen.getByRole('textbox', {name: /first name/i})).toHaveValue('Maria Updated');
     }, 10000);
 
     // ── Delete mutation error ──
 
-    test('shows error dialog when delete mutation fails', async () => {
+    test('a person who could not be deleted: the form stays and says so', async () => {
         mockDeleteMutate.mockImplementation((_id: unknown, {onError}: {onError: (err: Error) => void}) => {
             onError(new Error('Delete failed'));
         });
@@ -1482,8 +1404,8 @@ describe('StaffPage', () => {
         const confirmDialog = await screen.findByRole('dialog', {name: /delete user/i});
         fireEvent.click(within(confirmDialog).getByText('Delete'));
 
-        const errorDialog = await screen.findByRole('dialog', {name: /error/i});
-        expect(within(errorDialog).getByText(/delete failed/i)).toBeInTheDocument();
+        expect(await screen.findByText('The employee wasn’t deleted')).toBeInTheDocument();
+        expect(mockNavigate).not.toHaveBeenCalled();
     }, 10000);
 
     // ── Loading state back arrow ──
@@ -1796,13 +1718,13 @@ describe('StaffPage', () => {
         test('given the active venue read failed, when the page renders, then the retryable page-level venue error replaces the empty staff list', () => {
             // `venuesError` used to be consumed ONLY by the create dialog, so a
             // failed venue read reached the list view as "No users yet" under a
-            // "Failed to load users." helper — with no retry.
+            // helper of an error — with no retry.
             mockUseActiveVenue.mockReturnValue(activeVenue({venues: [], venuesError: true}));
 
             setupAddMode();
             renderComponent();
 
-            expect(screen.getByText('Unable to Load Venues')).toBeInTheDocument();
+            expect(screen.getByText('Unable to load the venues')).toBeInTheDocument();
             expect(screen.queryByText('No users yet')).not.toBeInTheDocument();
         });
 
@@ -1825,10 +1747,10 @@ describe('StaffPage', () => {
 
             renderComponent();
 
-            expect(screen.getByText('Unable to Load Venues')).toBeInTheDocument();
+            expect(screen.getByText('Unable to load the venues')).toBeInTheDocument();
             expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
             expect(screen.queryByText('No users yet')).not.toBeInTheDocument();
-            expect(screen.queryByText('Failed to load users.')).not.toBeInTheDocument();
+            expect(screen.queryByText('Unable to load the team')).not.toBeInTheDocument();
         });
 
         test('given the venue read FAILED, when Go Back is clicked, then the page navigates back', () => {
@@ -1856,7 +1778,7 @@ describe('StaffPage', () => {
             renderComponent();
 
             expect(screen.queryByRole('button', {name: /add user/i, hidden: true})).not.toBeInTheDocument();
-            expect(screen.getByText('Unable to Load Venues')).toBeInTheDocument();
+            expect(screen.getByText('Unable to load the venues')).toBeInTheDocument();
         });
 
         test('given a resolved-but-EMPTY venue list, when the page renders, then the normal staff list still shows', () => {
@@ -1866,7 +1788,7 @@ describe('StaffPage', () => {
 
             renderComponent();
 
-            expect(screen.queryByText('Unable to Load Venues')).not.toBeInTheDocument();
+            expect(screen.queryByText('Unable to load the venues')).not.toBeInTheDocument();
             expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
             expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
         });
@@ -1878,7 +1800,7 @@ describe('StaffPage', () => {
             renderComponent();
 
             expect(screen.getByText('No users yet')).toBeInTheDocument();
-            expect(screen.queryByText('Unable to Load Venues')).not.toBeInTheDocument();
+            expect(screen.queryByText('Unable to load the venues')).not.toBeInTheDocument();
         });
     });
 

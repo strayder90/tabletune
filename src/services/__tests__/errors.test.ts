@@ -2,9 +2,13 @@ import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {
     FirestoreServiceError,
+    isConnectionError,
     isFirestoreServiceError,
     isPermissionDeniedError,
+    isUnconfirmedError,
     mapToFirestoreServiceError,
+    RefusedError,
+    UNCONFIRMED_CODE,
 } from '@/services/errors';
 
 describe('FirestoreServiceError', () => {
@@ -88,5 +92,27 @@ describe('FirestoreServiceError', () => {
 
         expect(result.code).toBe('firestore/unknown');
         expect(result.message).toBe('deleteDocument: An unexpected error occurred.');
+    });
+
+    test('an error that a service already understood keeps its code and its class', () => {
+        const refusal = new RefusedError('role-in-use', 'Two people have this role.');
+
+        expect(mapToFirestoreServiceError(refusal, 'Failed to delete role')).toBe(refusal);
+    });
+
+    test('only the link to create an index tells a missing index from any other failed precondition', () => {
+        const map = (message: string) => mapToFirestoreServiceError({code: 'failed-precondition', message}, 'x').code;
+
+        expect(map('The query requires an index: https://console.firebase.google.com/v1/r/project/p/firestore/indexes?create_composite=x')).toBe('missing-index');
+        expect(map('The stored version does not match')).toBe('failed-precondition');
+    });
+
+    test('a save without an answer is not a lost read', () => {
+        const unconfirmed = new FirestoreServiceError(UNCONFIRMED_CODE, 'x');
+
+        expect(isUnconfirmedError(unconfirmed)).toBe(true);
+        expect(isConnectionError(unconfirmed)).toBe(false);
+        expect(isConnectionError(new FirestoreServiceError('firestore/unavailable', 'x'))).toBe(true);
+        expect(isUnconfirmedError(new Error('x'))).toBe(false);
     });
 });

@@ -121,7 +121,7 @@ PageShell (default shell background)
 - **Ready:** the editable Profile card + the read-only Account details section.
 - **Saving:** both action buttons are disabled and Save shows an inline `CircularProgress` while `isPending`.
 - **Saved:** a success `AppBanner` — "Profile updated." — renders above the action bar.
-- **Submit failure:** an error `AppBanner` with the uid-free normalised message (`toProfileWriteErrorMessage`), above the action bar.
+- **Submit failure:** an `ErrorBanner` (`toShownError`), above the action bar.
 - **Reset:** clears validation errors and both result alerts and restores the currently rendered profile values; no
   request is sent and the page does not navigate.
 
@@ -176,7 +176,7 @@ PageShell (default shell background)
 | Schema | `src/modules/settings/forms/accountSchema.ts` | `accountFormSchema` (Zod 4, required names only) + `AccountFormValues`; optional phone never blocks submit |
 | Constants | `src/modules/settings/constants/accountLabels.ts` | `USER_ROLE_LABELS` display map |
 | Utils | `src/modules/settings/utils/profileDisplay.ts` | `displayText` / `displayVenueList` em-dash helpers |
-| Utils | `src/modules/settings/utils/submitErrorMessage.ts` | Normalises a rejected mutation into alert copy |
+| Shared | `src/utils/errors/appError.ts` | Turns a rejected mutation into what the banner shows |
 | Types | `src/modules/settings/types.ts` | `AccountProfileFormProps`, `AccountOverviewCardProps` (`divided`), `AccountFormState` (`resetForm`) |
 | Hook | `@/hooks/users.hooks` | `useUser`, `useUpdateUser` |
 | Hook | `@/hooks/organizations.hooks` | `useOrganization` |

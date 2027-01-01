@@ -10,7 +10,7 @@ import KeyRounded from '@mui/icons-material/KeyRounded';
 import ArrowForwardRounded from '@mui/icons-material/ArrowForwardRounded';
 
 import AppBanner from '@modules/app/components/AppBanner';
-import CopyButton from '@modules/app/components/CopyButton';
+import CopyTextButton from '@modules/app/components/CopyTextButton';
 import {HomeScreenIllustration, InstallAppIllustration, IPhoneInstallSteps, SafariShareIllustration} from '@modules/authorization/components/WelcomeIllustrations';
 import {WelcomeCard, WelcomePanel, WelcomeRoot} from '@modules/authorization/styles/Welcome.styles';
 import {supportMailto} from '@modules/settings/constants/support';
@@ -75,7 +75,7 @@ export default function WelcomePage() {
                     {device.embedded && <AppBanner severity='info'>
                         <Stack spacing={1.5}>
                             <Typography variant='body2'>Open this page in {device.browser} to install Table Tune. You can also follow the steps below.</Typography>
-                            <CopyButton value={window.location.href} label='Copy page link' showLabel/>
+                            <CopyTextButton value={window.location.href} label='Copy page link'/>
                         </Stack>
                     </AppBanner>}
                     {device.ios ? <>

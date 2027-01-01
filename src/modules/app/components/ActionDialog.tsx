@@ -3,6 +3,8 @@ import {Button, DialogActions, DialogContent, Stack} from '@mui/material';
 
 import ConfirmDialogShell from '@modules/app/components/ConfirmDialogShell';
 import ErrorBanner from '@modules/app/components/ErrorBanner';
+import {isUnsafeToRepeat} from '@utils/errors/appError';
+import type {ShownError} from '@utils/errors/types';
 import {formButtonSx} from '@utils/mui/formButtonSx';
 
 interface ActionDialogProps {
@@ -15,7 +17,7 @@ interface ActionDialogProps {
     confirmDisabled?: boolean;
     confirmLabel: string;
     busy: boolean;
-    error: string | null;
+    error: ShownError | null;
     onClose: () => void;
     onConfirm: (event: SubmitEvent<HTMLFormElement>) => void;
     children: ReactNode;
@@ -23,9 +25,11 @@ interface ActionDialogProps {
 
 /** Small window with a few fields or an explanation, and one main button. */
 function ActionDialog({
-    open, title, titleIcon, confirmLabel, confirmIcon, confirmVariant = 'contained', confirmColor = 'primary', confirmDisabled = false,
+    open, title, titleIcon, confirmLabel, confirmIcon, confirmVariant = 'contained', confirmColor = 'primary', confirmDisabled: isNotReady = false,
     busy, error, onClose, onConfirm, children,
 }: ActionDialogProps) {
+    const confirmDisabled = isNotReady || isUnsafeToRepeat(error);
+
     return (
         <ConfirmDialogShell open={open} rounded title={title} titleIcon={titleIcon} submitting={busy} onClose={onClose}>
             <form
@@ -38,7 +42,7 @@ function ActionDialog({
             >
                 <DialogContent sx={{pt: 0.5}}>
                     <Stack spacing={2}>
-                        {error && <ErrorBanner message={error} />}
+                        {error && <ErrorBanner error={error} />}
                         {children}
                     </Stack>
                 </DialogContent>

@@ -3,9 +3,10 @@ import {Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider,
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import Close from '@mui/icons-material/Close';
 
-import AppBanner from '@modules/app/components/AppBanner';
 import {dialogSlotProps} from '@constants';
 import {formButtonSx} from '@utils/mui/formButtonSx';
+import type {ShownError} from '@utils/errors/types';
+import ErrorBanner from '@modules/app/components/ErrorBanner';
 
 interface ReservationConfirmationDialogProps {
     open: boolean;
@@ -14,7 +15,7 @@ interface ReservationConfirmationDialogProps {
     action: string;
     pendingAction: string;
     pending: boolean;
-    error?: string;
+    error?: ShownError | null;
     onCancel: () => void;
     onConfirm: () => void;
 }
@@ -27,12 +28,12 @@ function ReservationConfirmationDialog({open, title, children, action, pendingAc
             <DialogTitle>
                 <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
                     <Typography variant='subtitle1' sx={{fontWeight: 600}}>{title}</Typography>
-                    <IconButton aria-label='Close' onClick={onCancel} disabled={pending} sx={{color: 'text.disabled', width: 44, height: 44, mr: -1}}><Close /></IconButton>
+                    <IconButton aria-label='Close' onClick={onCancel} disabled={pending} sx={{color: 'text.secondary', width: 44, height: 44, mr: -1}}><Close /></IconButton>
                 </Box>
             </DialogTitle>
             <Divider />
             <DialogContent>
-                {error && <AppBanner severity='error' sx={{mb: 1}}>{error}</AppBanner>}
+                {error && <Box sx={{mb: 1}}><ErrorBanner error={error} /></Box>}
                 {children}
             </DialogContent>
             <DialogActions sx={{px: 3, pb: 2}}>

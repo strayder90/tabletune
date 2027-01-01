@@ -225,7 +225,7 @@ describe('ChangePasswordForm', () => {
 
         renderForm();
 
-        expect(screen.getByText('Too many attempts')).toBeInTheDocument();
+        expect(screen.getByRole('alert')).toHaveTextContent('Too many attempts. Please wait a moment and try again.');
     });
 
     test('given a still-running change, when rendered, then the form is locked and the button busy', () => {
@@ -312,7 +312,7 @@ describe('ChangePasswordForm', () => {
         const bar = actionBar();
         const children = Array.from(bar.parentElement?.children ?? []);
 
-        expect(children.indexOf(screen.getByText('Too many attempts'))).toBeLessThan(children.indexOf(bar));
+        expect(children.indexOf(screen.getByRole('alert'))).toBeLessThan(children.indexOf(bar));
         expect(children[children.length - 1]).toBe(bar);
         expect(bar.querySelectorAll('button')).toHaveLength(2);
     });

@@ -1,9 +1,10 @@
-import {addDoc, collection, deleteDoc, doc, query, serverTimestamp, setDoc, updateDoc, where} from 'firebase/firestore';
+import {collection, deleteDoc, doc, query, serverTimestamp, setDoc, updateDoc, where} from 'firebase/firestore';
 import type {DocumentReference} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
-import {getDoc, getDocs} from '@/services/timedReads';
-import {FirestoreServiceError, isFirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
+import {createDocument} from '@/services/createDocument';
+import {confirmWrite, getDoc, getDocs} from '@/services/timedReads';
+import {mapToFirestoreServiceError, RefusedError} from '@/services/errors';
 import {formatDocumentDates} from '@/utils/date-utils';
 import type {CreateRoleInput, Role, RoleKind, UpdateRoleInput} from '@/types/firestore';
 import {
@@ -113,18 +114,7 @@ export async function getRolesByOrganization(orgId: string): Promise<Role[]> {
 
 /** Creates a custom role. The rules allow this only for the owner of the organization. */
 export async function createRole(data: CreateRoleInput): Promise<string> {
-    try {
-        const docRef = await addDoc(collection(db, COLLECTION_NAME), {
-            ...data,
-            updatedBy: data.createdBy,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-        });
-
-        return docRef.id;
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, 'Failed to create role');
-    }
+    return createDocument(COLLECTION_NAME, {...data, updatedBy: data.createdBy}, 'Failed to create role');
 }
 
 /**
@@ -140,12 +130,11 @@ export async function deleteRole(roleId: string, orgId: string): Promise<void> {
         ));
 
         if (size > 0) {
-            throw new FirestoreServiceError('role-in-use', roleInUseMessage(size));
+            throw new RefusedError('role-in-use', roleInUseMessage(size));
         }
 
-        await deleteDoc(roleDocRef(roleId));
+        await confirmWrite(deleteDoc(roleDocRef(roleId)));
     } catch (error: unknown) {
-        if (isFirestoreServiceError(error)) throw error;
         throw mapToFirestoreServiceError(error, `Failed to delete role ${roleId}`);
     }
 }
@@ -161,10 +150,10 @@ export async function deleteRole(roleId: string, orgId: string): Promise<void> {
  */
 export async function updateRole(roleId: string, data: UpdateRoleInput): Promise<void> {
     try {
-        await updateDoc(roleDocRef(roleId), stripUndefined({
+        await confirmWrite(updateDoc(roleDocRef(roleId), stripUndefined({
             ...data,
             updatedAt: serverTimestamp(),
-        }));
+        })));
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to update role ${roleId}`);
     }
@@ -219,7 +208,7 @@ export async function ensureOrgDefaultRoles(orgId: string, createdBy: string | n
             const snapshot = await getDoc(docRef);
 
             if (!snapshot.exists()) {
-                await setDoc(docRef, {
+                await confirmWrite(setDoc(docRef, {
                     name: DEFAULT_ROLE_KIND_LABELS[kind],
                     description: DEFAULT_ROLE_KIND_DESCRIPTIONS[kind],
                     permissions: DEFAULT_ROLE_MASK_BY_KIND[kind].permissions,
@@ -230,7 +219,7 @@ export async function ensureOrgDefaultRoles(orgId: string, createdBy: string | n
                     updatedBy: createdBy,
                     createdAt: serverTimestamp(),
                     updatedAt: serverTimestamp(),
-                });
+                }));
                 created += 1;
 
                 continue;
@@ -243,11 +232,11 @@ export async function ensureOrgDefaultRoles(orgId: string, createdBy: string | n
             const data = snapshot.data() as {permissions?: unknown; capabilities?: unknown};
 
             if (!isPlainObject(data.permissions) || !isPlainObject(data.capabilities)) {
-                await updateDoc(docRef, stripUndefined({
+                await confirmWrite(updateDoc(docRef, stripUndefined({
                     permissions: DEFAULT_ROLE_MASK_BY_KIND[kind].permissions,
                     capabilities: DEFAULT_ROLE_MASK_BY_KIND[kind].capabilities,
                     updatedAt: serverTimestamp(),
-                }));
+                })));
 
                 continue;
             }
@@ -269,10 +258,10 @@ export async function ensureOrgDefaultRoles(orgId: string, createdBy: string | n
                 continue;
             }
 
-            await updateDoc(docRef, {
+            await confirmWrite(updateDoc(docRef, {
                 capabilities: {...data.capabilities, ...missing},
                 updatedAt: serverTimestamp(),
-            });
+            }));
         }
 
         return {created};

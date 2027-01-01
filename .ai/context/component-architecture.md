@@ -105,7 +105,7 @@ This ensures autofill styling is handled (critical for dark theme). Every new fi
 
         {/* Error display */}
         {formError && (
-            <ErrorBanner message={formError}/>
+            <ErrorBanner error={formError}/>
         )}
 
         {/* Buttons — Stack that flips from column to row */}

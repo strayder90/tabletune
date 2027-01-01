@@ -37,6 +37,10 @@ import ReservationTagField from '@modules/reservations/components/ReservationTag
 import ScheduledReservationField from '@modules/reservations/components/ScheduledReservationField';
 import {useSeatableReservations} from '@modules/reservations/hooks/useSeatableReservations';
 import {toScheduledReservationOption} from '@modules/reservations/utils/scheduledReservationOption';
+import {toShownError} from '@utils/errors/appError';
+import type {ShownError} from '@utils/errors/types';
+import {FirestoreServiceError, InvalidInputError} from '@/services/errors';
+import {NOT_SAVED_NOTICE, useUnconfirmedReservation} from '@/hooks/useUnconfirmedReservation';
 
 interface ScheduleReservationEditorProps {
     reservation?: ServiceReservation;
@@ -94,7 +98,7 @@ function ScheduleReservationEditor({
     const {canUpdate} = useReservationAccess();
     const remove = useDeleteServiceReservation();
     const [deleteOpen, setDeleteOpen] = useState(false);
-    const [deleteError, setDeleteError] = useState('');
+    const [deleteError, setDeleteError] = useState<ShownError | null>(null);
     const findGuest = useFindOrCreateGuest();
     const updateGuest = useUpdateGuest();
     const floorMode = Boolean(initialTableId);
@@ -128,7 +132,7 @@ function ScheduleReservationEditor({
     const [status, setStatus] = useState<ReservationStatus>(reservation?.status ?? (floorMode ? 'pending' : 'waiting'));
     const [tag, setTag] = useState<ReservationTag | null>(reservation?.tag ?? null);
     const [notes, setNotes] = useState(reservation?.notes ?? '');
-    const [error, setError] = useState('');
+    const [error, setError] = useState<ShownError | null>(null);
     const [initialValues] = useState({firstName, lastName, phoneNumber, email, date, count: Number(count), status, tag, reservedBy, notes});
     const lastValidDate = useRef(date);
     /** Length of the booking, kept when only the start moves; `null` while it has no end. */
@@ -280,23 +284,23 @@ function ScheduleReservationEditor({
 
     /** Throws what is wrong as a message for the form. */
     async function saveReservation() {
-        if (!date || !start || !userId) throw new Error('Date, arrival time and signed-in user are required.');
+        if (!date || !start || !userId) throw new InvalidInputError('Date, arrival time and signed-in user are required.');
         const guestsCount = Number(count);
 
-        if (!Number.isInteger(guestsCount) || guestsCount < 1) throw new Error('Enter a valid guest count.');
+        if (!Number.isInteger(guestsCount) || guestsCount < 1) throw new InvalidInputError('Enter a valid guest count.');
         const table = tables.find((item) => item.id === tableId);
 
-        if (status !== 'completed' && tableId && (!table || (!eventBooking && guestsCount > table.capacity))) throw new Error('The selected table cannot accommodate this party.');
+        if (status !== 'completed' && tableId && (!table || (!eventBooking && guestsCount > table.capacity))) throw new InvalidInputError('The selected table cannot accommodate this party.');
 
-        if (status === 'checked_in' && !tableId) throw new Error('Assign a table before checking in.');
+        if (status === 'checked_in' && !tableId) throw new InvalidInputError('Assign a table before checking in.');
         const [startDate] = start.split('T');
         const startsAt = resolveInputInstant(start, timeZone, knownInstants.start);
         const endsAt = end ? resolveInputInstant(end, timeZone, knownInstants.end) : null;
 
-        if (endsAt && Date.parse(endsAt) <= Date.parse(startsAt)) throw new Error('End time must be after start time.');
+        if (endsAt && Date.parse(endsAt) <= Date.parse(startsAt)) throw new InvalidInputError('End time must be after start time.');
 
         if (startDate !== date && startDate !== shiftScheduleDate(date, 1)) {
-            throw new Error('The booking must start on the service date or the following day.');
+            throw new InvalidInputError('The booking must start on the service date or the following day.');
         }
         const booked = reservation ?? (useScheduled ? scheduled : null);
         // Free: guests who never sat down still need a table, so they go back to the waiting list.
@@ -305,14 +309,14 @@ function ScheduleReservationEditor({
             status: isStillWaiting ? 'waiting' as const : status, notes, reservedBy};
 
         if (useScheduled && !scheduledSelectionValid) {
-            throw new Error('Select an available scheduled reservation.');
+            throw new InvalidInputError('Select an available scheduled reservation.');
         }
         const guestName = {firstName: firstName.trim(), lastName: lastName.trim()};
         const contact = {...guestName, phoneNumber: phoneNumber.trim(), email: email.trim()};
 
-        if (!useScheduled && (!contact.firstName || !contact.lastName)) throw new Error('Enter the guest’s first and last name.');
+        if (!useScheduled && (!contact.firstName || !contact.lastName)) throw new InvalidInputError('Enter the guest’s first and last name.');
 
-        if (contact.email && !z.email().safeParse(contact.email).success) throw new Error('Enter a valid email address.');
+        if (contact.email && !z.email().safeParse(contact.email).success) throw new InvalidInputError('Enter a valid email address.');
         let selectedGuest = booked?.guestId;
 
         if (!selectedGuest) {
@@ -348,7 +352,7 @@ function ScheduleReservationEditor({
                     await updateGuest.mutateAsync({guestId: selectedGuest, editedBookingId: booked.id,
                         data: useScheduled ? {phoneNumber: contact.phoneNumber, email: contact.email} : contact});
                 } catch {
-                    throw new Error('Reservation saved, but guest details could not be updated. Please retry.');
+                    throw new FirestoreServiceError('guest/not-saved', 'The booking was saved and the guest was not.');
                 }
             }
         } else {
@@ -358,11 +362,17 @@ function ScheduleReservationEditor({
             });
         }
 
+        finish();
+    }
+
+    function finish() {
         if (hasLeft.current) return;
 
         if (onSaved) onSaved(status);
         else onClose();
     }
+
+    const unconfirmed = useUnconfirmedReservation({onFound: finish, onMissing: () => setError(NOT_SAVED_NOTICE)});
 
     async function whileSaving(write: () => Promise<unknown>) {
         onSavingChange?.(true);
@@ -381,12 +391,13 @@ function ScheduleReservationEditor({
 
         if (submitting.current || !canSubmit) return;
         submitting.current = true;
-        setError('');
+        setError(null);
 
         try {
             await saveReservation();
         } catch (cause) {
-            setError(cause instanceof Error ? cause.message : 'Unable to save reservation.');
+            unconfirmed.remember(cause);
+            setError(toShownError(cause, reservation ? 'change-reservation' : useScheduled ? 'assign-table' : 'create-reservation'));
         } finally {
             submitting.current = false;
         }
@@ -464,7 +475,7 @@ function ScheduleReservationEditor({
 
     async function confirmDelete() {
         if (!reservation || !canDelete || pending) return;
-        setDeleteError('');
+        setDeleteError(null);
 
         try {
             await whileSaving(() => remove.mutateAsync(reservation.id));
@@ -472,7 +483,7 @@ function ScheduleReservationEditor({
             onClose();
             onDeleted?.();
         } catch (cause) {
-            setDeleteError(cause instanceof Error ? cause.message : 'Unable to delete reservation.');
+            setDeleteError(toShownError(cause, 'delete-reservation'));
         }
     }
 
@@ -502,7 +513,8 @@ function ScheduleReservationEditor({
                 closeDisabled={pending && !canLeave}
                 notice={canLeave ? SLOW_SAVE_NOTICE : undefined}
                 error={error}
-                onErrorClose={() => setError('')}
+                errorAction={unconfirmed.action}
+                onErrorClose={() => setError(null)}
                 onClose={handleClose}
                 onSubmit={(event) => { void handleSubmit(event); }}
                 actions={(
@@ -512,7 +524,7 @@ function ScheduleReservationEditor({
                         saveDisabled={!canSubmit}
                         canLeave={canLeave}
                         onClose={handleClose}
-                        onDelete={canDelete ? () => { setDeleteError(''); setDeleteOpen(true); } : undefined}
+                        onDelete={canDelete ? () => { setDeleteError(null); setDeleteOpen(true); } : undefined}
                     />
                 )}
             >

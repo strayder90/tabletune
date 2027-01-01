@@ -7,6 +7,8 @@ import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import FloorEditorShell from '@modules/floorEditor/components/FloorEditorShell';
 import {useResolveFloorMapId} from '@modules/floorEditor/hooks/useResolveFloorMapId';
 import {useAutoCreateFloorMap} from '@modules/floorEditor/hooks/useAutoCreateFloorMap';
+import {toAppError} from '@utils/errors/appError';
+import ErrorState from '@modules/app/components/ErrorState';
 
 function FloorEditorPage(): React.JSX.Element {
     const {eventId} = useParams<{eventId: string}>();
@@ -57,16 +59,11 @@ function FloorEditorPage(): React.JSX.Element {
     // ── Error state ──
     if (queryResult.isError || isCreateError) {
         return (
-            <Box
-                sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    height: '100vh',
-                }}
-            >
-                <Typography color='error'>Failed to load floor plan</Typography>
-            </Box>
+            <ErrorState
+                error={toAppError(queryResult.error, 'load-floor')}
+                onRetry={() => { void queryResult.refetch(); }}
+                secondaryAction={{label: 'Back to Floor Maps', onClick: () => navigate('/floor-maps')}}
+            />
         );
     }
 

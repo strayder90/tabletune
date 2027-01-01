@@ -15,11 +15,10 @@ import EntityFormActions from '@modules/app/components/EntityFormActions';
 import FormDialog from '@modules/app/components/FormDialog';
 import FormField from '@modules/app/components/FormField';
 import GradientAvatar from '@modules/app/components/GradientAvatar';
-import {getErrorMessage} from '@modules/app/utils/errorMessages';
 import CountedHelperText from '@modules/settings/components/CountedHelperText';
 import SupportTopicPicker from '@modules/settings/components/SupportTopicPicker';
 import {resolveRoleLabel} from '@modules/settings/constants/accountLabels';
-import {MAX_SUPPORT_TEXT_LENGTH, SUPPORT_EMAIL, SUPPORT_TOPICS} from '@modules/settings/constants/support';
+import {MAX_SUPPORT_TEXT_LENGTH, SUPPORT_TOPICS} from '@modules/settings/constants/support';
 import {supportMessageSchema} from '@modules/settings/forms/supportMessageSchema';
 import type {SupportMessageFormValues} from '@modules/settings/forms/supportMessageSchema';
 import type {BillingPlan} from '@modules/settings/types';
@@ -29,14 +28,11 @@ import {useAppSelector} from '@redux/hooks';
 import {useSendSupportMessage} from '@/hooks/support.hooks';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useUser} from '@/hooks/users.hooks';
-import {SEND_REFUSED_CODE} from '@/services/supportMessages';
 import type {BillingPeriod} from '@/types/firestore';
 import {describeDevice} from '@/utils/device';
 import {toShownLogin} from '@/utils/teamLogin';
 import {zodResolver} from '@utils/zodResolver';
-
-/** The rules don't say why they refuse, so this must not promise that waiting helps. */
-const REFUSED = `Your message was not accepted. You can send one message every 5 minutes, so please try again a little later. If it still fails, write to ${SUPPORT_EMAIL}.`;
+import {toShownError} from '@utils/errors/appError';
 
 interface SupportMessageDialogProps {
     open: boolean;
@@ -90,7 +86,7 @@ function SupportMessageDialog({open, page, plan, period, onClose, onSent}: Suppo
             maxWidth={520}
             busy={busy}
             closeDisabled={busy}
-            error={send.error && (send.error.code === SEND_REFUSED_CODE ? REFUSED : getErrorMessage(send.error))}
+            error={toShownError(send.error, 'create-support')}
             onClose={handleClose}
             onSubmit={handleSubmit(submit)}
             actions={(

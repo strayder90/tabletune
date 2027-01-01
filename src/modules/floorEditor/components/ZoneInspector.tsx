@@ -9,6 +9,7 @@ import Check from '@mui/icons-material/Check';
 import Checklist from '@mui/icons-material/Checklist';
 
 import {ColorPickerField} from '@/components/ColorPickerField';
+import {zoneAppearance} from '@/utils/floorAreas';
 import type {DecorElement, Table} from '@/types/firestore';
 import {tableZone, zoneData, zoneStats} from '@modules/floorEditor/utils/zoneGeometry';
 
@@ -36,12 +37,15 @@ export function ZoneInspector({element, zones, tables, assigning, onChange, onTo
                 ['top-right', 'Top right', FormatAlignRight], ['center', 'Center of zone', CenterFocusStrong]] as const).map(([value, label, Icon]) =>
                 <ToggleButton key={value} value={value} aria-label={label} title={label}><Icon fontSize='small'/></ToggleButton>)}
         </ToggleButtonGroup>
-        {([['Font size', 'fontSize', 6, 300, 13], ['Opacity (%)', 'opacity', 0, 100, 12]] as const).map(([label, key, min, max, fallback]) => {
-            const value = key === 'opacity' ? Math.round((element.style?.opacity ?? 0.12) * 100) : element.style?.fontSize ?? fallback;
-
-            return <InspectorNumberField key={key} label={label} value={value} min={min} max={max} disabled={element.locked}
-                onChange={(next) => onChange(element.id, {style: {...element.style, [key]: key === 'opacity' ? next / 100 : next}})}/>;
-        })}
+        <Box sx={{display: 'grid', gridTemplateColumns: '84px minmax(0, 1fr)', alignItems: 'end', gap: 1}}>
+            <InspectorNumberField label='Font size' value={element.style?.fontSize ?? 13} min={6} max={300} disabled={element.locked}
+                onChange={(fontSize) => onChange(element.id, {style: {...element.style, fontSize}})}/>
+            <ColorPickerField key={element.id} label='Font color' compact disabled={element.locked}
+                value={element.style?.fill ?? (data.boundsMode === 'drawn' || stats.count ? '#E2E8F0' : zoneAppearance(element)?.text ?? '#E2E8F0')}
+                onChange={(fill) => onChange(element.id, {style: {...element.style, fill}})}/>
+        </Box>
+        <InspectorNumberField label='Opacity (%)' value={Math.round((element.style?.opacity ?? 0.12) * 100)} min={0} max={100} disabled={element.locked}
+            onChange={(next) => onChange(element.id, {style: {...element.style, opacity: next / 100}})}/>
         <ColorPickerField key={element.id} label='Zone color' value={data.color}
             disabled={element.locked} onChange={(color) => update({color})}/>
         <Divider/>

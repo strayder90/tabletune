@@ -1,6 +1,7 @@
 import type {Event} from '@/types/firestore';
 import type {FirestoreServiceError} from '@/services/errors';
 import type {EventFormValues} from '@modules/events/validation/eventFormSchema';
+import type {ShownError} from '@utils/errors/types';
 
 // ── Tab types ──
 
@@ -83,14 +84,14 @@ export interface EventFormDialogProps {
     onClose: () => void;
     onDelete?: () => void;
     isDeleting?: boolean;
-    submitError?: string | null;
+    submitError?: ShownError | null;
 }
 
 export interface DeleteEventDialogProps {
     open: boolean;
     eventName: string;
     isSubmitting: boolean;
-    submitError: string | null;
+    submitError: ShownError | null;
     onClose: () => void;
     onConfirm: () => void;
 }
@@ -119,6 +120,7 @@ export interface EventsCrudReturn {
      * found", whose Add Event CTA invites a write into a tenant we could not read.
      */
     venuesError: boolean;
+    venuesFailure?: FirestoreServiceError | null;
     /**
      * Retries whichever read failed — the venue list when `venuesError`, else the
      * event read itself.
@@ -129,8 +131,8 @@ export interface EventsCrudReturn {
     isSubmitting: boolean;
     isDeleting: boolean;
     deleteTarget: Event | null;
-    createError: string | null;
-    deleteError: string | null;
+    createError: ShownError | null;
+    deleteError: ShownError | null;
     successMessage: string | null;
     openCreateForm: () => void;
     openEditForm: (event: Event) => void;

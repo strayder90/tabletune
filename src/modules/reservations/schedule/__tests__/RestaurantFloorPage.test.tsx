@@ -4,6 +4,7 @@ import {MemoryRouter, Route, Routes, useLocation, useNavigate} from 'react-route
 import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 
+import {FirestoreServiceError} from '@/services/errors';
 import RestaurantFloorPage from '@modules/reservations/schedule/pages/RestaurantFloorPage';
 import {PermissionAction} from '@/utils/permission';
 import {settled} from '@/testing/settled';
@@ -494,7 +495,7 @@ describe('RestaurantFloorPage', () => {
         mocks.bookings = [{id: 'booking', bookingType: 'service', organizationId: 'org', venueId: 'venue', tableId: null,
             guestId: 'guest', serviceDate: '2026-01-15', status: 'waiting', guestsCount: 2,
             startsAt: '2026-01-15T12:00:00Z', endsAt: '2026-01-15T13:00:00Z'}];
-        mocks.update.mockRejectedValueOnce(new Error('Table already reserved')).mockImplementationOnce(async () => {
+        mocks.update.mockRejectedValueOnce(new FirestoreServiceError('reservation/table-conflict', 'x')).mockImplementationOnce(async () => {
             // The bookings of the page know of the saved change before the save returns: see instantTables.test.tsx.
             mocks.bookings = mocks.bookings.map((booking) => ({...booking, tableId: 'table', status: 'confirmed'}));
         });

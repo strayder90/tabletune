@@ -22,13 +22,13 @@ import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider'
 import SearchInput from '@modules/app/components/SearchInput';
 import StatusPill from '@modules/app/components/StatusPill';
 import type {Notice} from '@modules/app/types';
-import {getErrorMessage} from '@modules/app/utils/errorMessages';
 import {resolveRoleLabel} from '@modules/settings/constants/accountLabels';
 import {SUPPORT_TOPICS} from '@modules/settings/constants/support';
 import {useChangeSupportMessage, useNewSupportCounts, useSupportMessage, useSupportMessages} from '@/hooks/support.hooks';
 import type {SupportMessageChange} from '@/hooks/support.hooks';
 import {useLastShown} from '@/hooks/useLastShown';
 import type {Organization, SupportMessage, SupportTopic} from '@/types/firestore';
+import {toLoadError, toShownError} from '@utils/errors/appError';
 
 /** How many messages are read at once. */
 const STEP = 20;
@@ -73,7 +73,7 @@ function SupportPanel({isPhone, organizations, onNotice}: SupportPanelProps) {
     const viewed = messageId ? listed ?? unlisted ?? undefined : undefined;
     // A deleted message leaves the list before its window has closed.
     const lastViewed = useLastShown(viewed);
-    const error = change.error && getErrorMessage(change.error);
+    const error = toShownError(change.error, 'change-support');
 
     const openDetails = ({id}: SupportMessage) => {
         change.reset();
@@ -130,7 +130,8 @@ function SupportPanel({isPhone, organizations, onNotice}: SupportPanelProps) {
             {!data || (isSearching && isPlaceholderData && messages.length === 0) ? (
                 listError ? (
                     <ErrorState
-                        description={listError.code === 'failed-precondition' ? INDEX_NOT_READY : undefined}
+                        error={toLoadError(listError, 'load-support')}
+                        description={listError.code === 'missing-index' ? INDEX_NOT_READY : undefined}
                         onRetry={() => { void refetch(); }}
                     />
                 ) : <LoadingSpinner />

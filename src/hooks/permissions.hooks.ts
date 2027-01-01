@@ -75,6 +75,8 @@ export interface PermissionGate {
      * `isReady` is `false` (nothing has settled yet).
      */
     isError: boolean;
+    /** What went wrong then. */
+    error?: FirestoreServiceError | null;
     /**
      * Re-runs the failed profile/role read(s). Stable identity, so it is safe
      * in a `useCallback` dependency array or directly as an `onRetry` handler.
@@ -184,6 +186,8 @@ export function usePermissionGate(): PermissionGate {
     // a settled answer of "no role".
     const isError = isReady && (profileQuery.isError || roleQuery.isError);
 
+    const error = profileQuery.error ?? roleQuery.error;
+
     const retry = useCallback(() => {
         void refetchProfile();
 
@@ -227,7 +231,7 @@ export function usePermissionGate(): PermissionGate {
     );
 
     return useMemo<PermissionGate>(
-        () => ({isReady, isError, retry, isBypass, isMainOwner, userRole, can, hasCapability}),
-        [isReady, isError, retry, isBypass, isMainOwner, userRole, can, hasCapability]
+        () => ({isReady, isError, error, retry, isBypass, isMainOwner, userRole, can, hasCapability}),
+        [isReady, isError, error, retry, isBypass, isMainOwner, userRole, can, hasCapability]
     );
 }

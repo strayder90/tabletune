@@ -813,7 +813,7 @@ describe('useEventsCrud', () => {
             options.onError?.(new Error('Update failed'));
         });
 
-        expect(result.current.createError).toBe('Update failed');
+        expect(result.current.createError).toMatchObject({title: 'The event wasn’t saved'});
         expect(result.current.isFormOpen).toBe(true);
     });
 
@@ -825,7 +825,7 @@ describe('useEventsCrud', () => {
         expect(payload).toEqual({eventId: 'evt-1', data: {category: 'Wedding'}});
 
         act(() => options.onError(new Error('Update failed')));
-        expect(result.current.createError).toBe('Update failed');
+        expect(result.current.createError).toMatchObject({title: 'The event wasn’t saved'});
     });
 
     test('handleSubmit on create error surfaces the message', () => {
@@ -841,7 +841,7 @@ describe('useEventsCrud', () => {
             options.onError?.(new Error('Create failed'));
         });
 
-        expect(result.current.createError).toBe('Create failed');
+        expect(result.current.createError).toMatchObject({title: 'The event wasn’t created'});
     });
 
     test('handleDeleteConfirm on success clears the target and reports success', () => {
@@ -878,7 +878,7 @@ describe('useEventsCrud', () => {
             options.onError?.(new Error('Delete failed'));
         });
 
-        expect(result.current.deleteError).toBe('Delete failed');
+        expect(result.current.deleteError).toMatchObject({title: 'The event wasn’t deleted'});
         expect(result.current.deleteTarget).toEqual(mockEvent);
     });
 

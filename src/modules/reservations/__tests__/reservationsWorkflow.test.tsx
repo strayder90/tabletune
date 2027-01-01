@@ -175,7 +175,7 @@ describe('a booking for an event', () => {
         expect(screen.getByText('Reservation Details')).toBeInTheDocument();
         expect(stored('Bo')?.status).toBe('confirmed');
 
-        await act(async () => { fireEvent.click(within(error).getByRole('button')); });
+        await act(async () => { fireEvent.click(within(error).getByRole('button', {name: 'Close'})); });
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 });
@@ -198,8 +198,7 @@ describe('deleting', () => {
         expect(screen.getByText('Bo Kos')).toBeInTheDocument();
     });
 
-    // A defect of the app, not of the test: the question closes and nobody is told. Once it is repaired this test fails, and `.fails` has to go.
-    test.fails('KNOWN DEFECT: that is refused tells the person that the booking is still there', async () => {
+    test('that is refused tells the person that the booking is still there', async () => {
         saved().dinner('Ada');
         app = await openApp(RESTAURANT);
         await fromMenu('Ada', 'Delete');
@@ -208,7 +207,8 @@ describe('deleting', () => {
 
         expect(screen.getByText('Ada Kos')).toBeInTheDocument();
         expect(stored('Ada')).toBeDefined();
-        expect(screen.getByRole('alert')).toBeInTheDocument();
+        expect(await screen.findByRole('alert')).toHaveTextContent('You don’t have access');
+        expect(screen.getByRole('button', {name: 'Delete'})).toBeEnabled();
     });
 });
 

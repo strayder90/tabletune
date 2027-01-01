@@ -3,6 +3,7 @@ import {DialogActions, DialogContent, Stack} from '@mui/material';
 
 import AppDialog from '@modules/app/components/AppDialog';
 import DialogHeader from '@modules/app/components/DialogHeader';
+import DialogProgress from '@modules/app/components/DialogProgress';
 import {thinScrollbar} from '@utils/mui/thinScrollbar';
 
 interface DetailsDialogProps {
@@ -32,7 +33,8 @@ function DetailsDialog({open, title, detail, avatar, closeLabel = 'Close details
     };
 
     return (
-        <AppDialog open={open} onClose={handleClose} maxWidth={maxWidth} busy={busy}>
+        <AppDialog open={open} onClose={handleClose} maxWidth={maxWidth}>
+            {busy && <DialogProgress />}
             <DialogHeader title={title} detail={detail} avatar={avatar} closeLabel={closeLabel} closeDisabled={busy} onClose={handleClose} />
             <DialogContent dividers sx={{height: contentHeight, px: 1.5, py: 1.25, borderColor: 'borderPrimary', ...thinScrollbar}}>
                 <Stack spacing={1}>{children}</Stack>

@@ -8,6 +8,7 @@ import TableReservationCard from '@modules/reservations/schedule/components/Tabl
 import {detailCloseButtonSx} from '@modules/reservations/styles/reservationDetails.styles';
 import {formButtonSx} from '@utils/mui/formButtonSx';
 import type {BookingGuest, ScheduleReservation} from '@/types/firestore';
+import type {ShownError} from '@utils/errors/types';
 
 interface TableReservationsDialogProps {
     tableLabel: string;
@@ -21,8 +22,7 @@ interface TableReservationsDialogProps {
     pending: boolean;
     /** Why the table opened although it was picked for other guests. */
     warning?: string;
-    error: string;
-    errorRevision: number;
+    error: ShownError | null;
     onErrorClose: () => void;
     onEdit: (reservationId: string) => void;
     onCheckIn: (reservationId: string) => void;
@@ -34,7 +34,7 @@ interface TableReservationsDialogProps {
 
 /** Everything booked at one table, in the order the guests come. */
 function TableReservationsDialog({
-    tableLabel, bookings, bookedFor, guests, timeZone, canUpdate, pending, warning, error, errorRevision, onErrorClose, onEdit, onCheckIn, onFree,
+    tableLabel, bookings, bookedFor, guests, timeZone, canUpdate, pending, warning, error, onErrorClose, onEdit, onCheckIn, onFree,
     onAdd, onClose,
 }: TableReservationsDialogProps) {
     const {data: profiles} = useGuestProfiles(bookings[0]?.organizationId, bookings);
@@ -52,7 +52,7 @@ function TableReservationsDialog({
                 </>
             )}
         >
-            {error && <ErrorBanner message={error} onClose={onErrorClose} resetKey={errorRevision} />}
+            {error && <ErrorBanner error={error} onClose={onErrorClose} />}
             {warning && <AppBanner severity='warning'>{warning}</AppBanner>}
             {!bookings.length && <Typography variant='body2' color='text.secondary'>No active reservations for this service date.</Typography>}
             {bookings.map((booking) => (

@@ -1,6 +1,5 @@
 import {
     Box,
-    Button,
     Typography,
 } from '@mui/material';
 import AccessTimeRounded from '@mui/icons-material/AccessTimeRounded';
@@ -11,7 +10,6 @@ import FlagOutlined from '@mui/icons-material/FlagOutlined';
 import LayersOutlined from '@mui/icons-material/LayersOutlined';
 import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined';
 
-import AppBanner from '@modules/app/components/AppBanner';
 import DataTable from '@modules/app/components/DataTable';
 import type {DataColumn} from '@modules/app/components/DataTable';
 import ListPagination from '@modules/app/components/ListPagination';
@@ -21,6 +19,8 @@ import type {EventsTableProps} from '@modules/tables/types';
 import {getEventStatusStyle, getEventTableDetails} from '@modules/tables/utils/eventStatusStyle';
 import type {Event} from '@/types/firestore';
 import {activeStatusColor} from '@utils/mui/colorTokens';
+import {toAppError} from '@utils/errors/appError';
+import ErrorBanner from '@modules/app/components/ErrorBanner';
 
 function EventsTable({
     events,
@@ -40,16 +40,7 @@ function EventsTable({
     // ── Error state ──
     if (isError) {
         return (
-            <AppBanner
-                severity='error'
-                action={
-                    <Button color='inherit' size='small' onClick={onRefetch}>
-                        Retry
-                    </Button>
-                }
-            >
-                {error?.message || 'Failed to load events'}
-            </AppBanner>
+            <ErrorBanner error={toAppError(error, 'load-events')} action={{label: 'Retry', onClick: onRefetch}} />
         );
     }
 

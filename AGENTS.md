@@ -65,7 +65,7 @@ connected; use them when the local path can't answer.
 ## Skills
 
 `ui`, `forms`, `data-firestore`, `permissions`, `floor-editor`, `testing`, `debugging`, `syncing-docs-to-diff`,
-`replicating-native-mobile-filters`, `performance`. Source: `.ai/skills/`, linked into `.claude/skills/` so that both OpenCode and Claude
+`replicating-native-mobile-filters`, `performance`, `error-handling`. Source: `.ai/skills/`, linked into `.claude/skills/` so that both OpenCode and Claude
 Code find them. Edit only the source. For an open-ended new feature, the global `brainstorming` skill helps before
 planning.
 
@@ -100,6 +100,8 @@ Persist, TanStack Query 5, React Hook Form 7 + Zod 4, Firebase 13, Vitest 5 + Re
   boundary.
 - Every alert or banner is `AppBanner` (`src/modules/app/components/AppBanner.tsx`) or one built on it: `ErrorBanner`,
   `SuccessBanner`, `PageInfoBanner`. Never MUI's `Alert`; ESLint rejects the import.
+- Errors: `toLoadError` / `toShownError` from `src/utils/errors/`, never the words of Firebase. Anything new that can fail follows
+  `.ai/skills/error-handling/SKILL.md`.
 - Forms: `zodResolver` from `@utils/zodResolver`, validation on submit, `noValidate`.
 - All imports at the top of the file, in tests also above `vi.mock`. Tests use `test(...)`, never `it(...)`.
 - No `any` or `object` types, no `React.FC`, no file extensions in imports, aliases for new imports.

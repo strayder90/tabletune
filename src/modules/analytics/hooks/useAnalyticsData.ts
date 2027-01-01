@@ -70,7 +70,8 @@ export function useAnalyticsData(
         || eventsQuery.isError
         || usersQuery.isError
         || guestsQuery.isError;
-    const error = reservationsQuery.error
+    const error = venue.venuesFailure
+        ?? reservationsQuery.error
         ?? eventsQuery.error
         ?? usersQuery.error
         ?? guestsQuery.error

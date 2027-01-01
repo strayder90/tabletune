@@ -45,6 +45,9 @@ import ReservationDialogDetail from '@modules/reservations/components/Reservatio
 import ReservationTagField from '@modules/reservations/components/ReservationTagField';
 import ScheduledReservationField from '@modules/reservations/components/ScheduledReservationField';
 import {moveServiceBooking} from '@modules/reservations/schedule/utils/bookingTimes';
+import {toShownError} from '@utils/errors/appError';
+import type {ShownError} from '@utils/errors/types';
+import {NOT_SAVED_NOTICE, useUnconfirmedReservation} from '@/hooks/useUnconfirmedReservation';
 
 function createUserId(user: {uid: string} | null): string {
     return user?.uid ?? '';
@@ -297,7 +300,7 @@ function ReservationForm({
         scheduled.setSelected(next);
     };
 
-    const [submitError, setSubmitError] = useState<string | null>(null);
+    const [submitError, setSubmitError] = useState<ShownError | null>(null);
     const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 
     /** Gives the table to a guest who is already booked. The reservation keeps its kind: day to day stays day to day. */
@@ -344,6 +347,17 @@ function ReservationForm({
         onSaved?.();
         onClose();
     };
+
+    const unconfirmed = useUnconfirmedReservation({onFound: finish, onMissing: () => setSubmitError(NOT_SAVED_NOTICE)});
+    const {forget} = unconfirmed;
+
+    // This form stays mounted, also when the Back button closes it. The next guest has nothing to do with what went wrong before.
+    useLayoutEffect(() => {
+        if (!open) return;
+
+        setSubmitError(null);
+        forget();
+    }, [open, forget]);
 
     const onSubmit = async (values: FormValues) => {
         if (!open) return;
@@ -510,7 +524,8 @@ function ReservationForm({
 
             finish();
         } catch (err) {
-            setSubmitError(err instanceof Error ? err.message : 'An unexpected error occurred');
+            unconfirmed.remember(err);
+            setSubmitError(toShownError(err, existingReservation ? 'change-reservation' : scheduled.active ? 'assign-table' : 'create-reservation'));
         }
     };
 
@@ -586,7 +601,7 @@ function ReservationForm({
             onDeleted?.();
         } catch (err) {
             setDeleteConfirmOpen(false);
-            setSubmitError(err instanceof Error ? err.message : 'Failed to delete reservation');
+            setSubmitError(toShownError(err, 'delete-reservation'));
         }
     }, [existingReservation, deleteReservation, onClose, onDeleted, canDelete, isRO]);
 
@@ -612,6 +627,7 @@ function ReservationForm({
                 closeDisabled={isSubmitting && !canLeave}
                 notice={canLeave ? SLOW_SAVE_NOTICE : undefined}
                 error={submitError}
+                errorAction={unconfirmed.action}
                 onErrorClose={() => setSubmitError(null)}
                 onClose={handleClose}
                 onSubmit={handleSubmit(onSubmit)}

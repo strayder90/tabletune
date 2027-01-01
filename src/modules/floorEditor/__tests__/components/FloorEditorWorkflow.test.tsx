@@ -15,6 +15,7 @@ import {lightTheme, theme as darkTheme} from '@utils/mui/theme';
 const mocks = vi.hoisted(() => ({
     bits: new Set<string>(), canvas: {} as unknown, draft: [] as unknown, tables: [] as unknown[], tablesFailed: false,
     save: vi.fn(), downloadFile: vi.fn(), floorPdf: vi.fn(), floorPng: vi.fn(), drawnTables: -1,
+    importError: {value: null as string | null}, setImportError: vi.fn(),
 }));
 
 vi.mock('@modules/floorEditor/components/FloorCanvas', async () => {
@@ -51,12 +52,12 @@ vi.mock('@/utils/download', () => ({downloadFile: mocks.downloadFile}));
 vi.mock('@/hooks/tables.hooks', () => {
     const idle = () => ({mutate: vi.fn(), isPending: false});
 
-    return {useTablesByFloorMap: () => ({data: mocks.tablesFailed ? undefined : mocks.tables, isLoading: false, isError: mocks.tablesFailed}),
+    return {useTablesByFloorMap: () => ({data: mocks.tablesFailed ? undefined : mocks.tables, isLoading: false, isError: mocks.tablesFailed, error: mocks.tablesFailed ? new Error('x') : null}),
         useTable: () => ({data: undefined}), useUpdateTable: idle, useDeleteTable: idle};
 });
 vi.mock('@/hooks/floorMaps.hooks', () => ({useUpdateFloorMap: () => ({mutate: vi.fn()})}));
 vi.mock('@modules/floorEditor/hooks/useFloorPersistence', () => ({
-    useFloorPersistence: () => ({save: mocks.save, importFile: vi.fn(), error: null, busy: false, setError: vi.fn()}),
+    useFloorPersistence: () => ({save: mocks.save, importFile: vi.fn(), error: mocks.importError.value, busy: false, setError: mocks.setImportError}),
 }));
 vi.mock('@/hooks/permissions.hooks', () => ({
     usePermissionGate: () => ({isReady: true, can: (resource: string, action: number) => mocks.bits.has(`${resource}:${action}`)}),
@@ -572,7 +573,7 @@ describe('saving, exporting and leaving', () => {
         setup();
         type('Floor Name', 'Garden');
         press('Save');
-        expect(await screen.findByText('No connection')).toBeInTheDocument();
+        expect(await screen.findByText('The floor wasn’t saved')).toBeInTheDocument();
         press('Save');
         await waitFor(() => expect(button('Save')).toBeDisabled());
         expect(mocks.save).toHaveBeenLastCalledWith(expect.objectContaining({floor: expect.objectContaining({name: 'Main'})}),
@@ -625,12 +626,13 @@ describe('saving, exporting and leaving', () => {
         expect(mocks.floorPdf).not.toHaveBeenCalled();
     });
 
-    test('says why a picture could not be made', async () => {
+    test('says that a picture could not be made, without the words of the browser', async () => {
         mocks.floorPng.mockRejectedValue(new Error('Canvas is too large'));
         setup();
         press('Floor menu');
         fireEvent.click(screen.getByRole('menuitem', {name: 'Export as image'}));
-        expect(await screen.findByText('Canvas is too large')).toBeInTheDocument();
+        expect(await screen.findByText('The floor wasn’t exported')).toBeInTheDocument();
+        expect(screen.queryByText(/Canvas is too large/)).not.toBeInTheDocument();
         expect(mocks.downloadFile).not.toHaveBeenCalled();
     });
 
@@ -643,18 +645,33 @@ describe('saving, exporting and leaving', () => {
             press('Floor menu');
             fireEvent.click(screen.getByRole('menuitem', {name: 'Export as image'}));
             await act(() => vi.advanceTimersByTimeAsync(6000));
-            expect(screen.getByText('The floor image could not be created. Please try again.')).toBeInTheDocument();
+            expect(screen.getByText('The picture of the floor could not be made. Try again or use another format.')).toBeInTheDocument();
         } finally {
             vi.useRealTimers();
         }
     });
 
-    test('reports a floor file that could not be downloaded', () => {
+    test('says why a floor plan could not be imported, and takes it away when somebody closes it', () => {
+        mocks.importError.value = 'This file holds no floor plan.';
+
+        try {
+            setup();
+            expect(alert()).toHaveTextContent('This file holds no floor plan.');
+            fireEvent.click(within(alert()).getByRole('button', {name: 'Close'}));
+            expect(mocks.setImportError).toHaveBeenCalledWith(null);
+        } finally {
+            mocks.importError.value = null;
+        }
+    });
+
+    test('reports a floor file that could not be downloaded until somebody closes it', () => {
         mocks.downloadFile.mockImplementation(() => {throw new Error('Downloads are blocked');});
         setup();
         press('Floor menu');
         fireEvent.click(screen.getByRole('menuitem', {name: 'Export floor plan'}));
-        expect(alert()).toHaveTextContent('Downloads are blocked');
+        expect(alert()).toHaveTextContent('The floor wasn’t exported');
+        fireEvent.click(within(alert()).getByRole('button', {name: 'Close'}));
+        expect(screen.queryByText('The floor wasn’t exported')).not.toBeInTheDocument();
     });
 });
 
@@ -662,7 +679,7 @@ describe('access and small screens', () => {
     test('blocks editing when the tables cannot be loaded', () => {
         mocks.tablesFailed = true;
         setup();
-        expect(alert()).toHaveTextContent('Unable to load tables');
+        expect(alert()).toHaveTextContent('Unable to load the tables');
         openLibrary('Tables and Seating');
         press('Place Round table');
         expect(tables()).toBeUndefined();

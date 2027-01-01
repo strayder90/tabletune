@@ -274,7 +274,7 @@ describe('useVenueCrudDialogs', () => {
             (createMutate.mock.calls[0][1] as MutateOptions).onError?.(new Error('Firestore write failed'));
         });
 
-        expect(result.current.submitError).toBe('Firestore write failed');
+        expect(result.current.submitError).toMatchObject({title: 'The venue wasn’t created'});
         expect(result.current.dialogOpen).toBe(true);
         expect(selectCompletedSteps(store.getState())).not.toContain(1);
     });
@@ -341,7 +341,7 @@ describe('useVenueCrudDialogs', () => {
             (updateMutate.mock.calls[0][1] as MutateOptions).onError?.(new Error('Firestore write failed'));
         });
 
-        expect(result.current.submitError).toBe('Firestore write failed');
+        expect(result.current.submitError).toMatchObject({title: 'The venue wasn’t saved'});
         expect(result.current.dialogOpen).toBe(true);
     });
 
@@ -394,7 +394,7 @@ describe('useVenueCrudDialogs', () => {
             (deleteMutate.mock.calls[0][1] as MutateOptions).onError?.(new Error('Firestore write failed'));
         });
 
-        expect(result.current.submitError).toBe('Firestore write failed');
+        expect(result.current.submitError).toMatchObject({title: 'The venue wasn’t deleted'});
         expect(result.current.dialogOpen).toBe(true);
     });
 

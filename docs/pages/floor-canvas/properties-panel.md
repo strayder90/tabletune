@@ -39,7 +39,7 @@ FloorEditorPage
               │     └── Delete Table (Button, calls useDeleteTable + onClose)
               └── Loading/Error states:
                     ├── Loading → CircularProgress spinner
-                    └── Error → "Failed to load table data" text
+                    └── Error → "Unable to load the tables" with Retry, or "This table no longer exists."
 ```
 
 ### `PropertiesPanel` Component
@@ -171,7 +171,7 @@ Properties appear below a divider when a table is selected. The panel is only hi
 | State       | Rendering                                                                    |
 |-------------|------------------------------------------------------------------------------|
 | **Loading** | Panel shell with header (close button visible) + centered `CircularProgress` |
-| **Error**   | Panel shell with header + centered "Failed to load table data" text          |
+| **Error**   | Panel shell with header + "Unable to load the tables" with Retry, or "This table no longer exists."          |
 
 Both states preserve the close button so the user can dismiss the panel even if the table data fails to load.
 

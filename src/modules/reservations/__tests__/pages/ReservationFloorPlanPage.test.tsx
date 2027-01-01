@@ -286,7 +286,7 @@ describe('ReservationFloorPlanPage', () => {
             answer({isError: true});
             renderPage();
             expect(screen.queryByTestId('mock-floor-canvas')).not.toBeInTheDocument();
-            expect(screen.getByText(/Unable to load the bookings/)).toBeInTheDocument();
+            expect(screen.getByText('Unable to say which tables are free')).toBeInTheDocument();
             fireEvent.click(screen.getByRole('button', {name: 'Retry'}));
             expect(refetch).toHaveBeenCalledOnce();
         } finally {
@@ -366,15 +366,13 @@ describe('ReservationFloorPlanPage', () => {
 
     // ── Error state ──
 
-    test('renders event-not-found error state with back action', () => {
+    test('says that the event could not be loaded, with a way back', () => {
         mockUseEvent.mockReturnValue({data: null, isLoading: false, isError: true});
 
         renderPage();
 
-        expect(screen.getByText('Event not found')).toBeInTheDocument();
-        expect(
-            screen.getByText(/This event may have been deleted or you don't have access\./)
-        ).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the event')).toBeInTheDocument();
+        expect(screen.queryByText(/deleted/)).not.toBeInTheDocument();
 
         fireEvent.click(screen.getByRole('button', {name: 'Back to Reservations'}));
 

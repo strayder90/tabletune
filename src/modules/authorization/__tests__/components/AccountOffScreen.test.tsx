@@ -3,6 +3,7 @@ import {Provider} from 'react-redux';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
+import {AuthorizationServiceError} from '@modules/authorization/services/authService';
 import AccountOffScreen from '@modules/authorization/components/AccountOffScreen';
 import {login} from '@redux/authentication/AuthenticationSlice';
 import {createAppStore} from '@redux/store';
@@ -10,7 +11,8 @@ import {ThemeProvider} from '@utils/mui';
 
 const {logoutUser} = vi.hoisted(() => ({logoutUser: vi.fn()}));
 
-vi.mock('@modules/authorization/services/authService', () => ({logoutUser, loginUser: vi.fn(), subscribeToAuthState: vi.fn(), mapFirebaseUserToAuthUser: vi.fn()}));
+vi.mock('@modules/authorization/services/authService', async (importOriginal) => ({
+    ...await importOriginal<typeof import('@modules/authorization/services/authService')>(), logoutUser, loginUser: vi.fn(), subscribeToAuthState: vi.fn(), mapFirebaseUserToAuthUser: vi.fn()}));
 
 function openScreen() {
     const store = createAppStore();
@@ -41,9 +43,9 @@ describe('somebody whose account is turned off', () => {
     test('sees why logging out failed, stays signed in and can try again', async () => {
         const store = openScreen();
 
-        logoutUser.mockRejectedValueOnce(new Error('Network error. Check your connection and try again.'));
+        logoutUser.mockRejectedValueOnce(new AuthorizationServiceError('auth/network-request-failed', 'x'));
         logOut();
-        expect(await screen.findByRole('alert')).toHaveTextContent('Network error');
+        expect(await screen.findByRole('alert')).toHaveTextContent('You could not be signed out');
         expect(store.getState().authentication.isAuthenticated).toBe(true);
 
         logOut();

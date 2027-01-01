@@ -399,7 +399,7 @@ describe('a booking that this device saves', () => {
             db().refuseReads('unavailable');
             throw Object.assign(new Error('The line broke'), {code: 'unavailable'});
         });
-        await act(() => expect(now().create.mutateAsync(dinner())).rejects.toThrow('The line broke'));
+        await act(() => expect(now().create.mutateAsync(dinner())).rejects.toMatchObject({code: 'unconfirmed'}));
         await settle();
         expect(now().status).toEqual({});
         db().release();

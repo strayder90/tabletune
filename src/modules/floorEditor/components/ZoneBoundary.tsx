@@ -39,6 +39,6 @@ export function ZoneBoundary({element, bounds, selected, onSelect, inspectMove, 
             strokeWidth={selected ? 2 : 1} opacity={selected ? 1 : 0.65} hitStrokeWidth={12}/>
         <Text x={label.x} y={label.y} width={label.width} height={label.height} align={label.align}
             verticalAlign={label.verticalAlign} text={element.name || appearance.name}
-            fontSize={label.fontSize} fontStyle='bold' fill='#E2E8F0' ellipsis wrap='none'/>
+            fontSize={label.fontSize} fontStyle='bold' fill={element.style?.fill ?? '#E2E8F0'} ellipsis wrap='none'/>
     </Group>;
 }

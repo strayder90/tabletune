@@ -44,7 +44,7 @@ export function DecorThumbnail({type, stretch = false, name, element, defsId}: {
     return <svg viewBox='0 0 100 100' width={stretch ? '100%' : 58} height={stretch ? '100%' : 58}
         preserveAspectRatio={stretch ? 'none' : 'xMidYMid meet'} aria-hidden='true'>
         {isAreaType(type) && <AreaThumbnail type={type} name={element?.name ?? name}
-            color={element && zoneAppearance(element)?.fill}/>}
+            color={element && zoneAppearance(element)?.fill} fontColor={element?.style?.fill}/>}
         {!defsId && <DecorDefs id={id}/>}
         <g transform={transform}>{decorArtwork(type).map((shape, i) => {
             if (shape.kind === 'line') return <polyline key={i} points={shape.points.reduce<string[]>((pairs, n, index) =>
@@ -62,13 +62,13 @@ export function DecorThumbnail({type, stretch = false, name, element, defsId}: {
     </svg>;
 }
 
-function AreaThumbnail({type, name, color}: {type: Parameters<typeof floorAreaStyle>[0]; name?: string; color?: string}) {
+function AreaThumbnail({type, name, color, fontColor}: {type: Parameters<typeof floorAreaStyle>[0]; name?: string; color?: string; fontColor?: string}) {
     const style = floorAreaStyle(type);
 
     return <>
         <rect x='3' y='3' width='94' height='94' rx='4' fill={color || style.fill} fillOpacity='0.16'
             stroke={color || style.stroke} strokeWidth='2' strokeDasharray='5 4'/>
-        <text x='8' y='17' fontSize='10' fontWeight='bold' fill={style.text}>{name || style.name}</text>
+        <text x='8' y='17' fontSize='10' fontWeight='bold' fill={fontColor ?? style.text}>{name || style.name}</text>
     </>;
 }
 

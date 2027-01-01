@@ -110,7 +110,7 @@ test('a save that is refused because the right was taken away stores nothing and
     await expect(person).toBeHidden();
 
     await newBooking(page).getByRole('button', {name: 'Create'}).click();
-    await expect(page.getByRole('dialog', {name: 'Access denied'}).or(newBooking(page).getByRole('alert')).first()).toBeVisible();
+    await expect(page.getByRole('alertdialog', {name: 'You don’t have access'}).or(newBooking(page).getByRole('alert')).first()).toBeVisible();
     await expect(page.getByText('Reservation created.')).toHaveCount(0);
     expect(await restaurant.stored('reservations')).toEqual([]);
     expect(await restaurant.stored('guestProfiles')).toEqual([]);

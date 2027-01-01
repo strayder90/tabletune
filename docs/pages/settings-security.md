@@ -151,7 +151,7 @@ gone. The Password card remains the single labelled `section` landmark in the re
 | Service | `src/modules/authorization/services/authService.ts` | `reauthenticateUser`, `updateUserPassword`, `AUTH_ERROR_MESSAGES` |
 | Schema | `src/modules/settings/forms/changePasswordSchema.ts` | `changePasswordSchema` |
 | Utils | `src/modules/settings/utils/authErrorMapping.ts` | `mapAuthErrorToField`, `resolveAuthFieldProps` |
-| Utils | `src/modules/settings/utils/submitErrorMessage.ts` | Normalises a rejected mutation into alert copy |
+| Shared | `src/utils/errors/appError.ts` | Turns a rejected mutation into what the banner shows |
 | Types | `src/modules/settings/types.ts` | `ChangePasswordFormState`, `AuthFieldError` |
 | Styles | `src/modules/settings/styles/Settings.styles.ts` | Generic settings action-bar/button primitives |
 | Styles | `src/modules/settings/styles/GradientPanel.styles.ts` | Gradient panel surface and `panelFormSx` |

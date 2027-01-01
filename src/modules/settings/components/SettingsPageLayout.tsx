@@ -8,12 +8,14 @@ import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
+import type {AppError} from '@utils/errors/types';
 
 interface SettingsPageLayoutProps {
     title: string;
     helper: string;
     isLoading?: boolean;
     hasError?: boolean;
+    error?: AppError | null;
     onRetry?: () => void;
     backTo?: string;
     /** For content that needs more room than a form. */
@@ -26,6 +28,7 @@ function SettingsPageLayout({
     helper,
     isLoading = false,
     hasError = false,
+    error,
     onRetry,
     backTo = '/admin/settings',
     wide = false,
@@ -47,7 +50,7 @@ function SettingsPageLayout({
             {header}
             {isLoading ? <LoadingSpinner /> : hasError ? (
                 <PageScrollArea>
-                    <ErrorState onRetry={onRetry} />
+                    <ErrorState error={error} onRetry={onRetry} />
                 </PageScrollArea>
             ) : (
                 <PageScrollArea>

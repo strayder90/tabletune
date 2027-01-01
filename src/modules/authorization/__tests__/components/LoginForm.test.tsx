@@ -75,12 +75,12 @@ describe('the login form', () => {
     });
 
     test.each([
-        ['a wrong password', 'auth/wrong-password', 'Incorrect password. Please try again.'],
-        ['an unknown account', 'auth/user-not-found', 'No account exists for this email address.'],
+        ['a wrong password', 'auth/wrong-password', 'Invalid email or password. Please try again.'],
+        ['an unknown account', 'auth/user-not-found', 'Invalid email or password. Please try again.'],
         ['an account that was disabled', 'auth/user-disabled', 'This account has been disabled. Contact your administrator.'],
         ['too many attempts', 'auth/too-many-requests', 'Too many attempts. Please wait a moment and try again.'],
-        ['no connection', 'auth/network-request-failed', 'Network error. Check your connection and try again.'],
-        ['an answer nobody expected', 'auth/internal-error', 'Authentication failed. Please try again.'],
+        ['no connection', 'auth/network-request-failed', 'Check your internet connection and try again.'],
+        ['an answer nobody expected', 'auth/internal-error', 'The server could not check this login. Try again in a moment.'],
     ])('after %s it says why, keeps the address and lets somebody try again', async (_, code, message) => {
         const store = openForm();
 

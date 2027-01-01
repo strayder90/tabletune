@@ -1,5 +1,10 @@
 import {useLayoutEffect, useState, type ComponentType, type ReactNode} from 'react';
 
+/** Browsers only have a sentence of their own for this. The boundary needs something that stays the same. */
+class CodeNotLoadedError extends Error {
+    public readonly code: string = 'app/code-not-loaded';
+}
+
 /**
  * A component whose code is a file of its own. When that was fetched early, it appears at once, and otherwise after `loader`.
  *
@@ -24,7 +29,7 @@ export function preloadable<Props extends object>(load: () => Promise<{default: 
         }, [Component]);
 
         // Goes to the error boundary around the page, like any other crash.
-        if (failure) throw failure.cause;
+        if (failure) throw new CodeNotLoadedError('The code of this page did not arrive.', failure);
 
         return Component ? <Component {...props} /> : loader;
     }

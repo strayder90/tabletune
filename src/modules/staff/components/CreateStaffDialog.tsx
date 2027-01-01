@@ -28,6 +28,7 @@ function CreateStaffDialog({
     onClose,
     onSubmit,
     isSubmitting,
+    submitError,
     venues,
     venuesError,
     loginDomain,
@@ -82,6 +83,7 @@ function CreateStaffDialog({
                 avatar={<StaffAvatar firstName={shownStaff?.firstName} lastName={shownStaff?.lastName} />}
                 busy={isSubmitting || isDeleting}
                 closeDisabled={isSubmitting}
+                error={submitError}
                 onClose={handleClose}
                 onSubmit={submit}
                 actions={(

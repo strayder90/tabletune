@@ -1,11 +1,11 @@
 import React from 'react';
-import {describe, expect, test} from 'vitest';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import {act, renderHook} from '@testing-library/react';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import type {QueryClient as QueryClientType} from '@tanstack/react-query';
 
 import {FirestoreServiceError, isPermissionDeniedError} from '@/services/errors';
-import {usePermissionDeniedNotification} from '@modules/app/hooks/usePermissionDeniedNotification';
+import {PAGE_FIRST_MS, usePermissionDeniedNotification} from '@modules/app/hooks/usePermissionDeniedNotification';
 
 function createClient(): QueryClientType {
     // retry:false — prevent backoff delays from slowing the error transitions.
@@ -25,9 +25,41 @@ async function failQuery(client: QueryClientType, queryKey: string[], code: stri
             queryFn: () => Promise.reject(new FirestoreServiceError(code, 'No permission.')),
         }).catch(() => undefined);
     });
+    act(() => { vi.advanceTimersByTime(PAGE_FIRST_MS); });
 }
 
 describe('usePermissionDeniedNotification', () => {
+    beforeEach(() => { vi.useFakeTimers(); });
+    afterEach(() => { vi.useRealTimers(); });
+
+    test('the next person on this device does not hear of the last one', async () => {
+        const client = createClient();
+        const {result, rerender} = renderHook(({uid}) => usePermissionDeniedNotification(uid), {wrapper: createWrapper(client), initialProps: {uid: 'ada'}});
+
+        await failQuery(client, ['events', 'foreign-1'], 'permission-denied');
+        expect(result.current.error).not.toBeNull();
+
+        rerender({uid: 'tom'});
+        expect(result.current.error).toBeNull();
+        rerender({uid: 'ada'});
+        rerender({uid: 'tom'});
+        await failQuery(client, ['events', 'foreign-2'], 'permission-denied');
+        expect(result.current.error).not.toBeNull();
+    });
+
+    test('a query that shows its refusal itself is left out', async () => {
+        const client = createClient();
+        const {result} = renderHook(() => usePermissionDeniedNotification(), {wrapper: createWrapper(client)});
+
+        await act(async () => {
+            await client.fetchQuery({
+                queryKey: ['names'], meta: {showsRefusalItself: true}, queryFn: () => Promise.reject(new FirestoreServiceError('permission-denied', 'x')),
+            }).catch(() => undefined);
+        });
+        act(() => { vi.advanceTimersByTime(PAGE_FIRST_MS); });
+        expect(result.current.error).toBeNull();
+    });
+
     test('starts with no error surfaced', () => {
         const client = createClient();
         const {result} = renderHook(() => usePermissionDeniedNotification(), {

@@ -7,7 +7,6 @@ import Logout from '@mui/icons-material/Logout';
 import PersonOutlined from '@mui/icons-material/PersonOutlined';
 import SupportAgentOutlined from '@mui/icons-material/SupportAgentOutlined';
 
-import AppBanner from '@modules/app/components/AppBanner';
 import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions';
 import BillingPeriodSwitch from '@modules/settings/components/BillingPeriodSwitch';
 import PlanCards from '@modules/settings/components/PlanCards';
@@ -23,6 +22,7 @@ import {selectSelectedVenueId} from '@redux/venue/venueSelectors';
 import type {BillingPeriod} from '@/types/firestore';
 import {formButtonSx} from '@utils/mui/formButtonSx';
 import {logoSx} from '@utils/mui/logoSx';
+import ErrorBanner from '@modules/app/components/ErrorBanner';
 
 const linkSx = {...formButtonSx, px: 2.5, color: 'text.primary', borderColor: 'borderLight'};
 
@@ -93,7 +93,7 @@ function OrganizationLockedPage(): React.JSX.Element | null {
             })}
         >
             {isPaused && <PausedBackdrop />}
-            {logoutError && <AppBanner severity='error'>{logoutError}</AppBanner>}
+            {logoutError && <ErrorBanner error={logoutError} />}
 
             <Stack spacing={isPaused ? 2 : 1} sx={{alignItems: 'center', textAlign: 'center'}}>
                 <Box sx={({palette}) => ({

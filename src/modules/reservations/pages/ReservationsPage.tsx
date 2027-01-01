@@ -1,16 +1,8 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {
     Box,
-    Button,
     Container,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle, Divider,
-    IconButton,
-    Typography,
 } from '@mui/material';
-import CloseIcon from '@mui/icons-material/Close';
 import SearchOffOutlined from '@mui/icons-material/SearchOffOutlined';
 import {matchPath, useLocation, useParams} from 'react-router-dom';
 
@@ -18,12 +10,11 @@ import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider'
 import EmptyListMessage from '@modules/app/components/EmptyListMessage';
 import FilterSheet from '@modules/app/components/FilterSheet';
 import PageLoadError from '@modules/app/components/PageLoadError';
-import {dialogSlotProps} from '@constants';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
-import ErrorState from '@modules/app/components/ErrorState';
+import FullPageError from '@modules/app/components/FullPageError';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useStableCallback} from '@/hooks/useStableCallback';
 import {useReservationsPage} from '@modules/reservations/hooks/useReservationsPage';
@@ -45,6 +36,9 @@ import ReservationsToolbar from '@modules/reservations/components/ReservationsTo
 import ReservationDetailModal from '@modules/reservations/components/ReservationDetailModal';
 import {openEventReservationFloor, openReservationFloorFromDetails} from '@modules/reservations/utils/openEventReservationFloor';
 import RestaurantBookingDialog from '@modules/reservations/schedule/components/RestaurantBookingDialog';
+import {toShownError} from '@utils/errors/appError';
+import type {ShownError} from '@utils/errors/types';
+import ConfirmDeleteDialog from '@modules/app/components/ConfirmDeleteDialog';
 
 function ReservationsPage(): React.JSX.Element {
     const {
@@ -74,7 +68,7 @@ function ReservationsPage(): React.JSX.Element {
         isLoading,
         isError,
         venuesError,
-        errorMessage,
+        error,
         handleRefetch,
     } = useReservationsPage();
 
@@ -142,14 +136,14 @@ function ReservationsPage(): React.JSX.Element {
     // Check In mutation
     const checkInMutation = useUpdateReservation();
     const [checkInTarget, setCheckInTarget] = useState<{id: string; guestName: string; tableLabel: string} | null>(null);
-    const [checkInError, setCheckInError] = useState('');
+    const [checkInError, setCheckInError] = useState<ShownError | null>(null);
 
     const handleCheckIn = (id: string) => {
-        setCheckInError('');
+        setCheckInError(null);
         // The details stay open until the check-in worked: the table may be gone when guests come late.
         checkInMutation.mutate({reservationId: id, data: {status: 'checked_in'}}, {
             onSuccess: () => navigate(`/operations/reservations${location.search}`),
-            onError: (cause) => setCheckInError(cause.message),
+            onError: (cause) => setCheckInError(toShownError(cause, 'check-in')),
         });
     };
 
@@ -217,14 +211,14 @@ function ReservationsPage(): React.JSX.Element {
 
     async function confirmRestaurantCheckIn() {
         if (!checkInTarget || checkInMutation.isPending || !canUpdateReservation) return;
-        setCheckInError('');
+        setCheckInError(null);
 
         try {
             await checkInMutation.mutateAsync({reservationId: checkInTarget.id, data: {status: 'checked_in'}});
             setCheckInTarget(null);
             navigate(`/operations/reservations${location.search}`);
         } catch (cause) {
-            setCheckInError(cause instanceof Error ? cause.message : 'Unable to check in reservation.');
+            setCheckInError(toShownError(cause, 'check-in'));
         }
     }
 
@@ -291,9 +285,10 @@ function ReservationsPage(): React.JSX.Element {
     }, [isEditMode, isLoading, isListLoading, linkedQuery.isLoading, isGeneralMode, editingService, editingReservation, navigate, location.search]);
 
     const handleConfirmDelete = () => {
-        if (!deletingReservationId) return;
-        deleteMutation.mutate(deletingReservationId);
-        setDeletingReservationId(null);
+        if (!deletingReservationId || deleteMutation.isPending) return;
+
+        // Stays open until it worked, so that a refusal is not taken for a deletion.
+        deleteMutation.mutate(deletingReservationId, {onSuccess: () => setDeletingReservationId(null)});
     };
 
     // ── Venue error state ──
@@ -305,26 +300,13 @@ function ReservationsPage(): React.JSX.Element {
     // tenant we could not read, with no retry. Same retryable `ErrorState` the
     // events and floor-maps pages use for a failed venue read.
     if (venuesError) {
-        return (
-            <Box sx={{display: 'flex', flexDirection: 'column', minHeight: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}}}>
-                <ErrorState
-                    title='Unable to Load Venues'
-                    description="We couldn't load your reservations right now. This may be a temporary issue or require additional configuration. Please try again in a moment."
-                    onRetry={handleRefetch}
-                    secondaryAction={{
-                        label: 'Go Back',
-                        onClick: () => navigate(-1),
-                    }}
-                />
-            </Box>
-        );
+        return <FullPageError error={error} onRetry={handleRefetch} />;
     }
 
     if (isError && !isLoading) {
         return (
             <PageLoadError
-                title='Error loading reservations'
-                description={errorMessage}
+                error={error}
                 onAction={handleRefetch}
             />
         );
@@ -416,11 +398,11 @@ function ReservationsPage(): React.JSX.Element {
                 reservation={selectedReservation}
                 onClose={closeRouteDialog}
                 onCheckIn={canUpdateReservation ? isGeneralMode && selectedReservation
-                    ? (id) => { setCheckInError(''); setCheckInTarget({id, guestName: selectedReservation.guestName, tableLabel: selectedReservation.tableLabel}); }
+                    ? (id) => { setCheckInError(null); setCheckInTarget({id, guestName: selectedReservation.guestName, tableLabel: selectedReservation.tableLabel}); }
                     : handleCheckIn : undefined}
                 isCheckInPending={checkInMutation.isPending}
-                errorMessage={checkInTarget ? '' : checkInError}
-                onErrorClose={() => setCheckInError('')}
+                error={checkInTarget ? null : checkInError}
+                onErrorClose={() => setCheckInError(null)}
                 canUpdateReservation={canUpdateReservation}
                 onViewTable={isGeneralMode
                     ? canUpdateReservation && selectedTable?.floorMapId ? viewRestaurantTable : undefined
@@ -446,51 +428,22 @@ function ReservationsPage(): React.JSX.Element {
                 {...eventBookingDefaults(selectedEvent)}
             />}
 
-            {/* Delete confirmation dialog */}
             <CheckInReservationConfirmation open={!!checkInTarget} guestName={checkInTarget?.guestName ?? ''}
                 tableLabel={checkInTarget?.tableLabel ?? ''} pending={checkInMutation.isPending} error={checkInError}
-                onCancel={() => { setCheckInTarget(null); setCheckInError(''); }} onConfirm={() => { void confirmRestaurantCheckIn(); }} />
-            <Dialog
+                onCancel={() => { setCheckInTarget(null); setCheckInError(null); }} onConfirm={() => { void confirmRestaurantCheckIn(); }} />
+            <ConfirmDeleteDialog
                 open={!!deletingReservationId}
-                onClose={() => setDeletingReservationId(null)}
-                maxWidth='xs'
-                fullWidth
-                slotProps={dialogSlotProps}
+                title='Delete Reservation?'
+                deleting={deleteMutation.isPending}
+                error={toShownError(deleteMutation.error, 'delete-reservation')}
+                onClose={() => {
+                    setDeletingReservationId(null);
+                    deleteMutation.reset();
+                }}
+                onConfirm={handleConfirmDelete}
             >
-                <DialogTitle>
-                    <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
-                        Delete Reservation?
-                        <IconButton
-                            onClick={() => setDeletingReservationId(null)}
-                            size='small'
-                            disabled={deleteMutation.isPending}
-                            sx={{color: 'text.disabled'}}
-                        >
-                            <CloseIcon />
-                        </IconButton>
-                    </Box>
-                </DialogTitle>
-                <Divider />
-                <DialogContent>
-                    <Typography variant='body2' sx={{color: 'text.disabled'}}>
-                        Are you sure you want to delete this reservation?
-                    </Typography>
-                </DialogContent>
-                <DialogActions sx={{px: 3, pb: 2}}>
-                    <Button onClick={() => setDeletingReservationId(null)} variant='outlined' size='small' disabled={deleteMutation.isPending}>
-                        Cancel
-                    </Button>
-                    <Button
-                        onClick={handleConfirmDelete}
-                        variant='outlined'
-                        color='error'
-                        size='small'
-                        disabled={deleteMutation.isPending}
-                    >
-                        {deleteMutation.isPending ? 'Deleting...' : 'Delete'}
-                    </Button>
-                </DialogActions>
-            </Dialog>
+                Are you sure you want to delete this reservation?
+            </ConfirmDeleteDialog>
         </PageShell>
     );
 }

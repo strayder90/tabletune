@@ -6,25 +6,25 @@ import RestaurantBookingDialog from '@modules/reservations/schedule/components/R
 
 const mocks = vi.hoisted(() => ({zone: undefined as string | undefined, user: {uid: 'user'} as {uid: string} | null,
     authInitialized: true, guestLoading: false, guestError: false, venueLoading: false,
-    failed: [] as string[], staff: undefined as unknown[] | undefined, askedForTeam: [] as (string | null)[],
-    active: {id: 'venue' as string | undefined, organizationId: 'org', ownerId: 'user', isLoading: false, venuesResolved: true, venuesError: false}}));
+    failed: [] as string[], refetch: vi.fn(), refetchVenues: vi.fn(), staff: undefined as unknown[] | undefined, askedForTeam: [] as (string | null)[],
+    active: {id: 'venue' as string | undefined, organizationId: 'org', ownerId: 'user', isLoading: false, venuesResolved: true, venuesError: false, venuesFailure: null as Error | null}}));
 
 vi.mock('@/hooks/useActiveVenue', () => ({
-    useActiveVenue: () => mocks.active,
+    useActiveVenue: () => ({...mocks.active, refetchVenues: mocks.refetchVenues}),
 }));
 vi.mock('@/hooks/venues.hooks', () => ({
     useVenue: () => ({data: mocks.venueLoading ? undefined : {id: 'venue', dayToDayBusiness: true, timeZone: mocks.zone}, isLoading: mocks.venueLoading,
-        isError: mocks.failed.includes('venue')}),
+        isError: mocks.failed.includes('venue'), error: mocks.failed.includes('venue') ? new Error('x') : null, refetch: () => mocks.refetch('venue')}),
 }));
 vi.mock('@/hooks/floorMaps.hooks', () => ({
-    useActiveFloorMap: () => ({data: {id: 'floor'}, isError: mocks.failed.includes('floor')}),
+    useActiveFloorMap: () => ({data: {id: 'floor'}, isError: mocks.failed.includes('floor'), error: mocks.failed.includes('floor') ? new Error('x') : null, refetch: () => mocks.refetch('floor')}),
 }));
 vi.mock('@/hooks/tables.hooks', () => ({
     useTablesByVenue: () => ({data: [{id: 'table', floorMapId: 'floor', label: 'T1', capacity: 4},
-        {id: 'other', floorMapId: 'terrace', label: 'T9', capacity: 4}], isError: mocks.failed.includes('tables')}),
+        {id: 'other', floorMapId: 'terrace', label: 'T9', capacity: 4}], isError: mocks.failed.includes('tables'), error: mocks.failed.includes('tables') ? new Error('x') : null, refetch: () => mocks.refetch('tables')}),
 }));
 vi.mock('@/hooks/guests.hooks', () => ({
-    useGuestProfiles: () => ({data: [], isLoading: mocks.guestLoading, isError: mocks.guestError}),
+    useGuestProfiles: () => ({data: [], isLoading: mocks.guestLoading, isError: mocks.guestError, error: mocks.guestError ? new Error('x') : null}),
 }));
 vi.mock('@/hooks/users.hooks', () => ({
     useUsersByOrganization: (organizationId: string | null) => {
@@ -53,9 +53,11 @@ describe('RestaurantBookingDialog', () => {
         mocks.guestError = false;
         mocks.venueLoading = false;
         mocks.failed = [];
+        mocks.refetch.mockReset();
+        mocks.refetchVenues.mockReset();
         mocks.staff = undefined;
         mocks.askedForTeam = [];
-        mocks.active = {id: 'venue', organizationId: 'org', ownerId: 'user', isLoading: false, venuesResolved: true, venuesError: false};
+        mocks.active = {id: 'venue', organizationId: 'org', ownerId: 'user', isLoading: false, venuesResolved: true, venuesError: false, venuesFailure: null};
     });
 
     test('shows no temporary dialog while loading, then opens the editor', () => {
@@ -105,20 +107,22 @@ describe('RestaurantBookingDialog', () => {
         mocks.guestLoading = false;
         mocks.guestError = true;
         view.rerender(<RestaurantBookingDialog tableId='table' floorId='floor' serviceDate='2026-06-10' onClose={vi.fn()} />);
-        expect(screen.getByRole('alert')).toHaveTextContent('Guest details could not be loaded.');
+        expect(screen.getByRole('alert')).toHaveTextContent('Unable to load the guest details');
         mocks.guestError = false;
     });
 
     test.each([
-        ['venue', 'The venue could not be loaded.'],
-        ['tables', 'The floor tables could not be loaded.'],
-        ['floor', 'The floor tables could not be loaded.'],
-    ])('names what is missing when the %s cannot be loaded, and can be closed', (part, reason) => {
+        ['venue', 'Unable to load the venues'],
+        ['tables', 'Unable to load the tables'],
+        ['floor', 'Unable to load the tables'],
+    ])('names what is missing when the %s cannot be loaded, asks for just that again, and can be closed', (part, reason) => {
         const close = vi.fn();
 
         mocks.failed = [part];
         render(<RestaurantBookingDialog onClose={close} />);
         expect(screen.getByRole('alert')).toHaveTextContent(reason);
+        fireEvent.click(screen.getByRole('button', {name: 'Retry'}));
+        expect(mocks.refetch.mock.calls).toEqual([[part]]);
         fireEvent.click(screen.getByRole('button', {name: 'Close'}));
         expect(close).toHaveBeenCalledOnce();
     });
@@ -134,9 +138,11 @@ describe('RestaurantBookingDialog', () => {
         mocks.active = {...mocks.active, id: undefined};
         view.rerender(dialog());
         expect(screen.getByRole('alert')).toHaveTextContent('Select an available venue first.');
-        mocks.active = {...mocks.active, venuesError: true};
+        mocks.active = {...mocks.active, venuesError: true, venuesFailure: new Error('x')};
         view.rerender(dialog());
-        expect(screen.getByRole('alert')).toHaveTextContent('Your venue or account details could not be loaded.');
+        expect(screen.getByRole('alert')).toHaveTextContent('Unable to load the venues');
+        fireEvent.click(screen.getByRole('button', {name: 'Retry'}));
+        expect(mocks.refetchVenues).toHaveBeenCalledOnce();
     });
 
     test('offers the tables of the active floor and the staff of this venue', () => {

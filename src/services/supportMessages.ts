@@ -1,11 +1,11 @@
 import {collection, deleteDoc, doc, getCountFromServer, limit, orderBy, query, serverTimestamp, setDoc, updateDoc, where} from 'firebase/firestore';
 
 import {auth, db} from '@/firebase/firebase';
-import {FirestoreServiceError, isPermissionDeniedError, mapToFirestoreServiceError} from '@/services/errors';
+import {FirestoreServiceError, isPermissionDeniedError, mapToFirestoreServiceError, RefusedError} from '@/services/errors';
 import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
 import {mapWatch, watchFormattedDocuments} from '@/services/liveReads';
 import type {Watch} from '@/services/liveReads';
-import {withTimeLimit} from '@/services/timedReads';
+import {confirmWrite, withTimeLimit} from '@/services/timedReads';
 import {getUser} from '@/services/users';
 import type {CreateSupportMessageInput, SupportMessage, SupportTopic} from '@/types/firestore';
 
@@ -75,7 +75,7 @@ export async function sendSupportMessage({venueName, page, ...input}: CreateSupp
     const account = login && await getUser(login.uid);
 
     if (!login?.email || !account) {
-        throw new FirestoreServiceError('unauthenticated', 'Log in again to send a message.');
+        throw new RefusedError('unauthenticated', 'Log in again to send a message.');
     }
 
     const name = `${account.firstName ?? ''} ${account.lastName ?? ''}`.trim() || login.email;
@@ -86,7 +86,7 @@ export async function sendSupportMessage({venueName, page, ...input}: CreateSupp
         const {issuedAtTime} = await withTimeLimit(login.getIdTokenResult(true));
         const period = Math.floor(Date.parse(issuedAtTime) / SEND_PERIOD_MS);
 
-        await withTimeLimit(setDoc(doc(db, COLLECTION_NAME, `${login.uid}_${period}`), {
+        await confirmWrite(setDoc(doc(db, COLLECTION_NAME, `${login.uid}_${period}`), {
             ...input,
             venueName: venueName?.slice(0, MAX_NAME_LENGTH) || null,
             page: page?.slice(0, MAX_PAGE_LENGTH) || null,
@@ -107,7 +107,7 @@ export async function sendSupportMessage({venueName, page, ...input}: CreateSupp
 
 export async function setSupportMessageStatus(messageId: string, status: SupportMessage['status']): Promise<void> {
     try {
-        await withTimeLimit(updateDoc(doc(db, COLLECTION_NAME, messageId), {status}));
+        await confirmWrite(updateDoc(doc(db, COLLECTION_NAME, messageId), {status}));
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, 'Failed to update the message');
     }
@@ -115,7 +115,7 @@ export async function setSupportMessageStatus(messageId: string, status: Support
 
 export async function deleteSupportMessage(messageId: string): Promise<void> {
     try {
-        await withTimeLimit(deleteDoc(doc(db, COLLECTION_NAME, messageId)));
+        await confirmWrite(deleteDoc(doc(db, COLLECTION_NAME, messageId)));
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, 'Failed to delete the message');
     }

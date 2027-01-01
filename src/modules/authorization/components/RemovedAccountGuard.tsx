@@ -7,6 +7,7 @@ import {useUser} from '@/hooks/users.hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
 import {isTeamLogin} from '@utils/teamLogin';
+import {toLoadError} from '@utils/errors/appError';
 
 /**
  * Stops a login without a profile. A team member has none after being deleted on the Staff page, because only a server could
@@ -14,7 +15,7 @@ import {isTeamLogin} from '@utils/teamLogin';
  */
 function RemovedAccountGuard() {
     const user = useAppSelector(selectUser);
-    const {data: profile, isError, refetch} = useUser(user?.uid);
+    const {data: profile, isError, error, refetch} = useUser(user?.uid);
 
     if (profile) {
         return <Outlet />;
@@ -25,7 +26,7 @@ function RemovedAccountGuard() {
     }
 
     // Not the page itself: it reads the profile again as it opens, which would lead back here without end.
-    return isError ? <ErrorState onRetry={() => { void refetch(); }} /> : <PageLoader isSignedIn />;
+    return isError ? <ErrorState error={toLoadError(error, 'load-account')} onRetry={() => { void refetch(); }} /> : <PageLoader isSignedIn />;
 }
 
 export default RemovedAccountGuard;

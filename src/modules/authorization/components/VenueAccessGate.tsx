@@ -10,6 +10,7 @@ import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
 import {selectIsOnboardingComplete} from '@redux/venue/venueSelectors';
 import {isAccountOff, isStaffRole, isSuperAdmin} from '@utils/roleUtils';
+import {toLoadError} from '@utils/errors/appError';
 
 interface VenueAccessGateProps {
     /** What an owner sees once onboarding is complete. */
@@ -26,8 +27,8 @@ function VenueAccessGate({children}: VenueAccessGateProps) {
     const location = useLocation();
     const user = useAppSelector(selectUser);
     const isOnboardingComplete = useAppSelector(selectIsOnboardingComplete);
-    const {hasVenues, isError, refetch} = useOnboardingGate();
-    const {data: profile, isSuccess: profileLoaded, isError: profileFailed, refetch: refetchProfile} = useUser(user?.uid);
+    const {hasVenues, isError, error, refetch} = useOnboardingGate();
+    const {data: profile, isSuccess: profileLoaded, isError: profileFailed, error: profileError, refetch: refetchProfile} = useUser(user?.uid);
 
     // The profile decides everything below, so it comes first: a role that is still unknown must neither be let through as
     // staff nor sent to onboarding as an owner. A failed read is settled too, or the guard would show a spinner forever.
@@ -38,7 +39,7 @@ function VenueAccessGate({children}: VenueAccessGateProps) {
     }
 
     if (profileFailed) {
-        return <ErrorState onRetry={() => { void refetchProfile(); }} />;
+        return <ErrorState error={toLoadError(profileError, 'load-account')} onRetry={() => { void refetchProfile(); }} />;
     }
 
     if (isAccountOff(profile)) {
@@ -54,7 +55,7 @@ function VenueAccessGate({children}: VenueAccessGateProps) {
     }
 
     if (hasVenues === null) {
-        return isError ? <ErrorState onRetry={refetch} /> : <PageLoader isSignedIn />;
+        return isError ? <ErrorState error={toLoadError(error, 'load-venues')} onRetry={refetch} /> : <PageLoader isSignedIn />;
     }
 
     if (!isOnboardingComplete) {

@@ -23,6 +23,7 @@ import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
 import ErrorState from '@modules/app/components/ErrorState';
+import FullPageError from '@modules/app/components/FullPageError';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
@@ -35,8 +36,6 @@ import {findDefaultRoleByKind} from '@/services/roles';
 import type {AppUser, CreateAppUserInput, UpdateAppUserInput} from '@/types/firestore';
 import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
 import {isMainOwner} from '@utils/roleUtils';
-import ErrorDialog from '@modules/app/components/ErrorDialog';
-import {getErrorMessage} from '@modules/app/utils/errorMessages';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import type {CreateStaffInput, CustomRole, StaffMember} from '@modules/staff/types';
 import {getRoleKey, mayAssignRole} from '@modules/staff/utils/staffRole';
@@ -45,6 +44,8 @@ import StaffDetailsModal from '@modules/staff/components/StaffDetailsModal';
 import StaffFilters from '@modules/staff/components/StaffFilters';
 import StaffTable from '@modules/staff/components/StaffTable';
 import CreateStaffDialog from '@modules/staff/components/CreateStaffDialog';
+import {toAppError, toShownError} from '@utils/errors/appError';
+import type {ShownError} from '@utils/errors/types';
 
 const PAGE_SIZE = 10;
 
@@ -66,6 +67,7 @@ function StaffPage(): React.JSX.Element {
         venues: activeVenues,
         isLoading: venuesLoading,
         venuesError,
+        venuesFailure,
         venuesResolved,
         refetchVenues,
     } = useActiveVenue();
@@ -73,6 +75,8 @@ function StaffPage(): React.JSX.Element {
         data: users,
         isLoading: usersLoading,
         isError: usersError,
+        error: usersFailure,
+        refetch: refetchUsers,
     } = useUsersByOrganization(activeOrganizationId);
     const {loginDomain, loginDomainError} = useTeamLoginDomain(activeOrganizationId);
     const createUser = useCreateUserAccount();
@@ -222,7 +226,7 @@ function StaffPage(): React.JSX.Element {
         ? (staffMembers.find((m) => m.id === staffId) ?? null)
         : null;
 
-    const [errorDialog, setErrorDialog] = useState<{message: string} | null>(null);
+    const [submitError, setSubmitError] = useState<ShownError | null>(null);
 
     // Redirect away if staffId doesn't match any user. Before the venue is known nothing loads yet, so `usersLoading` is
     // false then too: only an answer tells that somebody doesn't exist.
@@ -299,6 +303,7 @@ function StaffPage(): React.JSX.Element {
     }, []);
 
     const handleCloseDialog = useCallback(() => {
+        setSubmitError(null);
         closeRouteDialog();
         // Navigate away — dialog closes via route change. The MUI Dialog
         // exit animation plays with stale form data (same as before).
@@ -331,6 +336,8 @@ function StaffPage(): React.JSX.Element {
             // user's uid as `organizationId` silently orphans them from the org.
             if (!activeOrganizationId) return;
 
+            setSubmitError(null);
+
             // Edit mode
             if (editingStaff) {
                 // Written only when it changes: what this page knows about roles can be out of date.
@@ -352,9 +359,7 @@ function StaffPage(): React.JSX.Element {
                         onSuccess: () => {
                             closeRouteDialog();
                         },
-                        onError: (err) => {
-                                setErrorDialog({message: getErrorMessage(err)});
-                        },
+                        onError: (err) => setSubmitError(toShownError(err, 'save-employee')),
                     }
                 );
 
@@ -381,9 +386,7 @@ function StaffPage(): React.JSX.Element {
                     onSuccess: () => {
                         closeRouteDialog();
                     },
-                    onError: (err) => {
-                            setErrorDialog({message: getErrorMessage(err)});
-                    },
+                    onError: (err) => setSubmitError(toShownError(err, 'create-employee')),
                 }
             );
         },
@@ -393,13 +396,12 @@ function StaffPage(): React.JSX.Element {
     const handleDeleteStaff = useCallback(() => {
         if (!editingStaff) return;
 
+        setSubmitError(null);
         deleteUser.mutate(editingStaff.id, {
             onSuccess: () => {
                 closeRouteDialog();
             },
-            onError: (err) => {
-                    setErrorDialog({message: getErrorMessage(err)});
-            },
+            onError: (err) => setSubmitError(toShownError(err, 'delete-employee')),
         });
     }, [editingStaff, deleteUser, closeRouteDialog]);
 
@@ -413,24 +415,11 @@ function StaffPage(): React.JSX.Element {
     //
     // `venuesError` is a denied/timed-out VENUE read. The org-scoped user query
     // is disabled while the org is unknown, so it produces no error of its own —
-    // which meant a failed venue read rendered the EMPTY staff list under a
-    // "Failed to load users." helper, with no retry. That is a read failure
-    // dressed as "No users yet". Same retryable `ErrorState` the events and
+    // which meant a failed venue read rendered the EMPTY staff list with no
+    // retry. That is a read failure dressed as "No users yet". Same retryable `ErrorState` the events and
     // floor-maps pages use for a failed venue read.
     if (venuesError) {
-        return (
-            <Box sx={{display: 'flex', flexDirection: 'column', minHeight: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}}}>
-                <ErrorState
-                    title='Unable to Load Venues'
-                    description="We couldn't load your venues right now. This may be a temporary issue or require additional configuration. Please try again in a moment."
-                    onRetry={refetchVenues}
-                    secondaryAction={{
-                        label: 'Go Back',
-                        onClick: () => navigate(-1),
-                    }}
-                />
-            </Box>
-        );
+        return <FullPageError error={toAppError(venuesFailure, 'load-venues')} onRetry={refetchVenues} />;
     }
 
     // ── Loading state: header + divider + spinner, nothing else ──
@@ -452,7 +441,7 @@ function StaffPage(): React.JSX.Element {
         <PageShell>
             <PageHeader
                 title='Users'
-                helper={usersError ? 'Failed to load users.' : `Manage users · ${staffMembers.length} ${staffMembers.length === 1 ? 'user' : 'users'}`}
+                helper={usersError ? 'Manage users' : `Manage users · ${staffMembers.length} ${staffMembers.length === 1 ? 'user' : 'users'}`}
                 onBack={() => navigate('/admin/settings')}
                 onToggleDrawer={toggleDrawer}
                 tools={isMobile ? (
@@ -504,16 +493,7 @@ function StaffPage(): React.JSX.Element {
                 )}
             />
 
-            {/* Error state — centered */}
-            {usersError && (
-                <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: MOBILE_NAV_LIFT, md: 0}}}>
-                    <Container maxWidth='lg'>
-                        <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, textAlign: 'center'}}>
-                            <Typography variant='body1'>Failed to load users. Please try again later.</Typography>
-                        </Box>
-                    </Container>
-                </Box>
-            )}
+            {usersError && <ErrorState error={toAppError(usersFailure, 'load-team')} onRetry={() => void refetchUsers()} />}
 
             {/* Empty state — no users yet — centered */}
             {!usersError && staffMembers.length === 0 && (
@@ -582,6 +562,7 @@ function StaffPage(): React.JSX.Element {
                 onClose={handleCloseDialog}
                 onSubmit={handleCreateStaff}
                 isSubmitting={isSubmitting}
+                submitError={submitError}
                 venues={activeVenues}
                 venuesError={venuesError}
                 loginDomain={loginDomain}
@@ -600,17 +581,6 @@ function StaffPage(): React.JSX.Element {
                 open={Boolean(detailsStaff)}
                 onClose={closeRouteDialog}
                 staff={detailsStaff ?? null}
-            />
-
-            {/* Error dialog for mutation failures */}
-            <ErrorDialog
-                open={errorDialog !== null}
-                message={errorDialog?.message ?? ''}
-                onCancel={() => setErrorDialog(null)}
-                onBackToPage={() => {
-                    setErrorDialog(null);
-                    navigate('/venues');
-                }}
             />
         </PageShell>
     );

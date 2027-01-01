@@ -3,57 +3,50 @@ import {useQueryClient} from '@tanstack/react-query';
 
 import {FirestoreServiceError, isPermissionDeniedError} from '@/services/errors';
 
+/** A page draws its own error within this time. Without the wait, the window would open for a moment and close again. */
+export const PAGE_FIRST_MS = 100;
+
 export interface PermissionDeniedNotification {
-    /** The most recent permission-denied error surfaced by a query, or `null`. */
+    /** The first refusal that nobody has answered yet, or `null`. */
     error: FirestoreServiceError | null;
     /** Clears the surfaced error so the modal closes. */
     dismiss: () => void;
 }
 
 /**
- * Global observer over the TanStack Query cache.
+ * Watches every query of the app for a refusal, whichever page asked. Several at once, as when a page asks five questions about
+ * something it may not see, are one problem: the first stays until it is answered.
  *
- * Watches every query that settles with a permission-denied error and exposes
- * it so the app can show a single, app-wide "access denied" modal no matter
- * which page triggered the denied read (e.g. opening another organization's
- * raw-ID URL).
- *
- * A query with `meta: {showsRefusalItself: true}` is left out, because a part of a page must not block the rest of it.
- *
- * Only *new* error transitions emit cache events — a cached failure from a
- * previous session never surfaces by itself; the query must fail again.
- * Repeated failures of the same query (e.g. retries) are deduplicated while
- * the error is surfaced, so the modal doesn't flicker or re-trigger.
+ * A query with `meta: {showsRefusalItself: true}` is left out, because a part of a page must not block the rest of it. Only new
+ * failures count, so nothing comes back from the cache by itself. Whoever signs in next (`uid`) hears nothing of the last person.
  */
-export function usePermissionDeniedNotification(): PermissionDeniedNotification {
+export function usePermissionDeniedNotification(uid?: string): PermissionDeniedNotification {
     const queryClient = useQueryClient();
-    const [error, setError] = useState<FirestoreServiceError | null>(null);
-    // Query hash already surfaced — prevents re-showing the same failure on
-    // duplicate cache events while the modal is open. Reset on dismiss so a
-    // *new* failure of the same query surfaces again.
-    const shownQueryHashRef = useRef<string | null>(null);
+    const [found, setFound] = useState<{error: FirestoreServiceError; uid?: string} | null>(null);
+    const waiting = useRef<ReturnType<typeof setTimeout>>(undefined);
 
     useEffect(() => {
         const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
-            if (event.type !== 'updated' || event.query.state.status !== 'error' || event.query.meta?.showsRefusalItself) {
-                return;
-            }
+            if (event.type !== 'updated' || event.action.type !== 'error' || event.query.meta?.showsRefusalItself) return;
 
-            const queryError = event.query.state.error;
+            const {error} = event.query.state;
 
-            if (isPermissionDeniedError(queryError) && event.query.queryHash !== shownQueryHashRef.current) {
-                shownQueryHashRef.current = event.query.queryHash;
-                setError(queryError);
-            }
+            if (!isPermissionDeniedError(error) || waiting.current) return;
+
+            waiting.current = setTimeout(() => {
+                waiting.current = undefined;
+                setFound((current) => current?.uid === uid && current ? current : {error: error as FirestoreServiceError, uid});
+            }, PAGE_FIRST_MS);
         });
 
-        return unsubscribe;
-    }, [queryClient]);
+        return () => {
+            unsubscribe();
+            clearTimeout(waiting.current);
+            waiting.current = undefined;
+        };
+    }, [queryClient, uid]);
 
-    const dismiss = useCallback(() => {
-        shownQueryHashRef.current = null;
-        setError(null);
-    }, []);
+    const dismiss = useCallback(() => setFound(null), []);
 
-    return {error, dismiss};
+    return {error: found?.uid === uid ? found?.error ?? null : null, dismiss};
 }

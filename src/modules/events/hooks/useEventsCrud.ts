@@ -11,9 +11,11 @@ import type {Event} from '@/types/firestore';
 import type {EventFormValues} from '@modules/events/validation/eventFormSchema';
 import {formValuesToCreate, formValuesToUpdate} from '@modules/events/utils/eventMapper';
 import type {EventsCrudReturn, EventsQueryResult} from '@modules/events/types';
+import {toShownError} from '@utils/errors/appError';
+import type {ShownError} from '@utils/errors/types';
 
 export function useEventsCrud(): EventsCrudReturn {
-    const {id: activeVenueId, organizationId, venuesError, venuesResolved, refetchVenues} = useActiveVenue();
+    const {id: activeVenueId, organizationId, venuesError, venuesFailure, venuesResolved, refetchVenues} = useActiveVenue();
     const venueId = activeVenueId ?? '';
 
     // ORG SCOPE (ISSUE-1 fix — never substitute the signed-in user's uid).
@@ -86,8 +88,8 @@ export function useEventsCrud(): EventsCrudReturn {
     const [deleteTarget, setDeleteTarget] = useState<Event | null>(null);
 
     // ── Error state ──
-    const [createError, setCreateError] = useState<string | null>(null);
-    const [deleteError, setDeleteError] = useState<string | null>(null);
+    const [createError, setCreateError] = useState<ShownError | null>(null);
+    const [deleteError, setDeleteError] = useState<ShownError | null>(null);
 
     // ── Success feedback ──
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -140,7 +142,7 @@ export function useEventsCrud(): EventsCrudReturn {
                             onSuccess?.();
                         },
                         onError: (error) => {
-                            setCreateError(error.message);
+                            setCreateError(toShownError(error, 'save-event'));
                         },
                     }
                 );
@@ -156,7 +158,7 @@ export function useEventsCrud(): EventsCrudReturn {
                         onSuccess?.();
                     },
                     onError: (error) => {
-                        setCreateError(error.message);
+                        setCreateError(toShownError(error, 'create-event'));
                     },
                 });
             }
@@ -169,7 +171,7 @@ export function useEventsCrud(): EventsCrudReturn {
         setCreateError(null);
         saveCategory({eventId, data: {category}}, {
             onSuccess: () => setSuccessMessage('Category updated'),
-            onError: (error) => setCreateError(error.message),
+            onError: (error) => setCreateError(toShownError(error, 'save-event')),
         });
     }, [saveCategory]);
 
@@ -195,7 +197,7 @@ export function useEventsCrud(): EventsCrudReturn {
                 setSuccessMessage('Event deleted successfully');
             },
             onError: (error) => {
-                setDeleteError(error.message);
+                setDeleteError(toShownError(error, 'delete-event'));
             },
         });
     }, [deleteTarget, deleteMutation]);
@@ -203,6 +205,7 @@ export function useEventsCrud(): EventsCrudReturn {
     return {
         eventsQuery,
         venuesError,
+        venuesFailure,
         handleRetry,
         isFormOpen,
         editingEvent,

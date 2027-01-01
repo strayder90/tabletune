@@ -28,7 +28,7 @@ import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
-import ErrorState from '@modules/app/components/ErrorState';
+import FullPageError from '@modules/app/components/FullPageError';
 import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
@@ -37,6 +37,7 @@ import {useFloorMapsByVenue} from '@/hooks/floorMaps.hooks';
 import {useNow} from '@/hooks/useNow';
 import {getEventPhase, selectCurrentEvent} from '@/utils/operations';
 import EventsTable from '@modules/tables/components/EventsTable';
+import {toAppError} from '@utils/errors/appError';
 
 function TablesPage(): React.JSX.Element {
     const navigate = useNavigate();
@@ -50,6 +51,7 @@ function TablesPage(): React.JSX.Element {
         organizationId: activeOrgId,
         venues: activeVenues,
         venuesError,
+        venuesFailure,
         venuesResolved,
         refetchVenues,
     } = activeVenue;
@@ -141,26 +143,13 @@ function TablesPage(): React.JSX.Element {
     // there are no events, with no retry. Same
     // retryable `ErrorState` the events and floor-maps pages use.
     if (venuesError) {
-        return (
-            <Box sx={{display: 'flex', flexDirection: 'column', minHeight: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}}}>
-                <ErrorState
-                    title='Unable to Load Venues'
-                    description="We couldn't load your events right now. This may be a temporary issue or require additional configuration. Please try again in a moment."
-                    onRetry={refetchVenues}
-                    secondaryAction={{
-                        label: 'Go Back',
-                        onClick: () => navigate(-1),
-                    }}
-                />
-            </Box>
-        );
+        return <FullPageError error={toAppError(venuesFailure, 'load-venues')} onRetry={refetchVenues} />;
     }
 
     if (isError && !isLoading) {
         return (
             <PageLoadError
-                title='Error loading events'
-                description={error?.message || 'Something went wrong'}
+                error={toAppError(error, 'load-events')}
                 onAction={() => { void refetch(); }}
             />
         );

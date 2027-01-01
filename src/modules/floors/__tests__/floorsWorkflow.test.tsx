@@ -143,7 +143,7 @@ describe('the floor maps of a venue', () => {
     test('a list that cannot be read is not shown as empty, and leads back or tries again', async () => {
         db().refuseAll('permission-denied', 'floorMaps');
         app = await openApp('/floor-maps');
-        expect(await screen.findByText('Unable to Load Floor Maps')).toBeInTheDocument();
+        expect(await screen.findByText('You don’t have access')).toBeInTheDocument();
         expect(screen.queryByText('No floor maps yet')).not.toBeInTheDocument();
         expect(screen.queryByRole('button', {name: 'Add Floor'})).not.toBeInTheDocument();
         await press('Go Back');

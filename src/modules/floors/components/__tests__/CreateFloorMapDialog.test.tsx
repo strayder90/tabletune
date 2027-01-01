@@ -1,4 +1,4 @@
-import {render, screen, fireEvent} from '@testing-library/react';
+import {render, screen, fireEvent, waitFor} from '@testing-library/react';
 import {describe, expect, test, vi, beforeEach} from 'vitest';
 
 import type {FloorMap} from '@/types/firestore';
@@ -45,6 +45,51 @@ function renderComponent(props: Partial<CreateFloorMapDialogProps> = {}): Return
 describe('CreateFloorMapDialog', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+    });
+
+    test('checks files before creating, supports renaming and keeps the plan for a failed save retry', async () => {
+        const create = vi.fn().mockRejectedValueOnce(new Error('Cannot save now')).mockResolvedValue(undefined);
+        const floorImport = {venueId: 'v', create};
+        const level = {canvasWidth: 700, canvasHeight: 900, backgroundColor: '#ffffff', gridStep: 24, structureElements: []};
+        const plan = {format: 'tabletune-floor-plan', version: 2, floor: {...level, name: 'Cafe', secondLevel: level}, tables: []};
+
+        renderComponent({floorImport});
+        const choose = (content: string) => {
+            const file = new File([content], 'map.json');
+
+            fireEvent.click(screen.getByRole('button', {name: 'Import floor map'}));
+            fireEvent.change(screen.getByLabelText('Choose floor JSON'), {target: {files: [Object.assign(file, {text: async () => content})]}});
+        };
+
+        choose(' '.repeat(1024 * 1024 + 1));
+        expect(await screen.findByText(/smaller than 1 MB/)).toBeVisible();
+        choose(JSON.stringify(plan));
+        expect(await screen.findByText(/2 floors · 0 tables/)).toBeVisible();
+        expect(create).not.toHaveBeenCalled();
+        choose('{}');
+        expect(await screen.findByText(/not a TableTune floor plan/)).toBeVisible();
+        expect(screen.getByRole('button', {name: 'Create'})).toBeDisabled();
+        choose(JSON.stringify(plan));
+        await screen.findByDisplayValue('Cafe');
+        fireEvent.click(screen.getByRole('button', {name: 'Reset'}));
+        expect(screen.getByRole('spinbutton', {name: /Canvas Width/})).toHaveValue(900);
+        choose(JSON.stringify(plan));
+        const input = await screen.findByDisplayValue('Cafe');
+        const submit = screen.getByRole('button', {name: 'Create'});
+
+        fireEvent.change(input, {target: {value: '  '}});
+        expect(submit).toBeDisabled();
+        fireEvent.change(input, {target: {value: 'X'.repeat(101)}});
+        expect(screen.getByText('Use at most 100 characters.')).toBeVisible();
+        expect(submit).toBeDisabled();
+        fireEvent.change(input, {target: {value: ' Downtown '}});
+        fireEvent.click(submit);
+        expect(await screen.findByText('The floor map wasn’t created')).toBeVisible();
+        expect(defaultProps.onClose).not.toHaveBeenCalled();
+        fireEvent.click(submit);
+        await waitFor(() => expect(defaultProps.onClose).toHaveBeenCalledOnce());
+        expect(create).toHaveBeenLastCalledWith(plan, 'Downtown');
+        expect(defaultProps.onSubmit).not.toHaveBeenCalled();
     });
 
     // ── Open / close ──

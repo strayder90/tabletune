@@ -520,7 +520,7 @@ describe('EventsPage', () => {
         // the project's retryable error state instead of "No events found" with
         // its Add Event CTA (a write into a tenant we could not read).
         expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-        expect(screen.getByText('Unable to Load Venues')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the venues')).toBeInTheDocument();
         expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
         expect(screen.queryByText('No events found')).not.toBeInTheDocument();
         expect(screen.queryByText('Add Event')).not.toBeInTheDocument();
@@ -543,7 +543,7 @@ describe('EventsPage', () => {
         renderEventsPage(teamMember);
 
         expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-        expect(screen.queryByText('Unable to Load Venues')).not.toBeInTheDocument();
+        expect(screen.queryByText('Unable to load the venues')).not.toBeInTheDocument();
         expect(screen.getByText('No events found')).toBeInTheDocument();
     });
 
@@ -560,7 +560,7 @@ describe('EventsPage', () => {
 
         renderEventsPage();
 
-        expect(screen.getByText('Unable to Load Events')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the events')).toBeInTheDocument();
         expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
         expect(screen.queryByText('No events found')).not.toBeInTheDocument();
     });
@@ -1027,7 +1027,7 @@ describe('EventsPage', () => {
 
         renderEventsPage();
 
-        expect(screen.getByText('Unable to Load Venues')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the venues')).toBeInTheDocument();
         fireEvent.click(screen.getByText('Go Back'));
         expect(screen.getByText('Go Back')).toBeInTheDocument();
     });

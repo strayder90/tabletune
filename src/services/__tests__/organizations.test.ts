@@ -13,7 +13,7 @@ import {
     updateOrganization,
     deleteOrganization,
 } from '@/services/organizations';
-import {FirestoreServiceError, READ_TIMEOUT_CODE} from '@/services/errors';
+import {FirestoreServiceError, UNCONFIRMED_CODE} from '@/services/errors';
 import {READ_TIMEOUT_MS} from '@/services/timedReads';
 import type {Organization} from '@/types/firestore';
 import type {MockedFirestoreModule, MockedFirebaseInstance} from '@/services/__tests__/types';
@@ -180,7 +180,7 @@ describe('organizations service', () => {
         vi.useRealTimers();
 
         // A race, so that a write without a limit fails here at once.
-        expect(await Promise.race([failure, Promise.resolve('still waiting')])).toMatchObject({code: READ_TIMEOUT_CODE});
+        expect(await Promise.race([failure, Promise.resolve('still waiting')])).toMatchObject({code: UNCONFIRMED_CODE});
     });
 
     // The rules refuse any other field, so a request can never turn a plan on.

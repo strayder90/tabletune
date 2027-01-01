@@ -1,7 +1,8 @@
 import {collection, doc, serverTimestamp, writeBatch} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
-import {FirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
+import {FirestoreServiceError, mapToFirestoreServiceError, RefusedError} from '@/services/errors';
+import {confirmWrite} from '@/services/timedReads';
 import {getFloorMap} from '@/services/floorMaps';
 import {getTablesByFloorMap} from '@/services/tables';
 import {onBothLevels, remapLayoutTables, withFreshIds} from '@/utils/floorLayout';
@@ -27,8 +28,22 @@ const MAX_LAYOUT_BYTES = 900_000;
 
 function assertLayoutSize(floor: object): void {
     if (new TextEncoder().encode(JSON.stringify(floor)).length > MAX_LAYOUT_BYTES) {
-        throw new FirestoreServiceError('floor-too-large', 'This floor plan is too large to save. Remove some objects and try again.');
+        throw new RefusedError('floor-too-large', 'This floor plan is too large to save. Remove some objects and try again.');
     }
+}
+
+/**
+ * The ids of new tables whose save has not been confirmed. It may have arrived all the same: saving again then writes the same tables
+ * instead of a second set.
+ */
+const storedIds = new Map<string, string>();
+
+function storedIdOf(draftId: string): string {
+    const id = storedIds.get(draftId) ?? doc(collection(db, 'tables')).id;
+
+    storedIds.set(draftId, id);
+
+    return id;
 }
 
 /**
@@ -38,11 +53,11 @@ function assertLayoutSize(floor: object): void {
  */
 export async function saveFloorPlan(floorMapId: string, {floor, creates, updates, removes}: FloorPlanChanges): Promise<Map<string, string>> {
     if (creates.length + updates.length + removes.length + 1 > MAX_BATCH_WRITES) {
-        throw new FirestoreServiceError('too-many-changes', 'Too many tables changed at once. Undo some changes and save in smaller steps.');
+        throw new RefusedError('too-many-changes', 'Too many tables changed at once. Undo some changes and save in smaller steps.');
     }
 
     const batch = writeBatch(db);
-    const refs = new Map(creates.map(({id}) => [id, doc(collection(db, 'tables'))]));
+    const refs = new Map(creates.map(({id}) => [id, doc(db, 'tables', storedIdOf(id))]));
     const ids = new Map([...refs].map(([id, ref]) => [id, ref.id]));
 
     for (const {id, input} of creates) {
@@ -62,10 +77,12 @@ export async function saveFloorPlan(floorMapId: string, {floor, creates, updates
     }
 
     try {
-        await batch.commit();
+        await confirmWrite(batch.commit());
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, 'Nothing was saved');
     }
+
+    for (const {id} of creates) storedIds.delete(id);
 
     return ids;
 }
@@ -73,7 +90,7 @@ export async function saveFloorPlan(floorMapId: string, {floor, creates, updates
 /** Creates an inactive floor and its tables with fresh IDs in one commit. `keyOf` is how the layout refers to a table. */
 async function createFloorPlan<T extends TableLayout>(floor: CreateFloorMapInput, tables: T[],
     keyOf: (_table: T, _index: number) => string, context: string): Promise<string> {
-    if (tables.length > MAX_TABLES) throw new FirestoreServiceError('too-many-tables', `A floor plan can contain at most ${MAX_TABLES} tables.`);
+    if (tables.length > MAX_TABLES) throw new RefusedError('too-many-tables', `A floor plan can contain at most ${MAX_TABLES} tables.`);
 
     const floorRef = doc(collection(db, 'floorMaps'));
     const refs = tables.map(() => doc(collection(db, 'tables')));
@@ -90,7 +107,7 @@ async function createFloorPlan<T extends TableLayout>(floor: CreateFloorMapInput
     }
 
     try {
-        await batch.commit();
+        await confirmWrite(batch.commit());
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, context);
     }

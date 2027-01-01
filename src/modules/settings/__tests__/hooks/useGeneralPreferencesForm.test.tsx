@@ -3,7 +3,6 @@ import {act, fireEvent, render, screen} from '@testing-library/react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {useGeneralPreferencesForm} from '@modules/settings/hooks/useGeneralPreferencesForm';
-import {PROFILE_WRITE_ERROR_MESSAGE} from '@modules/settings/utils/submitErrorMessage';
 import {FirestoreServiceError} from '@/services/errors';
 import type {AppUser} from '@/types/firestore';
 
@@ -203,7 +202,7 @@ describe('useGeneralPreferencesForm', () => {
             await result.current.onSubmit();
         });
 
-        expect(result.current.submitError).toBe('Quota exceeded');
+        expect(result.current.submitError).toMatchObject({title: 'Your preferences weren’t saved'});
         expect(result.current.isSaved).toBe(false);
     });
 
@@ -224,7 +223,7 @@ describe('useGeneralPreferencesForm', () => {
         });
 
         expect(result.current.isSaved).toBe(false);
-        expect(result.current.submitError).toBe('Offline');
+        expect(result.current.submitError).toMatchObject({title: 'Your preferences weren’t saved'});
     });
 
     test('given the mutation reports pending, when the hook renders, then pending is passed through', () => {
@@ -247,8 +246,8 @@ describe('useGeneralPreferencesForm', () => {
             await result.current.onSubmit();
         });
 
-        expect(result.current.submitError).toBe(PROFILE_WRITE_ERROR_MESSAGE);
-        expect(result.current.submitError).not.toContain('user-1');
+        expect(result.current.submitError).toMatchObject({title: 'Your preferences weren’t saved', code: 'TT-APP-001'});
+        expect(JSON.stringify(result.current.submitError)).not.toContain('user-1');
         expect(result.current.isSaved).toBe(false);
     });
 

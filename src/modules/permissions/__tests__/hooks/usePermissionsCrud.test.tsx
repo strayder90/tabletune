@@ -1,6 +1,7 @@
 import {describe, expect, test, vi, beforeEach} from 'vitest';
 import {renderHook, act} from '@testing-library/react';
 
+import {RefusedError} from '@/services/errors';
 import {usePermissionsCrud} from '@/modules/permissions/hooks/usePermissionsCrud';
 import type {Role} from '@/types/firestore';
 
@@ -25,10 +26,6 @@ vi.mock('@/hooks/roles.hooks', () => ({
     useCreateRole: () => ({mutate: mockCreateMutate, isPending: false}),
     useUpdateRole: () => ({mutate: mockUpdateMutate, isPending: pending.update}),
     useDeleteRole: () => ({mutate: mockDeleteMutate, isPending: false}),
-}));
-
-vi.mock('@/modules/app/utils/errorMessages', () => ({
-    getErrorMessage: (error: unknown) => (error as Error).message,
 }));
 
 const managerRole: Role = {
@@ -256,7 +253,7 @@ describe('usePermissionsCrud', () => {
             });
 
             expect(onSuccess).not.toHaveBeenCalled();
-            expect(result.current.formError).toBe('update boom');
+            expect(result.current.formError).toMatchObject({title: 'The role wasn’t saved'});
         });
 
         test('creates a custom role for the organization when no role is being edited', () => {
@@ -309,8 +306,8 @@ describe('usePermissionsCrud', () => {
         const [payload, options] = mockDeleteMutate.mock.calls[0] as [unknown, MutateOptions];
         expect(payload).toEqual({roleId: 'custom-1', orgId: 'org-1'});
 
-        act(() => options.onError?.(new Error('2 people have this role.')));
-        expect(result.current.formError).toBe('2 people have this role.');
+        act(() => options.onError?.(new RefusedError('role-in-use', '2 people have this role.')));
+        expect(result.current.formError).toMatchObject({title: 'This role is still in use', message: '2 people have this role.'});
         expect(onSuccess).not.toHaveBeenCalled();
     });
 

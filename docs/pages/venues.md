@@ -204,7 +204,6 @@ Changing this preference leaves saved maps untouched. To add an upstairs layout,
 - **Empty (no venues):** empty table shell — no onboarding copy on this page; new owners are routed to `/onboarding`.
   For an org-assigned team member this also covers "assigned no venues yet" (`venueIds` empty)
 - **Error (Firestore):** `VenuesErrorState` with retry (refetch)
-- **Error (null error object):** Falls back to "Unable to fetch venue data. Please try again."
 - **Auth — not authenticated:** `AuthorizationGuard` shows nothing until `authInitialized`, then redirects to `/`
 - **Auth — user null:** `useVenuesQuery` returns `undefined` venues; both queries stay disabled
 - **Team member without `venues` READ:** the group's `PermissionGuard` denies and renders the inline

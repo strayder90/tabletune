@@ -26,7 +26,7 @@ import type {BookingGuest, Reservation, ReservationStatus, ScheduleReservation, 
 import {ACTIVE_RESERVATION_STATUSES, getFreeUntil, getNextFreeTime, getTakenTimes} from '@/services/reservation-availability';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import SuccessBanner from '@modules/app/components/SuccessBanner';
-import ErrorBanner, {TABLE_CONFLICT_MESSAGE} from '@modules/app/components/ErrorBanner';
+import ErrorBanner from '@modules/app/components/ErrorBanner';
 import PageInfoBanner from '@modules/app/components/PageInfoBanner';
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import FloorPlanPageShell from '@modules/floorEditor/components/FloorPlanPageShell';
@@ -52,6 +52,9 @@ import AssignTableConfirmation from '@modules/reservations/components/AssignTabl
 import CheckInReservationConfirmation from '@modules/reservations/components/CheckInReservationConfirmation';
 import {fitStayAtTable, getClosingTime, getSeatingTime} from '@modules/reservations/schedule/utils/bookingTimes';
 import {formatScheduleDate, shiftScheduleDate} from '@modules/reservations/schedule/utils/scheduleLayout';
+import {toAppError, toShownError} from '@utils/errors/appError';
+import type {ShownError} from '@utils/errors/types';
+import {joinQueries} from '@/utils/react-query/joinQueries';
 
 /** Messages sit close to the header and keep clear of the map below. */
 const BANNER_SX = {pt: 1, pb: 1.5, flexShrink: 0};
@@ -86,8 +89,7 @@ function RestaurantFloorPage() {
     const eventFloorId = resolveEventFloor({snapshotId: activeEvent?.floorMapSnapshotId, snapshot: eventFloor.data}).floorMapId;
     const eventHolds = useEventHolds(tableEvent);
     const {bookings: eventBookings, planned: eventPlan} = eventHolds;
-    const [error, setError] = useState('');
-    const [errorRevision, setErrorRevision] = useState(0);
+    const [error, setError] = useState<ShownError | null>(null);
     const [selectedAssignTable, setSelectedAssignTable] = useState<{id: string; label: string} | null>(null);
     /** A day on which guests were just given a table. */
     const [assignedDate, setAssignedDate] = useState<string | null>(null);
@@ -166,7 +168,7 @@ function RestaurantFloorPage() {
         .sort((a, b) => getBookingArrival(a, hours, tableEvent) - getBookingArrival(b, hours, tableEvent));
     const {canCreate, canUpdate, canDelete, canAssign} = useReservationAccess();
     const canOpenSchedule = can('schedule', PermissionAction.READ);
-    const failed = venue.isError || floor.isError || tables.isError || bookings.isError || eventHolds.isError;
+    const {isError: failed, error: failure} = joinQueries([venue, floor, tables, bookings, eventHolds]);
     // Without the events and their bookings, a table that guests of tonight's event have would look free.
     const loading = !isResolved || eventHolds.isLoading || venue.isLoading || floor.isLoading || (Boolean(floor.data) && tables.isLoading) || bookings.isLoading;
     const selectedTable = tableId ? tables.data?.find((table) => table.id === tableId) : undefined;
@@ -204,7 +206,7 @@ function RestaurantFloorPage() {
     }
 
     function closeTable() {
-        setError('');
+        setError(null);
 
         // Goes back instead of adding a page, or Back would lead to this assignment again once it is done.
         if (existing) returnToAssignment();
@@ -220,7 +222,7 @@ function RestaurantFloorPage() {
             return;
         }
 
-        setError('');
+        setError(null);
         navigate(`${floorPath}${search}`, {replace: true, state: keptState});
     }
 
@@ -228,7 +230,7 @@ function RestaurantFloorPage() {
         const eventBooking = eventPlan.find((item) => item.id === id);
 
         if (eventBooking) {
-            setError('');
+            setError(null);
             setEventForm({reservation: eventBooking, openedAt: location.key});
         } else if (tableId) {
             openTable(tableId, `reservations/${id}/edit`);
@@ -236,7 +238,7 @@ function RestaurantFloorPage() {
     }
 
     function openTable(id: string, suffix: string) {
-        setError('');
+        setError(null);
         navigate(`${floorPath}/tables/${id}/${suffix}${viewSearch}`, {state: keptState});
     }
 
@@ -258,7 +260,7 @@ function RestaurantFloorPage() {
     async function confirmExistingAssignment() {
         if (!existing || existingBooking?.bookingType !== 'service' || !selectedAssignTable || !canAssign || update.isPending) return;
 
-        setError('');
+        setError(null);
         const stay = fitStay(existingBooking, selectedAssignTable.id);
 
         try {
@@ -271,8 +273,7 @@ function RestaurantFloorPage() {
                 ? {fromRestaurantList: true} : {fromRestaurantSchedule: true}});
         } catch (cause) {
             setSelectedAssignTable(null);
-            setError(cause instanceof Error ? cause.message : 'Failed to assign table. Please try again.');
-            setErrorRevision((revision) => revision + 1);
+            setError(toShownError(cause, 'assign-table'));
         }
     }
 
@@ -309,7 +310,7 @@ function RestaurantFloorPage() {
             }
 
             if (existingBooking.tableId === id) {
-                setError('');
+                setError(null);
                 setTableNotice('Table already has this reservation assigned.');
 
                 return;
@@ -330,7 +331,7 @@ function RestaurantFloorPage() {
                     return;
                 }
 
-                setError('');
+                setError(null);
                 setTableNotice('Table has a different reservation assigned.');
 
                 return;
@@ -354,7 +355,7 @@ function RestaurantFloorPage() {
             ? knownBookings.find((item) => item.id === routeState.restaurantCheckInReservationId && item.tableId === id) : undefined;
 
         if (target && canUpdate && ['confirmed', 'pending', 'arrived', 'waiting'].includes(target.status)) {
-            setError('');
+            setError(null);
             setCheckInTarget({id: target.id, guestName: guestDisplayName(guests.data?.find((guest) => guest.id === target.guestId)),
                 tableLabel: tables.data?.find((table) => table.id === id)?.label ?? id});
 
@@ -369,20 +370,19 @@ function RestaurantFloorPage() {
     const onTableClick = useStableCallback(selectTable);
 
     async function freeBooking(booking: ScheduleReservation) {
-        setError('');
+        setError(null);
 
         try {
             await free.mutateAsync(booking.id);
             setNotice(isGuestPresent(booking) ? 'The table is free.' : 'Reservation moved to Waiting.');
             closeTable();
         } catch (cause) {
-            setError(cause instanceof Error ? cause.message : 'Unable to free the table.');
-            setErrorRevision((revision) => revision + 1);
+            setError(toShownError(cause, 'free-table'));
         }
     }
 
     async function checkIn(id: string) {
-        setError('');
+        setError(null);
 
         try {
             await update.mutateAsync({reservationId: id, data: {status: 'checked_in'}});
@@ -391,8 +391,7 @@ function RestaurantFloorPage() {
             if (checkInTarget?.id === id) setCheckInTarget(null);
             else closeTable();
         } catch (cause) {
-            setError(cause instanceof Error ? cause.message : 'Unable to check in this reservation.');
-            setErrorRevision((revision) => revision + 1);
+            setError(toShownError(cause, 'check-in'));
         }
     }
 
@@ -428,9 +427,9 @@ function RestaurantFloorPage() {
                 </PageInfoBanner>
             </Container>}
             {error && !tableId && <Container maxWidth='lg' sx={BANNER_SX}>
-                {error === TABLE_CONFLICT_MESSAGE
-                    ? <ErrorBanner message={error} onClose={() => setError('')} resetKey={errorRevision} />
-                    : <AppBanner severity='warning' onClose={() => setError('')}>{error}</AppBanner>}
+                {typeof error === 'string'
+                    ? <AppBanner severity='warning' onClose={() => setError(null)}>{error}</AppBanner>
+                    : <ErrorBanner error={error} onClose={() => setError(null)} />}
             </Container>}
             {notice && <Container maxWidth='lg' sx={BANNER_SX}>
                 <SuccessBanner message={notice} onClose={() => setNotice('')} />
@@ -451,11 +450,11 @@ function RestaurantFloorPage() {
                 {!failed && loading ? <FloorLoader label='Loading restaurant floor'/>
                     : failed || !validFloor || !floor.data ? (
                         <Container maxWidth='lg' sx={{pt: 2}}>
-                            {failed ? <AppBanner severity='error' action={<Button color='inherit' onClick={() => {
+                            {failed ? <ErrorBanner error={toAppError(failure, 'load-floor')} action={{label: 'Retry', onClick: () => {
                                 void venue.refetch(); void floor.refetch(); void tables.refetch(); void bookings.refetch();
 
                                 if (eventHolds.isError) eventHolds.refetch();
-                            }}>Retry</Button>}>Unable to load the restaurant floor.</AppBanner>
+                            }}} />
                                 : !validFloor ? <AppBanner severity='error'>This floor does not belong to the selected venue.</AppBanner>
                                     : <AppBanner severity='info' action={<BannerLinkButton to='/floor-maps' resource='floors'>Floors</BannerLinkButton>}>
                                         Activate a floor map for this venue to view its tables.
@@ -479,7 +478,7 @@ function RestaurantFloorPage() {
                 <TableReservationsDialog tableLabel={selectedTable.label} bookings={tableBookings} guests={guests.data ?? []}
                     bookedFor={(booking) => booking.bookingType === 'service' ? undefined : tableEvent?.name}
                     timeZone={timeZone} canUpdate={canUpdate} pending={update.isPending || free.isPending} warning={conflict}
-                    error={error} errorRevision={errorRevision} onErrorClose={() => setError('')}
+                    error={error} onErrorClose={() => setError(null)}
                     onEdit={editBooking} onCheckIn={(id) => { void checkIn(id); }} onFree={(booking) => { void freeBooking(booking); }}
                     onAdd={canCreate && !isGoneForToday ? () => openTable(selectedTable.id, 'add') : undefined} onClose={closeTable} />
             )}
@@ -504,8 +503,8 @@ function RestaurantFloorPage() {
                 pending={update.isPending} onCancel={() => setSelectedAssignTable(null)}
                 onConfirm={() => { void confirmExistingAssignment(); }} />}
             {mountCheckIn && <CheckInReservationConfirmation open={!!checkInTarget} guestName={checkInTarget?.guestName ?? ''}
-                tableLabel={checkInTarget?.tableLabel ?? ''} pending={update.isPending} error={checkInTarget ? error : ''}
-                onCancel={() => { setCheckInTarget(null); setError(''); }}
+                tableLabel={checkInTarget?.tableLabel ?? ''} pending={update.isPending} error={checkInTarget ? error : null}
+                onCancel={() => { setCheckInTarget(null); setError(null); }}
                 onConfirm={() => { if (checkInTarget && !update.isPending && canUpdate) void checkIn(checkInTarget.id); }} />}
         </FloorPlanPageShell>
     );

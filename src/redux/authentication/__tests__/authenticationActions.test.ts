@@ -1,6 +1,7 @@
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {configureStore} from '@reduxjs/toolkit';
 
+import {AuthorizationServiceError} from '@modules/authorization/services/authService';
 import AuthenticationReducer, {login} from '@redux/authentication/AuthenticationSlice';
 import {
     initializeAuthState,
@@ -18,7 +19,8 @@ const authServiceMocks = vi.hoisted(() => ({
     subscribeToAuthState: vi.fn(),
 }));
 
-vi.mock('@modules/authorization/services/authService', () => ({
+vi.mock('@modules/authorization/services/authService', async (importOriginal) => ({
+    ...await importOriginal<typeof import('@modules/authorization/services/authService')>(),
     loginUser: authServiceMocks.loginUser,
     logoutUser: authServiceMocks.logoutUser,
     mapFirebaseUserToAuthUser: authServiceMocks.mapFirebaseUserToAuthUser,
@@ -152,20 +154,20 @@ describe('authenticationActions', () => {
             expect(store.getState().authentication.authInitialized).toBe(true);
         });
 
-        test('rejects with the thrown error message on failure', async () => {
+        test('a failure reaches the page as its code, without the words of Firebase', async () => {
             const store = createTestStore();
-            authServiceMocks.loginUser.mockRejectedValue(new Error('bad credentials'));
+            authServiceMocks.loginUser.mockRejectedValue(new AuthorizationServiceError('auth/wrong-password', 'bad credentials'));
 
             const action = await store.dispatch(
                 loginWithEmailThunk({email: 'owner@tabletune.app', password: 'wrong-password'})
             );
 
             expect(loginWithEmailThunk.rejected.match(action)).toBe(true);
-            expect(action.payload).toBe('bad credentials');
+            expect(action.payload).toBe('auth/wrong-password');
             expect(store.getState().authentication.user).toBeNull();
         });
 
-        test('rejects with a fallback message when the error is not an Error instance', async () => {
+        test('something that is not one of our errors has a code too', async () => {
             const store = createTestStore();
             authServiceMocks.loginUser.mockRejectedValue('raw string rejection');
 
@@ -174,7 +176,7 @@ describe('authenticationActions', () => {
             );
 
             expect(loginWithEmailThunk.rejected.match(action)).toBe(true);
-            expect(action.payload).toBe('Unable to sign in. Please try again.');
+            expect(action.payload).toBe('auth/unknown');
         });
     });
 
@@ -197,24 +199,24 @@ describe('authenticationActions', () => {
             expect(store.getState().venue.selectedVenueId).toBeNull();
         });
 
-        test('rejects with the thrown error message on failure', async () => {
+        test('a failure reaches the page as its code, without the words of Firebase', async () => {
             const store = createTestStore();
-            authServiceMocks.logoutUser.mockRejectedValue(new Error('sign out failed'));
+            authServiceMocks.logoutUser.mockRejectedValue(new AuthorizationServiceError('auth/network-request-failed', 'sign out failed'));
 
             const action = await store.dispatch(logoutThunk());
 
             expect(logoutThunk.rejected.match(action)).toBe(true);
-            expect(action.payload).toBe('sign out failed');
+            expect(action.payload).toBe('auth/network-request-failed');
         });
 
-        test('rejects with a fallback message when the error is not an Error instance', async () => {
+        test('something that is not one of our errors has a code too', async () => {
             const store = createTestStore();
             authServiceMocks.logoutUser.mockRejectedValue('raw string rejection');
 
             const action = await store.dispatch(logoutThunk());
 
             expect(logoutThunk.rejected.match(action)).toBe(true);
-            expect(action.payload).toBe('Unable to log out. Please try again.');
+            expect(action.payload).toBe('auth/unknown');
         });
     });
 });

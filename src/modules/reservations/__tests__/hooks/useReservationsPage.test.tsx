@@ -435,7 +435,7 @@ describe('useReservationsPage', () => {
         eventsAsked.mockReturnValue(queryResult({data: undefined, isError: true, error: new Error('Offline')}));
         rerender();
         expect(result.current.search).toBe('?eventId=gone');
-        expect(result.current.page).toMatchObject({isLoading: false, isError: true, errorMessage: 'Offline'});
+        expect(result.current.page).toMatchObject({isLoading: false, isError: true, error: expect.objectContaining({title: 'Unable to load the events'})});
 
         eventsAsked.mockReturnValue(undefined);
         rerender();

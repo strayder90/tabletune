@@ -1,6 +1,7 @@
 import {act, renderHook} from '@testing-library/react';
 import {describe, expect, test, vi} from 'vitest';
 
+import {RefusedError} from '@/services/errors';
 import type {FloorMap, Table} from '@/types/firestore';
 import {createSecondLevel, floorAtLevel, tablesAtLevel, type FloorLevel} from '@/utils/floorLevels';
 import {useFloorDraft} from '@modules/floorEditor/hooks/useFloorDraft';
@@ -39,12 +40,12 @@ describe('floor draft', () => {
 
     test('keeps the whole draft when saving fails, so it can be corrected and saved again', async () => {
         const api = backend();
-        api.save.mockRejectedValueOnce(new Error('Table T1 is referenced by a reservation'));
+        api.save.mockRejectedValueOnce(new RefusedError('table/reserved', 'Table T1 is referenced by a reservation'));
         const {result} = renderHook(() => useFloorDraft(api, floor, [table]));
 
         act(() => result.current.applyEdit({removes: ['t'], floor: {canvasWidth: 800}}, 'Deleted'));
         await act(async () => {await result.current.save();});
-        expect(result.current).toMatchObject({error: expect.stringContaining('referenced by a reservation'), dirty: true, busy: false, canUndo: true});
+        expect(result.current).toMatchObject({error: {title: 'This table has reservations', message: 'Table T1 is referenced by a reservation'}, dirty: true, busy: false, canUndo: true});
         expect(result.current.tables).toEqual([]);
         act(() => result.current.undo());
         act(() => result.current.updateFloor({name: 'Terrace'}));
@@ -269,7 +270,7 @@ describe('floor draft', () => {
 
         act(() => result.current.updateFloor({name: 'Garden'}));
         await act(async () => {await result.current.save();});
-        expect(result.current.error).toBe('Unable to save the floor draft.');
+        expect(result.current.error).toMatchObject({title: 'The floor wasn’t saved'});
         expect(result.current.floor?.name).toBe('Garden');
     });
 

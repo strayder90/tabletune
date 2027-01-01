@@ -167,15 +167,15 @@ describe('TablesPage', () => {
 
         renderComponent();
 
-        expect(screen.getByText('Error loading events')).toBeInTheDocument();
-        expect(screen.getByText('Network error')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the events')).toBeInTheDocument();
+        expect(screen.queryByText('Network error')).not.toBeInTheDocument();
 
         const retryButton = screen.getByText('Retry');
         fireEvent.click(retryButton);
         expect(refetch).toHaveBeenCalled();
     });
 
-    test('renders error state with default message when no error', () => {
+    test('says what is missing also when the error says nothing', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: undefined,
             isLoading: false,
@@ -187,7 +187,7 @@ describe('TablesPage', () => {
 
         renderComponent();
 
-        expect(screen.getByText('Something went wrong')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the events')).toBeInTheDocument();
     });
 
     // ── Empty state ──
@@ -281,7 +281,7 @@ describe('TablesPage', () => {
 
             const {container} = renderComponent();
 
-            expect(screen.getByText('Unable to Load Venues')).toBeInTheDocument();
+            expect(screen.getByText('Unable to load the venues')).toBeInTheDocument();
             expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
             expect(container.querySelector('.MuiCircularProgress-root')).not.toBeInTheDocument();
             expect(screen.queryByText('No tables found')).not.toBeInTheDocument();
@@ -326,7 +326,7 @@ describe('TablesPage', () => {
             const {container} = renderComponent();
 
             expect(container.querySelector('.MuiCircularProgress-root')).not.toBeInTheDocument();
-            expect(screen.queryByText('Unable to Load Venues')).not.toBeInTheDocument();
+            expect(screen.queryByText('Unable to load the venues')).not.toBeInTheDocument();
             expect(screen.getByText('No tables found')).toBeInTheDocument();
         });
     });
@@ -818,7 +818,7 @@ describe('TablesPage', () => {
 
         renderComponent();
 
-        expect(screen.getByText('Unable to Load Venues')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the venues')).toBeInTheDocument();
         fireEvent.click(screen.getByText('Go Back'));
         expect(screen.getByText('Go Back')).toBeInTheDocument();
     });

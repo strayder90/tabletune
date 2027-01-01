@@ -7,13 +7,14 @@ import NotesOutlined from '@mui/icons-material/NotesOutlined';
 
 import AppBanner from '@modules/app/components/AppBanner';
 import CopyButton from '@modules/app/components/CopyButton';
+import CopyTextButton from '@modules/app/components/CopyTextButton';
 import FormDialog from '@modules/app/components/FormDialog';
 import FormField from '@modules/app/components/FormField';
 import {welcomeMailto, welcomeMessage} from '@modules/administration/utils/welcomeMessage';
 import type {WelcomeRecipient} from '@modules/administration/types';
-import {getErrorMessage} from '@modules/app/utils/errorMessages';
 import {useMarkWelcomeSent} from '@/hooks/administration.hooks';
 import {formButtonSx, wordsOnlyWhenTightSx} from '@utils/mui/formButtonSx';
+import {toShownError} from '@utils/errors/appError';
 
 const copyAtEnd = (label: string, value: string) => <InputAdornment position='end'><CopyButton value={value} label={label} /></InputAdornment>;
 
@@ -36,14 +37,14 @@ function WelcomeMessageDialog({recipient, onClose, onSent}: WelcomeMessageDialog
         <FormDialog open title={`Send ${recipient.firstName} a welcome message`}
             maxWidth={560}
             description='Send this message yourself using your email app, then mark it as sent.'
-            busy={markSent.isPending} error={markSent.error && getErrorMessage(markSent.error)}
+            busy={markSent.isPending} error={toShownError(markSent.error, 'change-customer')}
             avatar={<EmailOutlined sx={{color: 'primary.light'}} />} onClose={onClose} onSubmit={() => undefined}
             actions={(
                 <DialogActions sx={{px: 2, pt: 1.5, pb: 1, flexDirection: 'column', alignItems: 'stretch',
                     borderTop: 1, borderColor: 'borderPrimary', '& > :not(style) ~ :not(style)': {ml: 0}}}>
                     <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1,
                         '& .MuiButton-root': {...formButtonSx, ...wordsOnlyWhenTightSx, px: 1, minWidth: 0}}}>
-                        <CopyButton value={subject + '\r\n\r\n' + message} label='Copy text' showLabel />
+                        <CopyTextButton value={subject + '\r\n\r\n' + message} label='Copy text' />
                         <Button component='a' href={welcomeMailto(recipient.email, subject, message)} variant='outlined' startIcon={<EmailOutlined />}>
                             Open in email
                         </Button>

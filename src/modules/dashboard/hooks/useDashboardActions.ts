@@ -4,12 +4,14 @@ import {useNavigate} from 'react-router-dom';
 import {logoutThunk} from '@redux/authentication/authenticationActions';
 import {useAppDispatch} from '@redux/hooks';
 import type {UseDashboardActionsResult} from '@modules/dashboard/types';
+import {toShownError} from '@utils/errors/appError';
+import type {ShownError} from '@utils/errors/types';
 
 export function useDashboardActions(): UseDashboardActionsResult {
     const dispatch = useAppDispatch();
     const navigate = useNavigate();
     const [isLoggingOut, setIsLoggingOut] = useState<boolean>(false);
-    const [logoutError, setLogoutError] = useState<string | null>(null);
+    const [logoutError, setLogoutError] = useState<ShownError | null>(null);
 
     const handleLogout = useCallback(async (): Promise<void> => {
         setLogoutError(null);
@@ -19,7 +21,7 @@ export function useDashboardActions(): UseDashboardActionsResult {
             const action = await dispatch(logoutThunk());
 
             if (logoutThunk.rejected.match(action)) {
-                setLogoutError(action.payload ?? 'Unable to log out. Please try again.');
+                setLogoutError(toShownError({code: action.payload ?? 'auth/unknown'}, 'sign-out'));
 
                 return;
             }

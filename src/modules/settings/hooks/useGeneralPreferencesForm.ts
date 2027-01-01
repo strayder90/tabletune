@@ -7,9 +7,10 @@ import {DEFAULT_USER_PREFERENCES} from '@modules/settings/constants/preferencesO
 import {generalPreferencesSchema} from '@modules/settings/forms/generalPreferencesSchema';
 import type {GeneralPreferencesFormValues} from '@modules/settings/forms/generalPreferencesSchema';
 import {resolveUserPreferences} from '@modules/settings/utils/resolveUserPreferences';
-import {toProfileWriteErrorMessage} from '@modules/settings/utils/submitErrorMessage';
 import type {GeneralPreferencesFormState} from '@modules/settings/types';
 import type {AppUser} from '@/types/firestore';
+import {toShownError} from '@utils/errors/appError';
+import type {ShownError} from '@utils/errors/types';
 
 /**
  * React Hook Form wiring for the General/Preferences surface.
@@ -31,7 +32,7 @@ import type {AppUser} from '@/types/firestore';
  */
 export function useGeneralPreferencesForm(user: AppUser): GeneralPreferencesFormState {
     const {mutateAsync, isPending} = useUpdateUser();
-    const [submitError, setSubmitError] = useState<string | null>(null);
+    const [submitError, setSubmitError] = useState<ShownError | null>(null);
     const [isSaved, setIsSaved] = useState(false);
     const inFlightRef = useRef(false);
 
@@ -70,7 +71,7 @@ export function useGeneralPreferencesForm(user: AppUser): GeneralPreferencesForm
 
             setIsSaved(true);
         } catch (cause: unknown) {
-            setSubmitError(toProfileWriteErrorMessage(cause));
+            setSubmitError(toShownError(cause, 'save-preferences'));
         } finally {
             inFlightRef.current = false;
         }

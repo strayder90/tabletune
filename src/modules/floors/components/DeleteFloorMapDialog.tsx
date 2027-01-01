@@ -15,6 +15,8 @@ import CloseIcon from '@mui/icons-material/Close';
 
 import {raisedActionSx} from '@utils/mui/formButtonSx';
 import type {DeleteFloorMapDialogProps} from '@modules/floors/types';
+import ErrorDetails from '@modules/app/components/ErrorDetails';
+import {useShowsError} from '@modules/app/hooks/shownErrors';
 
 function DeleteFloorMapDialog({
     open,
@@ -40,6 +42,8 @@ function DeleteFloorMapDialog({
     }
 
     const hasError = Boolean(submitError);
+
+    useShowsError(submitError);
 
     return (
         <Dialog
@@ -114,13 +118,13 @@ function DeleteFloorMapDialog({
                                 fontSize: '1.25rem',
                             }}
                         >
-                            Error
+                            {typeof submitError === 'string' ? 'The floor map wasn’t deleted' : submitError.title}
                         </Typography>
                     </>
                 ) : (
                     'Delete Floor Map?'
                 )}
-                <IconButton onClick={handleClose} size='small' disabled={isSubmitting} sx={{color: 'text.disabled'}}>
+                <IconButton onClick={handleClose} size='small' disabled={isSubmitting} aria-label='Close dialog' sx={{color: 'text.disabled'}}>
                     <CloseIcon />
                 </IconButton>
             </DialogTitle>
@@ -153,12 +157,15 @@ function DeleteFloorMapDialog({
                                 <Typography
                                     variant='body2'
                                     sx={{
-                                        color: 'text.disabled',
+                                        color: 'text.secondary',
                                         lineHeight: 1.6,
                                     }}
                                 >
-                                    {submitError}
+                                    {typeof submitError === 'string' ? submitError : submitError.message}
                                 </Typography>
+                                {typeof submitError === 'object' && submitError.severity === 'error' && (
+                                    <ErrorDetails key={submitError.reference} error={submitError} />
+                                )}
                             </Box>
 
                             {/* Optional contextual information */}

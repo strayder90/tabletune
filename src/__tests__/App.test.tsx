@@ -62,13 +62,13 @@ beforeEach(() => {
 describe('what the app adds to every page', () => {
     test('a page that is refused its data says so once, and leads back to the dashboard', async () => {
         openAt('/refused');
-        const dialog = await screen.findByRole('dialog', {name: 'Access denied'});
+        const dialog = await screen.findByRole('alertdialog', {name: 'You don’t have access'});
 
-        expect(dialog).toHaveTextContent('You do not have permission to perform this action.');
+        expect(dialog).toHaveTextContent('Your current permissions don’t allow this.');
         fireEvent.click(screen.getByRole('button', {name: 'Go to Dashboard'}));
 
         expect(await screen.findByText('Tonight')).toBeInTheDocument();
-        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     });
 
     test('a page that crashes still lets somebody install the update that may repair it', async () => {

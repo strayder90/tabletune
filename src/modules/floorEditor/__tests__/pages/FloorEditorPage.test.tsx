@@ -149,17 +149,25 @@ describe('FloorEditorPage', () => {
 
     // ── Error states ──
 
-    test('renders error when query has error', () => {
+    test('a floor that cannot be read offers another try and a way back', () => {
+        const refetch = vi.fn();
+
         mockUseResolveFloorMapId.mockReturnValue({
             data: undefined,
             isLoading: false,
             isError: true,
             error: new Error('Failed to fetch'),
+            refetch,
         });
 
         render(<FloorEditorPage />);
 
-        expect(screen.getByText('Failed to load floor plan')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the floor')).toBeInTheDocument();
+        expect(screen.queryByText('Failed to fetch')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', {name: 'Retry'}));
+        expect(refetch).toHaveBeenCalledOnce();
+        fireEvent.click(screen.getByRole('button', {name: 'Back to Floor Maps'}));
+        expect(mockNavigate).toHaveBeenLastCalledWith('/floor-maps');
     });
 
     test('renders error when auto-create has error', () => {
@@ -171,7 +179,7 @@ describe('FloorEditorPage', () => {
 
         render(<FloorEditorPage />);
 
-        expect(screen.getByText('Failed to load floor plan')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the floor')).toBeInTheDocument();
     });
 
     // ── Data state ──

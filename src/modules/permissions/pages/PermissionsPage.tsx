@@ -11,7 +11,6 @@ import {
 import Add from '@mui/icons-material/Add';
 import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 
-import AppBanner from '@modules/app/components/AppBanner';
 import ErrorState from '@modules/app/components/ErrorState';
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
@@ -35,6 +34,8 @@ import RolesSearch from '@/modules/permissions/components/RolesSearch';
 import RoleCard from '@/modules/permissions/components/RoleCard';
 import PermissionComparison from '@/modules/permissions/components/PermissionComparison';
 import RoleFormDialog from '@/modules/permissions/components/RoleFormDialog';
+import {toAppError} from '@utils/errors/appError';
+import ErrorBanner from '@modules/app/components/ErrorBanner';
 
 function PermissionsPage(): React.JSX.Element {
     const closeRouteDialog = useCloseRouteDialog('/admin/roles', true);
@@ -51,13 +52,15 @@ function PermissionsPage(): React.JSX.Element {
     const {
         data: roles,
         isLoading: rolesLoading,
-        isError: rolesError,
+        isError: hasRolesError,
+        error: rolesError,
         refetch: refetchRoles,
     } = useRoles(orgId);
     const {
         data: permissions = [],
         isLoading: permissionsLoading,
-        isError: permissionsError,
+        isError: hasPermissionsError,
+        error: permissionsError,
         refetch: refetchPermissions,
     } = usePermissions();
     const {
@@ -82,7 +85,7 @@ function PermissionsPage(): React.JSX.Element {
     // Users-query failures degrade gracefully (assignment counts read 0)
     // instead of blanking the page — only roles/permissions failures gate it.
     const isLoading = rolesLoading || permissionsLoading;
-    const isError = rolesError || permissionsError;
+    const isError = hasRolesError || hasPermissionsError;
 
     // Edit dialog opens only once the role resolves — never mount the dialog
     // for an unknown/mismatched role id (and never mount+immediately close the
@@ -176,15 +179,12 @@ function PermissionsPage(): React.JSX.Element {
                     </Stack>
 
                     {seedError && (
-                        <AppBanner severity='error' sx={{mb: 2}}>
-                            Failed to seed default roles and permissions: {seedError}
-                        </AppBanner>
+                        <Box sx={{mb: 2}}><ErrorBanner error={seedError} /></Box>
                     )}
 
                     {isError && (
                         <ErrorState
-                            title='Could not load the roles'
-                            description='This is usually a temporary connection problem. Please try again.'
+                            error={toAppError(rolesError ?? permissionsError, 'load-roles')}
                             onRetry={() => {
                                 void refetchRoles();
                                 void refetchPermissions();

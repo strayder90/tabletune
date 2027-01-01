@@ -1,6 +1,7 @@
 import React, {useCallback, useEffect, useState} from 'react';
 import {useLocation, useNavigate, useParams} from 'react-router-dom';
 import {
+    Container,
     useMediaQuery,
     useTheme,
 } from '@mui/material';
@@ -20,7 +21,6 @@ import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useDayToDayHolds, useHeldReservations} from '@/hooks/useTableHolds';
 import {joinQueries} from '@/utils/react-query/joinQueries';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
-import {FirestoreServiceError} from '@/services/errors';
 import {describeDayToDayHold, getBookingArrival} from '@/utils/operations';
 import {useGuest} from '@/hooks/guests.hooks';
 import ReservationMapPanel from '@modules/floorEditor/components/ReservationMapPanel';
@@ -28,6 +28,9 @@ import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useFloorMapViewport} from '@modules/floorEditor/hooks/useFloorMapViewport';
 import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservation-availability';
 import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
+import {toAppError, toShownError} from '@utils/errors/appError';
+import type {ShownError} from '@utils/errors/types';
+import ErrorBanner from '@modules/app/components/ErrorBanner';
 
 function AssignTablePage(): React.JSX.Element {
     const navigate = useNavigate();
@@ -42,7 +45,7 @@ function AssignTablePage(): React.JSX.Element {
     const activeVenue = useActiveVenue();
 
     // ── Data fetching ──
-    const {data: reservation, isLoading: reservationLoading, isError: reservationError} = useReservation(reservationId);
+    const {data: reservation, isLoading: reservationLoading, isError: reservationError, error: reservationFailure} = useReservation(reservationId);
     const eventId = reservation?.eventId;
 
     const {data: event, isLoading: eventLoading} = useEvent(eventId);
@@ -83,6 +86,7 @@ function AssignTablePage(): React.JSX.Element {
     // ── Confirmation dialog state ──
     const [selectedAssignTable, setSelectedAssignTable] = useState<{id: string; label: string} | null>(null);
     const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
+    const [assignError, setAssignError] = useState<ShownError | null>(null);
 
     const handleTableClick = useCallback(
         (tableId: string) => {
@@ -90,6 +94,7 @@ function AssignTablePage(): React.JSX.Element {
             const status = tableStatusOverride[tableId];
 
             setSnackbarMessage(null);
+            setAssignError(null);
 
             if (status) {
                 const isOwnTable = existingReservations.some((item) => item.id === reservationId && item.tableId === tableId);
@@ -136,9 +141,7 @@ function AssignTablePage(): React.JSX.Element {
             if (scheduleDate) navigate('/operations/schedule', {state: {restaurantScheduleDate: scheduleDate, assignmentSuccess: true}});
             else navigate('/operations/reservations');
         } catch (error) {
-            const isTaken = error instanceof FirestoreServiceError && error.code === 'reservation/table-conflict';
-
-            setSnackbarMessage(isTaken ? error.message : 'Failed to assign table. Please try again.');
+            setAssignError(toShownError(error, 'assign-table'));
             setSelectedAssignTable(null);
         }
     }, [selectedAssignTable, reservationId, updateReservation, navigate, scheduleDate]);
@@ -164,8 +167,7 @@ function AssignTablePage(): React.JSX.Element {
     if (reservationError && !reservationLoading) {
         return (
             <PageLoadError
-                title='Reservation not found'
-                description="This reservation may have been deleted or you don't have access."
+                error={toAppError(reservationFailure, 'load-reservations')}
                 actionLabel={scheduleDate ? 'Back to Scheduler' : 'Back to Reservations'}
                 onAction={handleBack}
             />
@@ -175,8 +177,10 @@ function AssignTablePage(): React.JSX.Element {
     // A floor without all bookings would show taken tables as free.
     if (bookings.isError) {
         return (
-            <PageLoadError title='Unable to load the bookings' description='Without them nobody can say which tables are free. Please try again.'
-                onAction={bookings.refetch} />
+            <PageLoadError
+                error={toAppError(bookings.error, 'load-availability')}
+                onAction={bookings.refetch}
+            />
         );
     }
 
@@ -192,6 +196,12 @@ function AssignTablePage(): React.JSX.Element {
                     dividerSpacing={3}
                     actions={hasSecondLevel && <FloorLevelSwitch level={level} onChange={setLevel}/>}
                 />
+
+                {assignError && (
+                    <Container maxWidth='lg' sx={{pt: 1, pb: 1.5, flexShrink: 0}}>
+                        <ErrorBanner error={assignError} onClose={() => setAssignError(null)} />
+                    </Container>
+                )}
 
                 {/* ── Floor canvas ── */}
                 <ReservationMapPanel

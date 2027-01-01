@@ -65,7 +65,7 @@ describe('the list', () => {
         await act(async () => { db().refuseAll('unavailable', 'reservations'); });
         await app.settle();
 
-        expect(screen.getByText('Unable to load the bookings')).toBeInTheDocument();
+        expect(screen.getByText('Unable to say which tables are free')).toBeInTheDocument();
         expect(page()).not.toMatch(/Available/);
     });
 });

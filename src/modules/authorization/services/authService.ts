@@ -10,13 +10,15 @@ import type {User, UserCredential} from 'firebase/auth';
 import type {FirestoreError} from 'firebase/firestore';
 
 import {auth} from '@/firebase/firebase';
+import {UNCONFIRMED_CODE} from '@/services/errors';
 import type {User as AuthUser} from '@redux/authentication/types';
 import {toStoredLogin} from '@utils/teamLogin';
 
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
     'auth/email-already-in-use': 'This email is already registered. Please use another email or sign in.',
     'auth/wrong-password': 'Incorrect password. Please try again.',
-    'auth/user-not-found': 'No account exists for this email address.',
+    // Like a wrong password, so that nobody can find out which addresses have an account.
+    'auth/user-not-found': 'Invalid email or password. Please try again.',
     'auth/invalid-email': 'The email address format is invalid.',
     'auth/invalid-credential': 'Invalid email or password. Please try again.',
     'auth/too-many-requests': 'Too many attempts. Please wait a moment and try again.',
@@ -167,7 +169,10 @@ export async function updateUserPassword(newPassword: string): Promise<void> {
     try {
         await updatePassword(currentUser, newPassword);
     } catch (error: unknown) {
-        throw mapToAuthorizationServiceError(error);
+        const failure = mapToAuthorizationServiceError(error);
+
+        // Sent, but without an answer: the new password can be the right one by now.
+        throw failure.code === NO_CONNECTION ? new AuthorizationServiceError(UNCONFIRMED_CODE, failure.message) : failure;
     }
 }
 

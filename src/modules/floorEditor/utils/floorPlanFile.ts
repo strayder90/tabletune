@@ -7,11 +7,13 @@ import {isAreaType} from '@/utils/floorAreas';
 import {downloadFile} from '@/utils/download';
 import {MAX_DECOR, MAX_GRID_POINTS, MAX_TABLES, MIN_GRID_STEP} from '@modules/floorEditor/utils/gridUtils';
 import {MAX_STRUCTURES} from '@modules/floorEditor/utils/structureGeometry';
+import {RefusedError} from '@/services/errors';
 
 export const FILE_FORMAT = 'tabletune-floor-plan';
 /** Raise this when an older app could no longer read the file, and add an upgrade step to `readPlan`. */
 export const FILE_VERSION = 2;
-export const MAX_FILE_BYTES = 1024 * 1024;
+const UNREADABLE = 'floor/unreadable-file';
+const MAX_FILE_BYTES = 1024 * 1024;
 
 const dimension = z.number().int().min(1).max(100000);
 const coordinate = z.number().min(-100000).max(100000).nullable();
@@ -100,11 +102,11 @@ export type FloorPlanFile = z.infer<typeof planSchema>;
 function readPlan(json: unknown): FloorPlanFile {
     const header = headerSchema.safeParse(json);
 
-    if (!header.success) throw new Error('This file is not a TableTune floor plan.');
+    if (!header.success) throw new RefusedError(UNREADABLE, 'This file is not a TableTune floor plan.');
     const {version} = header.data;
 
     if (version > FILE_VERSION) {
-        throw new Error(`This floor plan was made with a newer version of TableTune (file version ${version}). Update the app and try again.`);
+        throw new RefusedError(UNREADABLE, `This floor plan was made with a newer version of TableTune (file version ${version}). Update the app and try again.`);
     }
 
     if (version === 1) {
@@ -122,7 +124,13 @@ function readWith<T>(schema: z.ZodType<T>, json: unknown): T {
     if (result.success) return result.data;
     const {path, message} = result.error.issues[0];
 
-    throw new Error(`This floor plan file is damaged or was edited. Problem ${path.length ? 'at ' + path.join(' › ') : 'in the file'}: ${message}`);
+    throw new RefusedError(UNREADABLE, `This floor plan file is damaged or was edited. Problem ${path.length ? 'at ' + path.join(' › ') : 'in the file'}: ${message}`);
+}
+
+export async function readFloorPlanFile(file: File): Promise<FloorPlanFile> {
+    if (file.size > MAX_FILE_BYTES) throw new RefusedError(UNREADABLE, 'The floor plan file must be smaller than 1 MB.');
+
+    return parseFloorPlanFile(await file.text());
 }
 
 export function parseFloorPlanFile(text: string): FloorPlanFile {
@@ -131,7 +139,7 @@ export function parseFloorPlanFile(text: string): FloorPlanFile {
     try {
         json = JSON.parse(text);
     } catch {
-        throw new Error('The selected file is not valid JSON.');
+        throw new RefusedError(UNREADABLE, 'The selected file is not valid JSON.');
     }
 
     const plan = readPlan(json);
@@ -140,14 +148,14 @@ export function parseFloorPlanFile(text: string): FloorPlanFile {
     for (const table of plan.tables) {
         const label = table.label.toLowerCase();
 
-        if (labels.has(label)) throw new Error('Table labels must be unique.');
+        if (labels.has(label)) throw new RefusedError(UNREADABLE, 'Table labels must be unique.');
         labels.add(label);
 
-        if ((table.positionX === null) !== (table.positionY === null)) throw new Error('Table positions must include both coordinates.');
+        if ((table.positionX === null) !== (table.positionY === null)) throw new RefusedError(UNREADABLE, 'Table positions must include both coordinates.');
     }
 
     if (!plan.floor.secondLevel && plan.tables.some(({level}) => level === 2)) {
-        throw new Error('A table references a missing second floor.');
+        throw new RefusedError(UNREADABLE, 'A table references a missing second floor.');
     }
     validateLayout(plan.floor, plan.tables, 1);
 
@@ -160,12 +168,12 @@ function validateLayout(layout: z.infer<typeof layoutSchema>, tables: FloorPlanF
     const step = Math.max(MIN_GRID_STEP, layout.gridStep);
     const points = Math.ceil(layout.canvasWidth / step) * Math.ceil(layout.canvasHeight / step);
 
-    if (points > MAX_GRID_POINTS) throw new Error('The floor grid is too dense. Increase the grid step or reduce the floor size.');
+    if (points > MAX_GRID_POINTS) throw new RefusedError(UNREADABLE, 'The floor grid is too dense. Increase the grid step or reduce the floor size.');
 
     const ids = new Set<string>();
 
     for (const element of layout.structureElements) {
-        if (ids.has(element.id)) throw new Error('Floor structure IDs must be unique.');
+        if (ids.has(element.id)) throw new RefusedError(UNREADABLE, 'Floor structure IDs must be unique.');
         ids.add(element.id);
     }
 
@@ -174,17 +182,17 @@ function validateLayout(layout: z.infer<typeof layoutSchema>, tables: FloorPlanF
     const indexes = new Set(tables.flatMap((table, i) => (table.level ?? 1) === level ? [String(i)] : []));
 
     for (const element of layout.decorElements ?? []) {
-        if (decorIds.has(element.id)) throw new Error('Floor furniture IDs must be unique.');
+        if (decorIds.has(element.id)) throw new RefusedError(UNREADABLE, 'Floor furniture IDs must be unique.');
         decorIds.add(element.id);
 
-        if (element.zone && !isAreaType(element.type)) throw new Error('Only zones can contain tables.');
+        if (element.zone && !isAreaType(element.type)) throw new RefusedError(UNREADABLE, 'Only zones can contain tables.');
 
         for (const id of element.zone?.tableIds ?? []) {
             if (!id.startsWith('table:') || !indexes.has(id.slice(6))) {
-                throw new Error('A zone references a missing table.');
+                throw new RefusedError(UNREADABLE, 'A zone references a missing table.');
             }
 
-            if (assignedTables.has(id)) throw new Error('A table cannot belong to multiple zones.');
+            if (assignedTables.has(id)) throw new RefusedError(UNREADABLE, 'A table cannot belong to multiple zones.');
             assignedTables.add(id);
         }
     }
@@ -192,7 +200,7 @@ function validateLayout(layout: z.infer<typeof layoutSchema>, tables: FloorPlanF
     for (const element of layout.structureElements) {
         if (element.wallId && (!ids.has(element.wallId) || !layout.structureElements.some((wall) =>
             wall.id === element.wallId && wall.type === 'wall'))) {
-            throw new Error('A door or window references a missing wall.');
+            throw new RefusedError(UNREADABLE, 'A door or window references a missing wall.');
         }
     }
 
@@ -200,19 +208,19 @@ function validateLayout(layout: z.infer<typeof layoutSchema>, tables: FloorPlanF
     const objects = new Set(floorOrder(structureElements, indexes, [], layout.decorElements));
     const grouped = (layout.objectGroups ?? []).flatMap(({keys}) => keys);
 
-    if (grouped.some((key) => !objects.has(key))) throw new Error('A group references a missing object.');
+    if (grouped.some((key) => !objects.has(key))) throw new RefusedError(UNREADABLE, 'A group references a missing object.');
 
-    if (new Set(grouped).size !== grouped.length) throw new Error('An object cannot belong to multiple groups.');
+    if (new Set(grouped).size !== grouped.length) throw new RefusedError(UNREADABLE, 'An object cannot belong to multiple groups.');
 
     if (layout.lockedTableIds?.some((key) => !key.startsWith('table:') || !indexes.has(key.slice(6)))) {
-        throw new Error('A lock references a missing table.');
+        throw new RefusedError(UNREADABLE, 'A lock references a missing table.');
     }
 
     if (objectOrder) {
         const valid = floorOrder(structureElements, indexes, objectOrder, layout.decorElements);
 
         if (valid.length !== objectOrder.length || valid.some((key, i) => key !== objectOrder[i])) {
-            throw new Error('The layer order must reference each floor object exactly once.');
+            throw new RefusedError(UNREADABLE, 'The layer order must reference each floor object exactly once.');
         }
     }
 }

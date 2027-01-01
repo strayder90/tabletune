@@ -1,4 +1,5 @@
 import type {ServiceWeekday, Venue, VenueServiceHours} from '@/types/firestore';
+import {InvalidInputError} from '@/services/errors';
 
 export type TimeDisambiguation = 'reject' | 'earlier' | 'later';
 
@@ -158,9 +159,9 @@ function findInstant(
             return local.date === date && local.time === time;
         }).sort((a, b) => a - b);
 
-    if (!candidates.length) throw new RangeError('This local time does not exist in the venue timezone');
+    if (!candidates.length) throw new InvalidInputError('This time does not exist on that day, because the clocks change. Choose another time.');
 
-    if (candidates.length > 1 && disambiguation === 'reject') throw new RangeError('This local time occurs twice in the venue timezone');
+    if (candidates.length > 1 && disambiguation === 'reject') throw new InvalidInputError('This time comes twice on that day, because the clocks change. Choose another time.');
 
     return new Date(disambiguation === 'later' ? candidates[candidates.length - 1]! : candidates[0]!).toISOString();
 }

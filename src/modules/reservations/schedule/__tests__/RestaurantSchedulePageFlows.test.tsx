@@ -108,7 +108,7 @@ describe('when something is missing', () => {
 
         for (const query of needed) query.refetch = vi.fn();
         open();
-        expect(screen.getByRole('alert')).toHaveTextContent('Unable to load the restaurant schedule.');
+        expect(screen.getByRole('alert')).toHaveTextContent('Unable to load the schedule');
         expect(screen.queryByRole('button', {name: 'Add Reservation'})).not.toBeInTheDocument();
         press('Retry');
         for (const {refetch} of needed) expect(refetch).toHaveBeenCalled();
@@ -227,10 +227,10 @@ describe('where the actions lead', () => {
         open();
         press('Booking dinner');
         press('Check');
-        expect(await screen.findByText('Offline')).toBeInTheDocument();
+        expect(await screen.findByText('The guests weren’t checked in')).toBeInTheDocument();
         fireEvent.click(screen.getAllByRole('button', {name: 'Close'}).at(-1)!);
         press('Booking dinner');
-        expect(screen.queryByText('Offline')).not.toBeInTheDocument();
+        expect(screen.queryByText('The guests weren’t checked in')).not.toBeInTheDocument();
     });
 
     test('lets a booking be taken by the owner and the staff of this venue only', () => {

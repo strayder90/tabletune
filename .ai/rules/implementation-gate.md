@@ -12,6 +12,8 @@ The implementer owns it when there is no planner. Reviewers verify the evidence.
    where applicable. Choose the simplest option with the least unnecessary work. State the tradeoff briefly.
 3. List the changed journeys and meaningful failure cases before writing tests. Pick a measurable performance risk
    and its existing budget. Capture a comparable baseline before changing a hot path.
+4. For a service, query, mutation, page, form, dialog, login step, administrative action or deletion, answer the questions of
+   `.ai/skills/error-handling/SKILL.md`: what can fail, whether the result is known, whether a retry is safe, and how people go on.
 
 ## Evidence required before completion
 
@@ -23,6 +25,8 @@ The implementer owns it when there is no planner. Reviewers verify the evidence.
 - **Behavior.** Run typecheck, lint and the relevant unit, emulator and browser suites. Follow all additional project
   checks. Every bug fix needs a regression test that fails on the original behavior. Review meaningful branches,
   especially denial, conflicting writes and recovery. No smoke-only tests, skipped cases or coverage exclusions to pass.
+- **Errors.** Every new path of an error has a test. No raw message reaches people, missing data never looks like an empty list or
+  a zero, and nothing new is made twice by a retry.
 - **Changed code.** Require **strictly over 90%** of changed executable lines **in each instrumented app file**.
   Run fresh coverage and `npm run check:coverage` per `docs/guides/test-commands.md`. A global average cannot cover
   a gap in a new file. Test scripts, rules and other code outside Vitest's app scope with their own applicable suites.

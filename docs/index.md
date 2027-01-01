@@ -184,7 +184,7 @@ src/
 │   │   ├── hooks/              # useAccountForm, useChangePasswordForm, useGeneralPreferencesForm
 │   │   ├── pages/              # SettingsPage + AccountSettingsPage, SecuritySettingsPage, GeneralSettingsPage
 │   │   ├── styles/             # accent resolution + shared card/chip/field/section styles
-│   │   ├── utils/              # settingsGates, authErrorMapping, profileDisplay, resolveUserPreferences, submitErrorMessage
+│   │   ├── utils/              # settingsGates, authErrorMapping, profileDisplay, resolveUserPreferences
 │   │   └── types.ts
 │   ├── permissions/            # Roles & Permissions (routes: /admin/roles, /admin/roles/:roleId/edit; org-scoped seeded roles manager/hostess/staff + custom)
 │   │   ├── constants/          # roleCatalog: DEFAULT_ROLE_KINDS, PERMISSION_GROUPS, DEFAULT_PERMISSIONS_CATALOG (12 docs: 6 CRUD + 6 capabilities), DEFAULT_ROLE_MASK_BY_KIND
@@ -356,7 +356,7 @@ npm run typecheck:prod # tsc --noEmit
 | Navigation Drawer    | —                        | [Navigation Drawer](pages/navigation-drawer.md)                                             |
 | Roles & Permissions  | `/admin/roles`           | [Roles & Permissions](pages/permissions.md)                                                 |
 | App Update           | —                        | [App Update](pages/app-update.md)                                                           |
-| Global Error Handling | —                        | [Global Error Handling](features/global-error-handling.md)                                  |
+| Error Handling       | —                        | [Error handling](engineering/error-handling.md), [codes](engineering/error-catalog.md), [retries](engineering/error-recovery.md), [window over the app](features/global-error-handling.md) |
 | Shared Page Shell    | —                        | [Shared Page Shell](features/shared-page-shell.md)                                          |
 | Live Status Card     | — (dashboard section)    | [Live Status Card](features/live-status-card.md)                                            |
 | Recent Activity Card | — (dashboard section)    | [Recent Activity Card](features/recent-activity-card.md)                                    |

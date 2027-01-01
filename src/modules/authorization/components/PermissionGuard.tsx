@@ -8,13 +8,11 @@ import {PermissionAction, isPermissionExpressionSatisfied, isRoleAllowed} from '
 import PageLoader from '@modules/app/components/PageLoader';
 import ErrorState from '@modules/app/components/ErrorState';
 import type {PermissionGuardProps} from '@modules/authorization/types';
+import {toAppError} from '@utils/errors/appError';
 
 const NO_ACCESS_TITLE = 'No access';
 const NO_ACCESS_DESCRIPTION =
     'You do not have permission to view this area. Ask an administrator if you need access.';
-const LOAD_ERROR_TITLE = 'Could not load your permissions';
-const LOAD_ERROR_DESCRIPTION =
-    "We couldn't read your account's permissions. This is usually a temporary connection problem. Please try again.";
 
 /**
  * Route-level permission enforcement (Phase 2 RBAC).
@@ -52,7 +50,7 @@ function PermissionGuard({
     const navigate = useNavigate();
     const isAuthenticated = useAppSelector(selectIsAuthenticated);
     const authInitialized = useAppSelector(selectAuthInitialized);
-    const {isReady, isError, retry, isBypass, isMainOwner, userRole, can, hasCapability} = usePermissionGate();
+    const {isReady, isError, error, retry, isBypass, isMainOwner, userRole, can, hasCapability} = usePermissionGate();
 
     // 1 — wait for Firebase's auth listener before making any routing decision.
     if (!authInitialized) {
@@ -99,8 +97,7 @@ function PermissionGuard({
     if (isError) {
         return (
             <ErrorState
-                title={LOAD_ERROR_TITLE}
-                description={LOAD_ERROR_DESCRIPTION}
+                error={toAppError(error, 'load-account')}
                 onRetry={retry}
             />
         );

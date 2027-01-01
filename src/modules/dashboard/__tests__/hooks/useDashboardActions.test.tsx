@@ -4,13 +4,15 @@ import {Provider} from 'react-redux';
 import {MemoryRouter, useLocation} from 'react-router-dom';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
+import {AuthorizationServiceError} from '@modules/authorization/services/authService';
 import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions';
 import AuthenticationReducer, {login} from '@redux/authentication/AuthenticationSlice';
 import VenueReducer, {selectVenue} from '@redux/venue/VenueSlice';
 
 const service = vi.hoisted(() => ({logoutUser: vi.fn()}));
 
-vi.mock('@modules/authorization/services/authService', () => ({...service, loginUser: vi.fn(), mapFirebaseUserToAuthUser: vi.fn(), subscribeToAuthState: vi.fn()}));
+vi.mock('@modules/authorization/services/authService', async (importOriginal) => ({
+    ...await importOriginal<typeof import('@modules/authorization/services/authService')>(), ...service, loginUser: vi.fn(), mapFirebaseUserToAuthUser: vi.fn(), subscribeToAuthState: vi.fn()}));
 
 function setup() {
     const store = configureStore({reducer: {authentication: AuthenticationReducer, venue: VenueReducer}});
@@ -44,9 +46,9 @@ describe('signing out', () => {
     test('keeps the user signed in and says why when it fails', async () => {
         const {store, result} = setup();
 
-        service.logoutUser.mockRejectedValue(new Error('No connection.'));
+        service.logoutUser.mockRejectedValue(new AuthorizationServiceError('auth/network-request-failed', 'x'));
         await act(() => result.current.handleLogout());
-        expect(result.current).toMatchObject({path: '/dashboard', isLoggingOut: false, logoutError: 'No connection.'});
+        expect(result.current).toMatchObject({path: '/dashboard', isLoggingOut: false, logoutError: {title: 'You could not be signed out', code: 'TT-NET-001'}});
         expect(store.getState().authentication.isAuthenticated).toBe(true);
     });
 });
@@ -68,6 +70,6 @@ describe('opening the floor of an event', () => {
 
         service.logoutUser.mockRejectedValue(Object.assign(new Error(), {message: undefined}));
         await act(() => result.current.handleLogout());
-        expect(result.current.logoutError).toBe('Unable to log out. Please try again.');
+        expect(result.current.logoutError).toMatchObject({title: 'You could not be signed out', code: 'TT-AUTH-006'});
     });
 });

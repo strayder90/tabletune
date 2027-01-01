@@ -1,21 +1,31 @@
 /** How a booking asks for what it depends on. What it then decides is in `reservation-transactions.emulator.test.ts`. */
-import {beforeEach, expect, test, vi} from 'vitest';
+import {beforeEach, describe, expect, test, vi} from 'vitest';
 
-import {writeReservationAtomically} from '@/services/reservation-transactions';
+import {UNCONFIRMED_CODE} from '@/services/errors';
+import {findUnconfirmedReservation, UnconfirmedReservationError, writeReservationAtomically} from '@/services/reservation-transactions';
 import type {CreateServiceReservationInput} from '@/types/firestore';
 
-const mocks = vi.hoisted(() => ({get: vi.fn(), set: vi.fn()}));
+const mocks = vi.hoisted(() => ({get: vi.fn(), set: vi.fn(), look: vi.fn(), afterwards: vi.fn()}));
 
 vi.mock('firebase/firestore', async (importOriginal) => ({
     ...await importOriginal<typeof import('firebase/firestore')>(),
     collection: (_db: unknown, name: string) => name,
     doc: (...path: string[]) => path.length === 1 ? {id: 'new', path: `${path[0]}/new`} : {id: path.at(-1), path: path.slice(1).join('/')},
-    runTransaction: (_db: unknown, run: (transaction: unknown) => unknown) => run({get: mocks.get, set: mocks.set}),
+    runTransaction: async (_db: unknown, run: (transaction: unknown) => unknown) => {
+        const result = await run({get: mocks.get, set: mocks.set, update: mocks.set, delete: mocks.set});
+
+        // The database has the change by now, and its answer is on the way.
+        await mocks.afterwards();
+
+        return result;
+    },
+    getDoc: mocks.look,
     serverTimestamp: () => 'now',
 }));
 
 const stored: Record<string, Record<string, unknown> | undefined> = {};
 const answer = ({id, path}: {id: string; path: string}) => ({id, exists: () => stored[path] !== undefined, data: () => stored[path]});
+const lost = () => Object.assign(new Error('offline'), {code: 'unavailable'});
 const dinner: CreateServiceReservationInput = {
     organizationId: 'org', venueId: 'venue', tableId: 't1', guestId: 'ada', guestsCount: 2, serviceDate: '2030-06-10',
     startsAt: '2030-06-10T18:00:00Z', endsAt: '2030-06-10T20:00:00Z', createdBy: 'maria', reservedBy: 'maria',
@@ -55,4 +65,70 @@ test('names the first problem, also when a later question is refused as well', a
 
     await expect(writeReservationAtomically({create: dinner})).rejects.toThrow('Venue does not belong to this organization');
     expect(mocks.set).not.toHaveBeenCalled();
+});
+
+describe('an answer that got lost after the booking was sent', () => {
+    beforeEach(() => {
+        mocks.get.mockImplementation(async (ref: {id: string; path: string}) => answer(ref));
+        mocks.afterwards.mockRejectedValue(lost());
+    });
+
+    test('is looked up, and a booking that is there counts as saved', async () => {
+        mocks.look.mockResolvedValue({exists: () => true, data: () => dinner});
+        await expect(writeReservationAtomically({create: dinner})).resolves.toBe('new');
+    });
+
+    test('leaves it open when the database cannot be asked either, and remembers which booking it was', async () => {
+        mocks.look.mockRejectedValue(lost());
+        const failure = await writeReservationAtomically({create: dinner}).catch((error: unknown) => error);
+
+        expect(failure).toBeInstanceOf(UnconfirmedReservationError);
+        expect(failure).toMatchObject({code: UNCONFIRMED_CODE, reservationId: 'new'});
+
+        mocks.look.mockResolvedValue({exists: () => true, data: () => dinner});
+        await expect(findUnconfirmedReservation('new')).resolves.toBe(true);
+        expect(mocks.look).toHaveBeenLastCalledWith(expect.objectContaining({path: 'reservations/new'}));
+    });
+
+    test('is a failure once the database says that the booking is not there', async () => {
+        mocks.look.mockResolvedValue({exists: () => false});
+        await expect(writeReservationAtomically({create: dinner})).rejects.toMatchObject({code: 'unavailable'});
+        await expect(findUnconfirmedReservation('new')).resolves.toBe(false);
+    });
+});
+
+describe('a second attempt, because somebody else changed the table meanwhile', () => {
+    const change = {id: 't1', data: () => ({revision: 9})};
+
+    // The first attempt was sent and refused. The lock moved on, so the app tries again, and then the line is gone.
+    beforeEach(() => {
+        mocks.get.mockImplementationOnce(async (ref) => answer(ref)).mockImplementationOnce(async (ref) => answer(ref)).mockImplementationOnce(async (ref) => answer(ref))
+            .mockRejectedValue(lost());
+        mocks.afterwards.mockRejectedValue(Object.assign(new Error('refused'), {code: 'permission-denied'}));
+    });
+
+    test('still finds the booking of the first one', async () => {
+        mocks.look.mockImplementation(async ({path}: {path: string}) => path.startsWith('reservationTableLocks') ? change : {exists: () => true, data: () => dinner});
+        await expect(writeReservationAtomically({create: dinner})).resolves.toBe('new');
+        expect(mocks.set).toHaveBeenCalled();
+    });
+
+    test('leaves it open when nobody can say whether the first one is there', async () => {
+        mocks.look.mockImplementation(async ({path}: {path: string}) => { if (path.startsWith('reservationTableLocks')) return change; throw lost(); });
+        await expect(writeReservationAtomically({create: dinner})).rejects.toBeInstanceOf(UnconfirmedReservationError);
+    });
+});
+
+test('a changed booking without an answer is open too', async () => {
+    stored['reservations/old'] = {...dinner, bookingType: 'service', status: 'confirmed', tableId: null};
+    mocks.get.mockImplementation(async (ref: {id: string; path: string}) => answer(ref));
+    mocks.afterwards.mockRejectedValue(lost());
+    await expect(writeReservationAtomically({id: 'old', changes: {notes: 'Window'}})).rejects.toMatchObject({code: UNCONFIRMED_CODE});
+    expect(mocks.look).not.toHaveBeenCalled();
+});
+
+test('a line that was gone before anything was sent leaves nothing open', async () => {
+    mocks.get.mockRejectedValue(lost());
+    await expect(writeReservationAtomically({create: dinner})).rejects.toMatchObject({code: 'unavailable'});
+    expect(mocks.look).not.toHaveBeenCalled();
 });

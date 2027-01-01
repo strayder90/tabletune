@@ -4,6 +4,7 @@ import {Provider} from 'react-redux';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
 
 import {store} from '@redux/store';
+import {toShownError} from '@utils/errors/appError';
 import {ThemeProvider} from '@utils/mui';
 import PermissionsPage from '@/modules/permissions/pages/PermissionsPage';
 import {CATALOG_TOTAL_ACTIONS} from '@/modules/permissions/constants/roleCatalog';
@@ -236,7 +237,7 @@ describe('PermissionsPage', () => {
 
         renderPage();
 
-        expect(screen.getByText('Could not load the roles')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the roles')).toBeInTheDocument();
         expect(screen.queryByTestId('role-name-org-1:manager')).not.toBeInTheDocument();
     });
 
@@ -250,11 +251,11 @@ describe('PermissionsPage', () => {
     });
 
     test('renders the seed error banner when role seeding fails', () => {
-        mockUseRoleSeed.mockReturnValue({isSeeding: false, seedError: 'permission denied'});
+        mockUseRoleSeed.mockReturnValue({isSeeding: false, seedError: toShownError(new FirestoreServiceError('unavailable', 'x'), 'load-roles')});
 
         renderPage();
 
-        expect(screen.getByText('Failed to seed default roles and permissions: permission denied')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the roles')).toBeInTheDocument();
     });
 
     test('queries roles and users with the resolved orgId, not the auth uid', () => {
@@ -510,7 +511,7 @@ describe('PermissionsPage', () => {
         fireEvent.change(roleNameInput(), {target: {value: 'Manager v2'}});
         fireEvent.click(saveButton());
 
-        expect(await screen.findByText('The requested resource was not found. It may have been deleted.')).toBeInTheDocument();
+        expect(await screen.findByText(/This entry no longer exists/)).toBeInTheDocument();
     });
 
     test('header back button invokes navigation from the roles page', () => {

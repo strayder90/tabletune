@@ -194,7 +194,7 @@ describe('saving a floor plan', () => {
     test('an import that is refused leaves no half of a floor', async () => {
         db().refuseSaves('unavailable');
         await expect(importFloorPlan({organizationId: 'org', venueId: 'bar', name: 'Plan'} as Parameters<typeof importFloorPlan>[0], [table]))
-            .rejects.toMatchObject({code: 'unavailable'});
+            .rejects.toMatchObject({code: 'unconfirmed'});
         expect(db().list('floorMaps')).toHaveLength(1);
         expect(db().list('tables')).toHaveLength(2);
     });

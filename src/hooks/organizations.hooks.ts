@@ -58,10 +58,10 @@ export function useOwnedOrganization(): Organization | null | undefined {
  * Begins the free days when the main owner opens the app for the first time. If that fails, `retry` or the next visit tries
  * again.
  */
-export function useStartTrial(): {hasFailed: boolean; retry: () => void} {
+export function useStartTrial(): {hasFailed: boolean; error?: Error | null; retry: () => void} {
     const organization = useOwnedOrganization();
     const queryClient = useQueryClient();
-    const {mutate, isError} = useMutation({
+    const {mutate, isError, error} = useMutation({
         mutationFn: startTrial,
         // Also after a refusal: another tab may have been faster.
         onSettled: (_data, _error, id) => queryClient.invalidateQueries({queryKey: organizationKeys.detail(id)}),
@@ -76,7 +76,7 @@ export function useStartTrial(): {hasFailed: boolean; retry: () => void} {
         mutate(waitingId);
     }, [waitingId, mutate]);
 
-    return {hasFailed: isError, retry: () => { if (waitingId) mutate(waitingId); }};
+    return {hasFailed: isError, error, retry: () => { if (waitingId) mutate(waitingId); }};
 }
 
 /** The free days left, for the main owner only. `null` for everybody else and when no trial is running. */

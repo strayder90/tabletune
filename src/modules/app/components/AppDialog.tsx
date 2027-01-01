@@ -1,5 +1,5 @@
 import type {ReactNode} from 'react';
-import {Dialog, LinearProgress} from '@mui/material';
+import {Dialog} from '@mui/material';
 
 import {dialogSlotProps} from '@constants';
 import {MOBILE_NAV_HEIGHT} from '@utils/layout/constants';
@@ -9,17 +9,23 @@ interface AppDialogProps {
     onClose: () => void;
     /** Paper width in px from `sm` up; phones always use the full width. */
     maxWidth: number;
-    /** Shows a progress bar along the top edge. */
-    busy?: boolean;
+    /** For a window that interrupts people, such as an error. */
+    role?: 'alertdialog';
+    /** The ids of its title and its text. */
+    labelledBy?: string;
+    describedBy?: string;
     children: ReactNode;
 }
 
 /** Frame shared by the app's form and details dialogs. */
-function AppDialog({open, onClose, maxWidth, busy = false, children}: AppDialogProps) {
+function AppDialog({open, onClose, maxWidth, role, labelledBy, describedBy, children}: AppDialogProps) {
     return (
         <Dialog
             open={open}
             onClose={onClose}
+            role={role}
+            aria-labelledby={labelledBy}
+            aria-describedby={describedBy}
             fullWidth
             slotProps={dialogSlotProps}
             sx={({palette}) => ({
@@ -35,7 +41,6 @@ function AppDialog({open, onClose, maxWidth, busy = false, children}: AppDialogP
                 },
             })}
         >
-            {busy && <LinearProgress sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}} />}
             {children}
         </Dialog>
     );

@@ -1,9 +1,9 @@
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import type {DocumentReference, Query} from 'firebase/firestore';
 
-import {isReadTimeoutError} from '@/services/errors';
+import {isReadTimeoutError, UNCONFIRMED_CODE} from '@/services/errors';
 import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
-import {READ_TIMEOUT_MS} from '@/services/timedReads';
+import {confirmWrite, READ_TIMEOUT_MS} from '@/services/timedReads';
 
 const mocks = vi.hoisted(() => ({getDoc: vi.fn(), getDocs: vi.fn(), getDocsFromServer: vi.fn()}));
 
@@ -30,7 +30,7 @@ describe('reads with a time limit', () => {
 
         const error = await failure;
         expect(isReadTimeoutError(error)).toBe(true);
-        expect((error as Error).message).toMatch(/^Failed to get \w+: The database did not answer in time\.$/);
+        expect((error as Error).message).toBe('The database did not answer in time.');
     });
 
     test('returns a slow answer that still arrives, and leaves no timer behind', async () => {
@@ -51,5 +51,32 @@ describe('reads with a time limit', () => {
         mocks.getDocsFromServer.mockRejectedValue(Object.assign(new Error('Failed to get documents from server.'), {code: 'unavailable'}));
 
         await expect(readList()).rejects.toMatchObject({code: 'unavailable'});
+    });
+});
+
+describe('a write that a page waits for', () => {
+    beforeEach(() => { vi.useFakeTimers(); });
+    afterEach(() => { vi.useRealTimers(); });
+
+    test('that never gets an answer is unconfirmed, and not a failed read', async () => {
+        const outcome = confirmWrite(never()).catch((error: unknown) => error);
+
+        await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS);
+        expect(await outcome).toMatchObject({code: UNCONFIRMED_CODE});
+    });
+
+    test('whose connection breaks may still have arrived', async () => {
+        await expect(confirmWrite(Promise.reject({code: 'unavailable', message: 'x'}))).rejects.toMatchObject({code: UNCONFIRMED_CODE});
+    });
+
+    test('that the database refuses has certainly changed nothing', async () => {
+        const refusal = {code: 'permission-denied', message: 'x'};
+
+        await expect(confirmWrite(Promise.reject(refusal))).rejects.toBe(refusal);
+    });
+
+    test('hands on its answer', async () => {
+        await expect(confirmWrite(Promise.resolve('id-1'))).resolves.toBe('id-1');
+        expect(vi.getTimerCount()).toBe(0);
     });
 });
