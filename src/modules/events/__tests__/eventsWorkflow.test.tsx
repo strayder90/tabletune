@@ -6,6 +6,7 @@ import {eventTimes} from '@/testing/eventTimes';
 import {createFakeFirestore, type FakeFirestore} from '@/testing/fakeFirestore';
 import {openApp, savePerson, seedOrganization, type OpenApp} from '@/testing/openApp';
 import {addLocalDays} from '@/utils/venue-time';
+import {setEventTab} from '@redux/events/EventsSlice';
 
 const world = vi.hoisted(() => ({db: undefined as unknown}));
 const db = () => world.db as FakeFirestore;
@@ -204,4 +205,14 @@ test('a list that cannot be read offers another try, and the try brings the even
     db().refuseReads(null);
     await act(async () => { fireEvent.click(retry); });
     expect(await screen.findByText('Gala')).toBeInTheDocument();
+});
+
+test('who sees no past events is not left on their tab', async () => {
+    saveEvent('Gala');
+    savePerson(db(), 'mia', 'hostess', READ_EVENTS);
+    app = await openApp('/operations/events', {as: 'mia'});
+    act(() => { app.store.dispatch(setEventTab('past')); });
+
+    await waitFor(() => expect(app.store.getState().events.activeTab).toBe('active'));
+    expect(screen.queryByRole('tab', {name: /Past/})).not.toBeInTheDocument();
 });

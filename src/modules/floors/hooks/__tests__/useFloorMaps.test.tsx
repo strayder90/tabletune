@@ -1090,7 +1090,7 @@ describe('useFloorMaps', () => {
         });
 
         expect(mockSetActiveMutate).toHaveBeenCalledWith(
-            {venueId: 'venue-1', mapId: 'map-1', organizationId: 'org-1'},
+            {venueId: 'venue-1', mapId: 'map-1', organizationId: 'org-1', isActive: true},
             expect.anything()
         );
         const cached = queryClient.getQueryData<FloorMap[]>(floorMapKeys.byVenue('venue-1', 'org-1'));
@@ -1129,7 +1129,7 @@ describe('useFloorMaps', () => {
         // No cached list to flip: the optimistic updater bails on `!old`, so the
         // write still goes to Firestore (which is what actually flips the flag).
         expect(mockSetActiveMutate).toHaveBeenCalledWith(
-            {venueId: 'venue-1', mapId: 'map-1', organizationId: 'org-1'},
+            {venueId: 'venue-1', mapId: 'map-1', organizationId: 'org-1', isActive: true},
             expect.anything()
         );
 
@@ -1156,7 +1156,7 @@ describe('useFloorMaps', () => {
         // Optimistic write is skipped (no cache under that key), but the mutation
         // itself still fires — the rules refuse the write, which is the guard.
         expect(mockSetActiveMutate).toHaveBeenCalledWith(
-            {venueId: '', mapId: 'map-1', organizationId: ''},
+            {venueId: '', mapId: 'map-1', organizationId: '', isActive: true},
             expect.anything()
         );
     });

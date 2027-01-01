@@ -34,5 +34,7 @@ describe('event zone snapshots', () => {
     test('leaves legacy or malformed snapshots to the existing resolution path', () => {
         expect(readEventZoneSnapshot('{', 'venue', 'floor')).toBeNull();
         expect(readEventZoneSnapshot(JSON.stringify({...snapshot, tables: [{...snapshot.tables[0], id: undefined}]}), 'venue', 'floor')).toBeNull();
+        expect(readEventZoneSnapshot(JSON.stringify({...snapshot, tables: [snapshot.tables[0], snapshot.tables[0]]}), 'venue', 'floor')).toBeNull();
+        expect(readEventZoneSnapshot(JSON.stringify(snapshot), 'venue', undefined)?.tables[0].floorMapId).toBeNull();
     });
 });

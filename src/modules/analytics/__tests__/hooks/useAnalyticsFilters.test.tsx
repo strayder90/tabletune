@@ -195,4 +195,13 @@ describe('useAnalyticsFilters', () => {
         });
         expect(result.current.range).toEqual({start: '2026-11-10', end: '2026-11-12', dayCount: 3});
     });
+
+    test('the choices stay when the venue is unknown for a moment and comes back', () => {
+        const {result, rerender} = renderTenantFilters({venueId: 'venue-1', organizationId: 'org-1'});
+
+        act(() => result.current.setPreset('thisMonth'));
+        rerender({});
+        rerender({venueId: 'venue-1', organizationId: 'org-1'});
+        expect(result.current.filters).toMatchObject({preset: 'thisMonth', venueId: 'venue-1'});
+    });
 });

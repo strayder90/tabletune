@@ -281,7 +281,7 @@ function CreateFloorMapDialog({
 
                 <Stack>
                     <FormFieldLabel Icon={PaletteOutlined}>Background color</FormFieldLabel>
-                    <FloorBackgroundField hideLabel label='Background color' value={backgroundColor} disabled={isSubmitting}
+                    <FloorBackgroundField hideLabel centered label='Background color' value={backgroundColor} disabled={isSubmitting}
                         onChange={setBackgroundColor} onDraftChange={setBackgroundColor} />
                 </Stack>
 

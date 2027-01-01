@@ -49,3 +49,10 @@ describe('floor plan changes', () => {
         expect(() => assertTableLabels(tables, floorPlanChanges(before, {floor, tables}))).not.toThrow();
     });
 });
+
+test('something that was removed is stored as nothing, because a missing field would leave it there', () => {
+    const before = {floor: {...floor, objectOrder: ['structure:w']}, tables: [table('a', {diameter: 90})]};
+    const after = {floor, tables: [table('a')]};
+
+    expect(floorPlanChanges(before, after)).toMatchObject({floor: {objectOrder: null}, updates: [{id: 'a', changes: {diameter: null}}]});
+});

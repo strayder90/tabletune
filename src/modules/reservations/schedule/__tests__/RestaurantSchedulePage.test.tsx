@@ -784,7 +784,10 @@ describe('RestaurantSchedulePage', () => {
             fireEvent.click(assignButton());
             fireEvent.click(await screen.findByText(/Alex Lee/));
 
-            expect(await screen.findByText(/already arrived/)).toBeInTheDocument();
+            const explanation = (await screen.findByText(/already arrived/)).closest('[role="alert"], .MuiPaper-root') as HTMLElement;
+
+            fireEvent.click(within(explanation).getByRole('button', {name: 'Close'}));
+            expect(screen.queryByText(/already arrived/)).not.toBeInTheDocument();
             expect(screen.queryByText('Floor destination')).not.toBeInTheDocument();
         });
 

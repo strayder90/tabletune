@@ -292,4 +292,14 @@ describe('FloorEditorTopBar', () => {
 
     // ── RBAC: canRenameFloor ──
 
+    test('closing the file window without a choice imports nothing', () => {
+        const onImport = vi.fn();
+        render(<FloorEditorTopBar {...createProps({onImport, canExportFile: true})} />);
+        const input = screen.getByLabelText('Choose floor JSON');
+
+        fireEvent.change(input, {target: {files: []}});
+        expect(onImport).not.toHaveBeenCalled();
+        fireEvent.change(input, {target: {files: [new File(['{}'], 'hall.json')]}});
+        expect(onImport).toHaveBeenCalledOnce();
+    });
 });

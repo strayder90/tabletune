@@ -66,6 +66,7 @@ describe('useUnconfirmedReservation', () => {
         const {result, check} = start();
 
         check();
+        await waitFor(() => expect(result.current.action).toMatchObject({label: 'Checking...', busy: true}));
         act(() => result.current.forget());
         expect(result.current.action).toBeUndefined();
         await act(async () => { answer(true); });

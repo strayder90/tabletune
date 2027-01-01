@@ -85,3 +85,23 @@ test('who already has a venue is not led through the steps again', async () => {
     expect(screen.getByText('Trattoria')).toBeInTheDocument();
     expect(ofNora('floorMaps')).toEqual([]);
 });
+
+test('the first floor can be changed before going on, and get a second storey', async () => {
+    await waitFor(() => expect(app.location().pathname).toBe('/onboarding'));
+    await press(/Start step|Create|Add/);
+    type(/Venue Name/, 'Trattoria');
+    type(/Address/, 'Via 1');
+    await press('Create', dialog());
+    await noDialog();
+    await press(/Start step/);
+    type(/Name/, 'Main hall');
+    await press(/^(Create|Add|Save)/, dialog());
+    await noDialog();
+
+    await press(/View Floor/i);
+    type(/Name/, 'Garden');
+    await press('2 floors', dialog());
+    await press('Save', dialog());
+    await noDialog();
+    expect(ofNora('floorMaps')).toMatchObject([{name: 'Garden', secondLevel: {}}]);
+});

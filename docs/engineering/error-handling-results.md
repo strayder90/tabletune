@@ -210,10 +210,8 @@ They showed two mistakes that no test had found. Both are repaired:
 
 | Risk | Priority | Recommendation | Needs a decision |
 |---|---|---|---|
-| Saving an edited booking sends every field and can undo what a colleague changed meanwhile | Medium | Send only what was changed | No |
-| Two active floors after two people press at the same moment | Low | Change both floors in one transaction | No |
-| Double tap is measured with the clock of the device | Low | Use the time of the event | No |
 | A login without a profile after a lost answer | Low | Let Administration finish or remove it. Needs a server function | Yes |
 | Nobody hears of an error unless the customer reports it | Medium | Count the codes, see the [proposal](error-handling.md#what-is-not-there-a-central-record) | Yes |
 
-The first three are defects 3 to 5 of the [test hardening report](../guides/test-hardening-report.md#g-application-bugs).
+Three more were open when this report was written: defects 3 to 5 of the [test hardening report](../guides/test-hardening-report.md#g-application-bugs).
+They were repaired right after it, and their tests are normal tests now.

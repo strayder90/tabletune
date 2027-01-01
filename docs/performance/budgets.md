@@ -37,4 +37,7 @@ of the app grows by more than 8 KiB or the whole app by more than 20 KiB, and wh
 
 - First load the new code only where it is needed. If everybody should download it, raise the size in that file in the same pull request.
 - When the app became smaller, lower the size, or the next one may grow unseen.
+- The agreed total was raised on purpose on 2027-01-01, from 1,051 to 1,075 KiB, for the error handling and for edits that keep a colleague's
+  changes. New features add pages, and a page is only downloaded when somebody opens it. The start stays at 336, because everybody waits
+  for it. The goal of 850 KiB for the whole app is unchanged and still missed.
 - By hand: `npm run build -- --manifest && npm run check:download`. `perf:bundle` reads about 5 KiB less, because it builds for the emulators.

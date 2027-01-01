@@ -85,6 +85,17 @@ describe('on the day of an event', () => {
     });
 });
 
+test('who may see the floor but no reservations reads no names of the guests of an event', async () => {
+    saved().gala();
+    saved().party('Bo');
+    savePerson(db(), 'mia', 'staff', {permissions: {floors: 1, tables: 1, events: 1}, capabilities: {'dashboard.view': true, 'floorPreview.view': true}});
+    app = await openApp('/dashboard', {as: 'mia'});
+    await press(/^Event/);
+
+    expect(screen.getByRole('button', {name: 'Open Floor Map'})).toBeInTheDocument();
+    expect(page()).not.toMatch(/Bo Kos/);
+});
+
 describe('on a day without an event', () => {
     test('counts the tables of the restaurant', async () => {
         saved().dinner('Ada');
@@ -103,5 +114,13 @@ describe('on a day without an event', () => {
         expect(page()).not.toMatch(/Ada/);
         expect(db().takeReads().filter((read) => read.startsWith('guestProfiles'))).toEqual([]);
         expect(within(document.body).queryByText(/Something went wrong|Unable to load/)).not.toBeInTheDocument();
+    });
+
+    test('the floor upstairs opens upstairs', async () => {
+        db().colleague.save('floorMaps/hall', {secondLevel: {canvasWidth: 1000, canvasHeight: 700, gridStep: 20, backgroundColor: '#333333'}});
+        app = await openApp('/dashboard');
+        await press('Floor 2');
+        await press('Open Floor Map');
+        expect(app.location()).toMatchObject({pathname: '/operations/reservations/floor/hall', search: '?level=2'});
     });
 });

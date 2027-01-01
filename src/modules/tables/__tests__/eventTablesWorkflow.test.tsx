@@ -118,6 +118,18 @@ describe('the floor plan', () => {
         expect(screen.getByRole('dialog')).toHaveTextContent(/Work date/i);
     });
 
+    test('the booking can still be changed when a colleague takes its table away while it is read', async () => {
+        saved().party('Bo');
+        app = await openApp(TABLES);
+        await press('Floor Plan', 'tab');
+        await press('t2 reserved');
+        await act(async () => { db().colleague.save('reservations/Bo', {status: 'waiting', tableId: null}); });
+        await press(/^Edit/);
+
+        await waitFor(() => expect(dialog().getByDisplayValue('Bo')).toBeInTheDocument());
+        expect(screen.getByRole('dialog')).toHaveTextContent(/T2/);
+    });
+
     test('a free table takes a booking for the event', async () => {
         app = await openApp(TABLES);
         await press('Floor Plan', 'tab');
@@ -157,4 +169,16 @@ test('the list of events leads to the tables of the chosen one, and back', async
     expect(app.location().pathname).toBe('/operations/tables');
     await press('Go back');
     expect(app.location().pathname).toBe('/dashboard');
+});
+
+test('a booking without a name of its guest, taken by somebody without one, still says who to ask', async () => {
+    saved().party('Bo', {guestName: null});
+    db().colleague.save('guestProfiles/Bo', {firstName: '', lastName: ''});
+    db().colleague.save('users/olga', {firstName: '', lastName: '', email: 'olga@example.com'});
+    app = await openApp(TABLES);
+    expect(page()).toMatch(/Unknown/);
+
+    await press('Floor Plan', 'tab');
+    await press('t2 reserved');
+    expect(dialog().getByText('olga@example.com')).toBeInTheDocument();
 });

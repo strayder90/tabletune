@@ -254,15 +254,17 @@ export async function createReservation(data: CreateReservationInput): Promise<s
  *
  * Only the fields provided in `data` are updated. The `updatedAt` field is
  * automatically set to the current server timestamp. With `assignScheduled` the write
- * is refused when the booking got a table in the meantime.
+ * is refused when the booking got a table in the meantime. A form passes the booking as it
+ * was `seen`: then only what was changed there is written, and never over a colleague's entry.
  */
 export async function updateReservation(
     reservationId: string,
     data: UpdateReservationInput,
-    assignScheduled?: AssignScheduledScope
+    assignScheduled?: AssignScheduledScope,
+    seen?: ScheduleReservation
 ): Promise<void> {
     try {
-        await writeReservationAtomically({id: reservationId, changes: data, ...(assignScheduled ? {assignScheduled} : {})});
+        await writeReservationAtomically({id: reservationId, changes: data, ...(assignScheduled ? {assignScheduled} : {}), ...(seen ? {seen} : {})});
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(
             error,
@@ -288,14 +290,15 @@ export async function updateReservation(
  */
 export async function moveReservationToWaitingList(
     reservationId: string,
-    extraUpdates?: ExtraReservationUpdates
+    extraUpdates?: ExtraReservationUpdates,
+    seen?: ScheduleReservation
 ): Promise<void> {
     try {
         await writeReservationAtomically({id: reservationId, changes: {
             status: 'waiting',
             tableId: null,
             ...extraUpdates,
-        }});
+        }, ...(seen ? {seen} : {})});
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(
             error,
@@ -442,10 +445,11 @@ export async function createServiceReservation(data: CreateServiceReservationInp
 
 export async function updateServiceReservation(
     id: string, data: UpdateServiceReservationInput, assignScheduled?: {organizationId: string; venueId: string},
-    assignExisting?: {organizationId: string; venueId: string; originalTableId: string | null}
+    assignExisting?: {organizationId: string; venueId: string; originalTableId: string | null}, seen?: ScheduleReservation
 ): Promise<void> {
     try {
-        await writeReservationAtomically({id, changes: data, ...(assignScheduled ? {assignScheduled} : {}), ...(assignExisting ? {assignExisting} : {})});
+        await writeReservationAtomically({id, changes: data, ...(assignScheduled ? {assignScheduled} : {}), ...(assignExisting ? {assignExisting} : {}),
+            ...(seen ? {seen} : {})});
     } catch (error) {
         throw mapToFirestoreServiceError(error, 'Failed to update service reservation');
     }

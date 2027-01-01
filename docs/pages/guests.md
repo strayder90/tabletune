@@ -59,7 +59,7 @@ export interface GuestProfile {
 | `getGuestByPhone(orgId, phoneNumber)` | `GuestProfile \| null` | Org-scoped `phoneNumber` dedup lookup |
 | `createGuest(data)` | `string` (new ID) | Auto-ID via `addDoc`; trims `phoneNumber` and stores `null` when blank |
 | `findOrCreateGuest(data)` | `string` (existing or new ID) | Non-blank `phoneNumber` dedup; writes non-empty trimmed email on a match, ignores blank email; blank number creates fresh |
-| `updateGuest(id, data, editedBookingId?)` | `void` | Partial update; a new name is also copied to the bookings of this guest, see rule 9; an explicitly provided `phoneNumber` is normalized, blank becomes `null`, an omitted field is untouched |
+| `updateGuest(id, data, editedBookingId?, seen?)` | `void` | Partial update; with `seen`, the guest as the form showed it, [nothing a colleague entered meanwhile is replaced unasked](reservations.md#two-people-change-one-booking); a new name is also copied to the bookings of this guest, see rule 9; an explicitly provided `phoneNumber` is normalized, blank becomes `null`, an omitted field is untouched |
 | `deleteGuest(id)` | `void` | |
 
 ## Hooks
@@ -72,7 +72,7 @@ export interface GuestProfile {
 | `useGuestByPhone` | Query | `{orgId, phoneNumber}` (disabled when blank) | `GuestProfile \| null` | — |
 | `useCreateGuest` | Mutation | `CreateGuestProfileInput` | `string` | `guestKeys.all` |
 | `useFindOrCreateGuest` | Mutation | `CreateGuestProfileInput` | `string` | `guestKeys.all` |
-| `useUpdateGuest` | Mutation | `{guestId, data, editedBookingId?}` | `void` | that guest + the lists |
+| `useUpdateGuest` | Mutation | `{guestId, data, editedBookingId?, seen?}` | `void` | that guest + the lists |
 | `useDeleteGuest` | Mutation | `guestId` | `void` | `guestKeys.all` |
 
 ## Edge Cases

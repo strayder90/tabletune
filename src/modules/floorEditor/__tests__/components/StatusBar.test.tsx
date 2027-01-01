@@ -71,4 +71,12 @@ describe('StatusBar', () => {
         // The container should have justifyContent flex-end
         expect(bar).toHaveStyle('justify-content: flex-end');
     });
+
+    test('warns about one table that overlaps, and about more of them', () => {
+        const {rerender} = render(<StatusBar cursorPosition={null} zoomPercent={100} overlapCount={1} />);
+
+        expect(screen.getByText('1 table overlaps')).toBeInTheDocument();
+        rerender(<StatusBar cursorPosition={null} zoomPercent={100} overlapCount={2} />);
+        expect(screen.getByText('2 tables overlap')).toBeInTheDocument();
+    });
 });

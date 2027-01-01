@@ -1,4 +1,4 @@
-import {InvalidInputError, RefusedError, UNCONFIRMED_CODE} from '@/services/errors';
+import {CHANGED_MEANWHILE_CODE, InvalidInputError, RefusedError, UNCONFIRMED_CODE} from '@/services/errors';
 import {readCatalog} from '@/utils/errors/catalog';
 import type {ErrorCode} from '@/utils/errors/catalog';
 import {isCreating, isDeleting, isLoading, OPERATIONS} from '@/utils/errors/operations';
@@ -40,6 +40,7 @@ const CODES: Record<string, ErrorCode> = {
     'auth/weak-password': 'TT-AUTH-005',
     'auth/wrong-password': 'TT-AUTH-001',
     'app/code-not-loaded': 'TT-APP-002',
+    [CHANGED_MEANWHILE_CODE]: 'TT-RES-006',
     'deletion/incomplete': 'TT-DEL-001',
     'event/not-found': 'TT-EVT-001',
     'floor/changed': 'TT-FLR-005',

@@ -9,7 +9,7 @@ import {
     updateUser,
     deleteUser,
 } from '@/services/users';
-import {FirestoreServiceError} from '@/services/errors';
+import {FirestoreServiceError, UNCONFIRMED_CODE} from '@/services/errors';
 import type {MockedFirestoreModule, MockedFirebaseInstance} from '@/services/__tests__/types';
 import type {UserRole} from '@/types/firestore';
 
@@ -399,6 +399,15 @@ describe('users service', () => {
 
             expect(JSON.parse(init.body as string)).toMatchObject({email: 'maria@retro.org.invalid'});
             expect(firestoreModuleMocks.setDocMock.mock.calls[0]?.[1]).toMatchObject({email: 'maria@retro.org'});
+        });
+
+        test('keeps the new login while nobody knows whether the profile was saved, or that person could never log in', async () => {
+            fetchMock.mockResolvedValue(okResponse({localId: 'auth-uid-1', idToken: 'token'}));
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: []});
+            firestoreModuleMocks.setDocMock.mockRejectedValue(new FirestoreServiceError(UNCONFIRMED_CODE, 'No answer'));
+
+            await expect(createUserAccount(authInput, 'password123')).rejects.toMatchObject({code: UNCONFIRMED_CODE});
+            expect(fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.includes('accounts:delete'))).toEqual([]);
         });
 
         test('refuses a login that somebody in the organization already uses as their real email', async () => {

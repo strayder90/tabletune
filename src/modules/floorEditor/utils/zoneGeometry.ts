@@ -4,7 +4,20 @@ import {getTableDimensions, tableFootprint} from '@modules/floorEditor/utils/tab
 
 export interface ZoneRect {x: number; y: number; width: number; height: number}
 
-export function zoneLabelLayout(element: DecorElement, width: number, height: number) {
+export function zoneLabelLayout(element: DecorElement, width: number, height: number, angle: number = 0) {
+    if (angle) {
+        const sideways = angle % 180 !== 0;
+        const label = unrotatedLabel(element, sideways ? height : width, sideways ? width : height);
+        const x = angle === 90 ? label.y : angle === 180 ? width - label.x : width - label.y;
+        const y = angle === 90 ? height - label.x : angle === 180 ? height - label.y : label.x;
+
+        return {...label, x, y};
+    }
+
+    return unrotatedLabel(element, width, height);
+}
+
+function unrotatedLabel(element: DecorElement, width: number, height: number) {
     const position = element.zone?.labelPosition ?? 'top-left';
     const fontSize = element.style?.fontSize ?? 13;
     const align: 'left' | 'center' | 'right' = position === 'top-right' ? 'right' : position === 'top-center' || position === 'center' ? 'center' : 'left';

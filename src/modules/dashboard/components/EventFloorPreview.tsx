@@ -1,10 +1,13 @@
 import React, {useMemo} from 'react';
-import {Box, Divider, Paper, Stack, Typography, useTheme} from '@mui/material';
+import {Box, Divider, IconButton, Paper, Stack, Typography, useTheme} from '@mui/material';
+import RotateRightRounded from '@mui/icons-material/RotateRightRounded';
 import MapOutlined from '@mui/icons-material/MapOutlined';
 
 import type {EventFloorPreviewProps, FloorStatusCounts} from '@modules/dashboard/types';
 import FloorPreviewHeader from '@modules/dashboard/components/FloorPreviewHeader';
 import FloorDrawing from '@modules/floorEditor/components/FloorDrawing';
+import {useFloorRotation} from '@modules/floorEditor/hooks/useFloorRotation';
+import {roundIconButtonSx} from '@utils/mui/roundIconButtonSx';
 import {useContainerSize} from '@modules/floorEditor/hooks/useContainerSize';
 import {MAX_ZOOM} from '@modules/floorEditor/utils/gridUtils';
 import {DEFAULT_STATUS_COLORS} from '@modules/floorEditor/utils/tableUtils';
@@ -35,8 +38,10 @@ function EventFloorPreview({floorMap: map, tables: allTables, statusMap, booking
     const canvasWidth = floorMap?.canvasWidth ?? 0;
     const canvasHeight = floorMap?.canvasHeight ?? 0;
     const hasValidDimensions = canvasWidth > 0 && canvasHeight > 0;
+    const {rotation, rotate, mobile} = useFloorRotation(floorMap?.id ?? '', level, canvasWidth, canvasHeight, containerSize.width, PREVIEW_MAX_HEIGHT);
+    const sideways = rotation % 180 !== 0;
     const scale = containerSize.width > 0 && hasValidDimensions
-        ? Math.min(MAX_ZOOM, containerSize.width / canvasWidth, PREVIEW_MAX_HEIGHT / canvasHeight)
+        ? Math.min(MAX_ZOOM, containerSize.width / (sideways ? canvasHeight : canvasWidth), PREVIEW_MAX_HEIGHT / (sideways ? canvasWidth : canvasHeight))
         : 0;
     const light = useTheme().palette.mode === 'light';
     const counts = countFloorStatuses(tables, statusMap, canvasWidth, canvasHeight);
@@ -58,6 +63,9 @@ function EventFloorPreview({floorMap: map, tables: allTables, statusMap, booking
         if (map?.secondLevel && found.length && !tablesAtLevel(found, level).length) showLevel(level === 1 ? 2 : 1);
     }
 
+    const levelSwitch = map?.secondLevel && <FloorLevelSwitch large level={level} onChange={showLevel}
+        fullWidth={containerSize.width < WIDE_HEADER_MIN_WIDTH} />;
+
     return (
         <Paper
             ref={containerSize.ref}
@@ -74,8 +82,14 @@ function EventFloorPreview({floorMap: map, tables: allTables, statusMap, booking
                 <FloorPreviewHeader
                     isWide={containerSize.width >= WIDE_HEADER_MIN_WIDTH}
                     search={drawnTables.length ? {value: search, onChange: handleSearch, placeholder: guests ? 'Search for guests or tables' : 'Search for tables'} : undefined}
-                    floorSwitch={map?.secondLevel && <FloorLevelSwitch large level={level} onChange={showLevel}
-                        fullWidth={containerSize.width < WIDE_HEADER_MIN_WIDTH} />}
+                    floorSwitch={rotate && hasValidDimensions ? (
+                        <Stack direction='row' spacing={1} sx={{alignItems: 'center', justifyContent: 'flex-end'}}>
+                            {levelSwitch}
+                            <IconButton aria-label='Rotate floor clockwise' onClick={rotate} sx={roundIconButtonSx}>
+                                <RotateRightRounded />
+                            </IconButton>
+                        </Stack>
+                    ) : levelSwitch}
                     onOpenFloor={onOpenFloor && (() => onOpenFloor(level))}
                 />
                 <Divider sx={{borderColor: 'glassBorder'}} />
@@ -97,7 +111,7 @@ function EventFloorPreview({floorMap: map, tables: allTables, statusMap, booking
                             minWidth: 0,
                         }}
                     >
-                        <FloorDrawing floorMap={floorMap} tables={tables} statusMap={light ? undefined : statusMap} scale={scale}
+                        <FloorDrawing floorMap={floorMap} tables={tables} statusMap={light ? undefined : statusMap} scale={scale} rotation={mobile ? rotation : undefined}
                             highlightedTableIds={foundTables.map(({id}) => id)}
                             sx={{mx: 'auto'}}/>
                     </Box>

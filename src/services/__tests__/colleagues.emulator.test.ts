@@ -4,7 +4,7 @@ import {AsyncLocalStorage} from 'node:async_hooks';
 import {readFile} from 'node:fs/promises';
 import {afterAll, beforeAll, beforeEach, describe, expect, test, vi} from 'vitest';
 import {initializeTestEnvironment, type RulesTestEnvironment} from '@firebase/rules-unit-testing';
-import {collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc, type Firestore} from 'firebase/firestore';
+import {collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc, type Firestore, type Transaction} from 'firebase/firestore';
 
 import {setActiveFloorMap} from '@/services/floorMaps';
 import {approveRequest, declineRequest} from '@/services/registrationRequests';
@@ -22,24 +22,20 @@ vi.mock('firebase/firestore', async (importOriginal) => {
 
     return {
         ...original,
-        writeBatch: (db: Firestore) => {
-            const batch = original.writeBatch(db);
-            const commit = batch.commit.bind(batch);
+        /** Everybody has read before anybody writes. Who has to try again goes on alone. */
+        runTransaction: (db: Firestore, work: (transaction: Transaction) => Promise<unknown>) => original.runTransaction(db, async (transaction) => {
+            const result = await work(transaction);
 
-            batch.commit = async () => {
-                if (meeting.expected) {
-                    await new Promise<void>((resolve) => {
-                        meeting.arrived.push(resolve);
+            if (meeting.arrived.length < meeting.expected) {
+                await new Promise<void>((resolve) => {
+                    meeting.arrived.push(resolve);
 
-                        if (meeting.arrived.length === meeting.expected) meeting.arrived.forEach((go) => go());
-                    });
-                }
+                    if (meeting.arrived.length === meeting.expected) meeting.arrived.forEach((go) => go());
+                });
+            }
 
-                return commit();
-            };
-
-            return batch;
-        },
+            return result;
+        }),
     };
 });
 vi.mock('@/services/identityToolkit', () => {
@@ -279,15 +275,32 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('colleagues who work in th
         });
     });
 
-    // A defect of the app, not of the test: the floors are read before the save and not inside of it. Once it is repaired, `.fails` has to go.
-    test.fails('KNOWN DEFECT: a venue has one main floor, also when two people choose another one in the same moment', async () => {
-        await env.withSecurityRulesDisabled(async (context) => {
-            for (const id of ['hall', 'terrace', 'cellar']) {
-                await setDoc(doc(context.firestore(), 'floorMaps', id), {organizationId: 'org', venueId: 'venue', name: id, activeMap: id === 'hall'});
-            }
+    describe('the floor in use', () => {
+        const inUse = async () => (await stored('floorMaps')).filter(({activeMap}) => activeMap).map(({id}) => id);
+
+        async function buildFloors(active?: string) {
+            await env.withSecurityRulesDisabled(async (context) => {
+                for (const id of ['hall', 'terrace', 'cellar']) {
+                    await setDoc(doc(context.firestore(), 'floorMaps', id), {organizationId: 'org', venueId: 'venue', name: id, activeMap: id === active});
+                }
+            });
+        }
+
+        test.each(['hall', undefined])('is only one when two people choose different floors in the same moment, with %s in use before', async (before) => {
+            await buildFloors(before);
+            meeting.expected = 2;
+            expect(await outcomes(as('mia', () => setActiveFloorMap('venue', 'terrace', true)), as('mia', () => setActiveFloorMap('venue', 'cellar', true))))
+                .toEqual(['done', 'done']);
+            expect(await inUse()).toHaveLength(1);
+            expect(await inUse()).not.toContain('hall');
         });
-        meeting.expected = 2;
-        await outcomes(as('mia', () => setActiveFloorMap('venue', 'terrace')), as('mia', () => setActiveFloorMap('venue', 'cellar')));
-        expect((await stored('floorMaps')).filter(({activeMap}) => activeMap)).toHaveLength(1);
+
+        test('stays in use when two people put the same one in use', async () => {
+            await buildFloors('hall');
+            meeting.expected = 2;
+            expect(await outcomes(as('mia', () => setActiveFloorMap('venue', 'terrace', true)), as('mia', () => setActiveFloorMap('venue', 'terrace', true))))
+                .toEqual(['done', 'done']);
+            expect(await inUse()).toEqual(['terrace']);
+        });
     });
 });

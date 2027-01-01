@@ -1140,3 +1140,16 @@ describe('useCanvasZoom', () => {
         });
     });
 });
+
+test('a booking that arrives while somebody scrolls does not jump back to the old zoom', () => {
+    const stage = {current: createMockStage()};
+    const {result, rerender, unmount} = renderHook(() => useCanvasZoom(stage));
+
+    act(() => result.current.handleWheel({evt: new WheelEvent('wheel', {deltaY: -100}), target: {} as Konva.Node, currentTarget: {} as Konva.Node}));
+    const zoomed = result.current.transformRef.current.scale;
+
+    vi.mocked(stage.current.setAttrs).mockClear();
+    rerender();
+    expect(stage.current.setAttrs).toHaveBeenCalledWith(expect.objectContaining({scaleX: zoomed}));
+    unmount();
+});

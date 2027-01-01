@@ -85,3 +85,22 @@ test('whoever asked for a plan first is answered first', () => {
 
     expect(getPlanRequests(customers).map(({organization}) => organization.id)).toEqual(['first', 'second', 'third']);
 });
+
+test('customers and plan requests without a date come last and first, and are not lost', () => {
+    const undated = {createdAt: undefined as unknown as string, requestedPlan: 'pro' as const, planRequestedAt: undefined};
+    const customers = toCustomers([makeOrganization('Old', undated), makeOrganization('New', {requestedPlan: 'pro', planRequestedAt: daysAgo(1)})], [], []);
+
+    expect(customers.map(({organization}) => organization.name)).toEqual(['New', 'Old']);
+    expect(getPlanRequests(customers).map(({organization}) => organization.name)).toEqual(['Old', 'New']);
+});
+
+test('organizations from before the dates were kept come last among the customers, and first among those who wait for a plan', () => {
+    const undated = {createdAt: undefined, planRequestedAt: undefined} as unknown as Partial<Organization>;
+    const customers = toCustomers([
+        makeOrganization('Oldest', {...undated, requestedPlan: 'pro'}), makeOrganization('Retro', {createdAt: daysAgo(2), requestedPlan: 'pro', planRequestedAt: daysAgo(1)}),
+        makeOrganization('Undated', undated),
+    ], [], []);
+
+    expect(customers.map(({organization}) => organization.name)[0]).toBe('Retro');
+    expect(getPlanRequests(customers).map(({organization}) => organization.name)).toEqual(['Oldest', 'Retro']);
+});

@@ -1,7 +1,8 @@
-import {useState} from 'react';
+import {useContext, useState} from 'react';
 import {Group, Rect, Text} from 'react-konva';
 
 import type {DecorElement} from '@/types/firestore';
+import {ViewRotation} from '@modules/floorEditor/utils/viewRotation';
 import {zoneAppearance} from '@/utils/floorAreas';
 import {zoneLabelLayout, type ZoneRect} from '@modules/floorEditor/utils/zoneGeometry';
 
@@ -12,9 +13,10 @@ export function ZoneBoundary({element, bounds, selected, onSelect, inspectMove, 
 }) {
     const [invalid, setInvalid] = useState(false);
     const appearance = zoneAppearance(element);
+    const viewRotation = useContext(ViewRotation) ?? 0;
 
     if (!appearance) return null;
-    const label = zoneLabelLayout(element, bounds.width, bounds.height);
+    const label = zoneLabelLayout(element, bounds.width, bounds.height, viewRotation);
 
     const movable = selected && !element.locked && element.zone?.boundsMode === 'drawn' && !!onMove;
     const clamp = (x: number, y: number): ZoneRect => ({...bounds,
@@ -37,7 +39,7 @@ export function ZoneBoundary({element, bounds, selected, onSelect, inspectMove, 
         <Rect width={bounds.width} height={bounds.height} fill={invalid ? '#EF4444' : appearance.fill} opacity={label.opacity} listening={!!onSelect}/>
         <Rect width={bounds.width} height={bounds.height} stroke={invalid ? '#EF4444' : selected ? '#5B8CFF' : appearance.stroke}
             strokeWidth={selected ? 2 : 1} opacity={selected ? 1 : 0.65} hitStrokeWidth={12}/>
-        <Text x={label.x} y={label.y} width={label.width} height={label.height} align={label.align}
+        <Text rotation={-viewRotation} x={label.x} y={label.y} width={label.width} height={label.height} align={label.align}
             verticalAlign={label.verticalAlign} text={element.name || appearance.name}
             fontSize={label.fontSize} fontStyle='bold' fill={element.style?.fill ?? '#E2E8F0'} ellipsis wrap='none'/>
     </Group>;

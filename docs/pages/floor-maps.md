@@ -88,7 +88,7 @@ list.
 | Create              | `useCreateFloorMap()` mutation                                          | Creates a new floor map document                   |
 | Rename              | `useUpdateFloorMap()` mutation (`{name}` only)                          | Renames a floor map                                |
 | Edit                | `useUpdateFloorMap()` mutation (name + canvas fields)                   | Full edit of floor map properties                  |
-| Set active          | `useSetActiveFloorMap()` mutation (batched write, optimistic update)    | Toggles one map active, deactivates others         |
+| Set active          | `useSetActiveFloorMap()` mutation (transaction, optimistic update)      | Toggles one map active, deactivates others         |
 | Duplicate           | `useDuplicateFloorMap()` mutation (one atomic commit)                   | Copies a map with both floors and all tables       |
 | Delete              | `useDeleteFloorMap()` mutation                                          | Deletes a floor map with all its tables in one commit |
 
@@ -225,8 +225,9 @@ mobile — the hint banner directs users to desktop.
   in the current venue, leaving the active map unchanged. **Reset** clears the import. If the file is invalid, the dialog explains
   the problem and lets you choose another file.
 - **Edit mode:** Same fields pre-filled from the target map
-- **Background color picker:** the floor editor's `FloorBackgroundField` (`src/components/`): color picker, HEX copy and
-  paste, and quick floor colors. Accepts `#RGB` / `#RRGGBB` and saves the six-digit form
+- In **New Floor Map** and **Edit Floor Map**, the **Background color** picker opens in the center of the available
+  screen space on desktop and phone, above the phone navigation bar and keyboard. It offers quick floor colors and
+  HEX copy and paste. It accepts `#RGB` or `#RRGGBB` and saves the six-digit form.
 - **Save:** Create → `handleCreate` (sets `activeMap: false`, injects `venueId`, `organizationId`, `createdBy`); Edit →
   `handleUpdate` (name + canvas fields)
 - **Errors:** `submitError` shows in a banner under the header; dialog stays open. The button needs every field filled in and a
@@ -273,7 +274,7 @@ mobile — the hint banner directs users to desktop.
 2. **A failed venue read is not an empty floor map list.** It renders a retryable `ErrorState`, not the empty state with
    its Add Floor CTA.
 3. **New maps start inactive:** `handleCreate` always sets `activeMap: false` — the user must explicitly activate.
-4. **Active exclusivity:** One active map per venue, enforced by `setActiveFloorMap` (batched write that deactivates the others).
+4. **Active exclusivity:** One active map per venue, enforced by `setActiveFloorMap`. Its transaction reads all floors of the venue, so two people who choose at the same moment still leave one in use, and a second press on the same button doesn't switch it off.
    It is the main map: Day to day uses it and a new event starts with it. Existing events keep their own. The UI toggles
    optimistically with rollback on error.
 5. **Name trimming:** Names trimmed of leading/trailing whitespace before save.

@@ -275,3 +275,7 @@ describe('roleStats', () => {
         });
     });
 });
+
+test('an area without a value in an old role counts as no right', () => {
+    expect(countRoleActions({...customRole, permissions: {events: 1, staff: null as unknown as number}})).toBe(1);
+});

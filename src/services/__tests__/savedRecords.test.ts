@@ -4,6 +4,7 @@ import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {getEventFloorMapsByVenue} from '@/services/eventFloorMaps';
 import {findOrCreateGuest, getGuestsByIds, updateGuest} from '@/services/guests';
 import {createFloorMap, deleteFloorMap, getFloorMapsByOwner, updateFloorMap} from '@/services/floors';
+import {getOrganizations} from '@/services/organizations';
 import {ensurePermissions, getPermissions} from '@/services/permissions';
 import {createRole, deleteRole, getRolesByOrganization} from '@/services/roles';
 import {getOwners} from '@/services/users';
@@ -191,4 +192,15 @@ describe('guests', () => {
         await vi.waitFor(() => expect(db().takeReads()).toContain(`guestProfiles/${id}`));
         expect(db().read('reservations/r1')).toMatchObject({guestName: {lastName: 'Kos'}});
     });
+});
+
+test('the admin sees every customer with readable dates, or an error instead of an empty list', async () => {
+    db().colleague.save('organizations/retro', {name: 'Retro', ownerId: 'retro', status: 'trial'});
+    db().colleague.save('organizations/skyline', {name: 'Skyline', ownerId: 'skyline', status: 'active'});
+
+    expect(await getOrganizations()).toMatchObject([
+        {id: 'retro', name: 'Retro', createdAt: expect.stringMatching(/^\d{4}-.*Z$/) as string}, {id: 'skyline', status: 'active'},
+    ]);
+    db().refuseReads('permission-denied');
+    await expect(getOrganizations()).rejects.toMatchObject(REFUSED);
 });

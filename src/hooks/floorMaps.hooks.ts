@@ -144,19 +144,22 @@ export function useUpdateFloorMap(): UseMutationResult<void, FirestoreServiceErr
     });
 }
 
+interface ActiveFloorChange extends VenueFloorMap {
+    isActive: boolean;
+}
+
 /**
- * Sets the given floor map as the active map for its venue.
+ * Puts a floor of a venue in use, or takes it out of use.
  *
  * Invalidates the venue + organization scoped floor map list and active map
  * query on success (query keys carry the organizationId scope).
  */
-export function useSetActiveFloorMap(): UseMutationResult<void, FirestoreServiceError, VenueFloorMap> {
+export function useSetActiveFloorMap(): UseMutationResult<void, FirestoreServiceError, ActiveFloorChange> {
     const queryClient = useQueryClient();
 
-    return useMutation<void, FirestoreServiceError, VenueFloorMap>({
-        mutationFn: (params: VenueFloorMap) =>
-            floorMapService.setActiveFloorMap(params.venueId, params.mapId),
-        onSuccess: (_data: void, params: VenueFloorMap) => {
+    return useMutation<void, FirestoreServiceError, ActiveFloorChange>({
+        mutationFn: ({venueId, mapId, isActive}) => floorMapService.setActiveFloorMap(venueId, mapId, isActive),
+        onSuccess: (_data, params) => {
             queryClient.invalidateQueries({queryKey: floorMapKeys.byVenue(params.venueId, params.organizationId)});
             queryClient.invalidateQueries({queryKey: floorMapKeys.active(params.venueId, params.organizationId)});
         },

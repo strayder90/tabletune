@@ -144,4 +144,25 @@ describe('structure canvas layer', () => {
         fireEvent.doubleClick(screen.getByTestId('handle-100'));
         expect(onChange).toHaveBeenCalledWith('wall', {x: 20, y: 16, width: 140, rotation: 0});
     });
+
+    test('a wall keeps its far end when its first one is dragged', () => {
+        const onChange = vi.fn();
+        // On the grid, so that nothing but the dragged end moves.
+        const aligned = {...wall, x: 20, y: 16};
+
+        render(<StructureLayer elements={[aligned]} selectedId='wall' editor onChange={onChange} roomWidth={300} roomHeight={100} snapStep={20}/>);
+        fireEvent.doubleClick(screen.getByTestId('handle-0'));
+        const {x, width, rotation} = onChange.mock.calls[0]![1] as StructureElement;
+
+        expect(x).not.toBe(aligned.x);
+        expect(x + width * Math.cos(rotation * Math.PI / 180)).toBeCloseTo(aligned.x + aligned.width);
+    });
+
+    test('a door without a wall is dropped on the grid', () => {
+        const onChange = vi.fn();
+
+        render(<StructureLayer elements={[{...wall, type: 'door', width: 40}]} editor onChange={onChange} roomWidth={400} roomHeight={300} snapStep={20}/>);
+        fireEvent.doubleClick(screen.getByTestId('group-10'));
+        expect(onChange).toHaveBeenCalledExactlyOnceWith('wall', {x: 140, y: 100});
+    });
 });

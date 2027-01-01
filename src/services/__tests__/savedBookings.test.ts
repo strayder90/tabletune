@@ -8,7 +8,8 @@ import {
     updateServiceReservation,
 } from '@/services/reservations';
 import {createFakeFirestore, type FakeFirestore} from '@/testing/fakeFirestore';
-import type {CreateReservationInput, CreateServiceReservationInput} from '@/types/firestore';
+import {updateGuest} from '@/services/guests';
+import type {CreateReservationInput, CreateServiceReservationInput, GuestProfile, ScheduleReservation} from '@/types/firestore';
 import {addLocalDays} from '@/utils/venue-time';
 
 const world = vi.hoisted(() => ({db: undefined as unknown}));
@@ -78,6 +79,14 @@ describe('a restaurant booking', () => {
         await freeTable(id);
         expect(booking(id)).toMatchObject({guestId: 'ada', tableId: null});
         expect(lockEntries('t1')).toEqual([]);
+    });
+
+    test('keeps its time when the new one is no time', async () => {
+        const id = await createServiceReservation(dinner());
+
+        await expect(updateServiceReservation(id, {startsAt: 'soon'})).rejects.toMatchObject({code: 'reservation/invalid-time'});
+        expect(booking(id)).toMatchObject({tableId: 't1', guestsCount: 2});
+        expect(lockEntries('t1')).toEqual([id]);
     });
 
     test('with a time that is no time is refused before anything is saved', async () => {
@@ -202,8 +211,18 @@ describe('saving a floor plan', () => {
     test('only one map of a venue is in use, and those of other venues keep their state', async () => {
         db().colleague.save('floorMaps/roof', {organizationId: 'org', venueId: 'bar', activeMap: false});
         db().colleague.save('floorMaps/club', {organizationId: 'org', venueId: 'club', activeMap: true});
-        await setActiveFloorMap('bar', 'roof');
+        await setActiveFloorMap('bar', 'roof', true);
         expect(['hall', 'roof', 'club'].map((id) => db().read(`floorMaps/${id}`)?.activeMap)).toEqual([false, true, true]);
+    });
+
+    test('a floor that a colleague has put in use already stays in use, and can be taken out of use', async () => {
+        await setActiveFloorMap('bar', 'hall', true);
+        expect(db().read('floorMaps/hall')).toMatchObject({activeMap: true});
+        await setActiveFloorMap('bar', 'hall', false);
+        expect(db().read('floorMaps/hall')).toMatchObject({activeMap: false});
+        await expect(setActiveFloorMap('bar', 'gone', true)).rejects.toMatchObject({code: 'not-found'});
+        db().refuseSaves('permission-denied');
+        await expect(setActiveFloorMap('bar', 'hall', true)).rejects.toMatchObject({code: 'permission-denied'});
     });
 
     test('a second floor is added once, to a map that still exists', async () => {
@@ -287,5 +306,97 @@ describe('the schedule of a few days', () => {
         await expect(getScheduleReservations('org', 'bar', day, day)).rejects.toMatchObject({code: 'permission-denied'});
         db().refuseReads('failed-precondition');
         await expect(getScheduleReservations('org', 'bar', day, day)).rejects.toMatchObject({code: 'failed-precondition'});
+    });
+});
+
+describe('a form that was open while a colleague saved something else', () => {
+    /** The booking as the form showed it when it was opened. */
+    const shown = async (id: string) => (await getScheduleReservations('org', 'bar', day, day)).find((item) => item.id === id)!;
+    const save = (seen: ScheduleReservation, changes: object) => updateServiceReservation(seen.id, {
+        tableId: 't1', status: 'confirmed', guestsCount: 2, notes: '', serviceDate: day, startsAt: `${day}T18:00:00.000Z`, endsAt: `${day}T20:00:00.000Z`,
+        reservedBy: 'mia', ...changes,
+    }, undefined, undefined, seen);
+    let seen: ScheduleReservation;
+
+    beforeEach(async () => { seen = await shown(await createServiceReservation(dinner({status: 'confirmed'}))); });
+
+    test('keeps what both changed', async () => {
+        await updateServiceReservation(seen.id, {guestsCount: 4, tableId: 't2'});
+        await save(seen, {notes: 'Window seat'});
+        expect(booking(seen.id)).toMatchObject({notes: 'Window seat', guestsCount: 4, tableId: 't2'});
+        expect([lockEntries('t1'), lockEntries('t2')]).toEqual([[], [seen.id]]);
+    });
+
+    test('writes nothing when both changed the same, and the own version once people have seen the other one', async () => {
+        await updateServiceReservation(seen.id, {guestsCount: 4});
+        await expect(save(seen, {guestsCount: 3, notes: 'Window seat'})).rejects.toMatchObject({code: 'changed-meanwhile', current: {guestsCount: 4}});
+        expect(booking(seen.id)).toMatchObject({guestsCount: 4});
+        expect(booking(seen.id)?.notes).toBeUndefined();
+
+        await save({...seen, guestsCount: 4}, {guestsCount: 3, notes: 'Window seat'});
+        expect(booking(seen.id)).toMatchObject({guestsCount: 3, notes: 'Window seat'});
+    });
+
+    test('has nothing to ask when both entered the same', async () => {
+        await updateServiceReservation(seen.id, {guestsCount: 4});
+        await expect(save(seen, {guestsCount: 4})).resolves.toBeUndefined();
+    });
+
+    test('compares start and end as one: a new start does not get the end of somebody else', async () => {
+        await updateServiceReservation(seen.id, {endsAt: `${day}T22:00:00.000Z`});
+        await expect(save(seen, {startsAt: `${day}T17:00:00.000Z`, endsAt: `${day}T19:00:00.000Z`}))
+            .rejects.toMatchObject({current: {startsAt: `${day}T18:00:00.000Z`, endsAt: `${day}T22:00:00.000Z`}});
+        expect(booking(seen.id)).toMatchObject({endsAt: expect.anything()});
+    });
+
+    test('seats the guests at the table a colleague has moved them to', async () => {
+        await updateServiceReservation(seen.id, {tableId: 't2'});
+        await save(seen, {status: 'checked_in'});
+        expect(booking(seen.id)).toMatchObject({status: 'checked_in', tableId: 't2'});
+    });
+
+    test('never seats guests without a table: after the question they get the one the form shows', async () => {
+        await freeTable(seen.id);
+        await expect(save(seen, {status: 'checked_in'})).rejects.toMatchObject({current: {status: 'waiting', tableId: null}});
+
+        await save({...seen, status: 'waiting', tableId: null} as ScheduleReservation, {status: 'checked_in'});
+        expect(booking(seen.id)).toMatchObject({status: 'checked_in', tableId: 't1'});
+        expect(lockEntries('t1')).toEqual([seen.id]);
+    });
+
+    test('still refuses more guests than the table of the colleague has seats', async () => {
+        db().colleague.save('tables/t2', {venueId: 'bar', floorMapId: 'hall', label: 't2', capacity: 2, shape: 'round'});
+        await updateServiceReservation(seen.id, {tableId: 't2'});
+        await expect(save(seen, {guestsCount: 4})).rejects.toMatchObject({code: 'reservation/capacity'});
+    });
+
+    test('does not put guests on the waiting list who were checked in meanwhile', async () => {
+        await updateServiceReservation(seen.id, {status: 'checked_in'});
+        await expect(moveReservationToWaitingList(seen.id, {notes: 'Called'}, seen)).rejects.toMatchObject({current: {status: 'checked_in'}});
+        expect(booking(seen.id)).toMatchObject({status: 'checked_in', tableId: 't1'});
+    });
+
+    test('keeps the table of guests who became late while the form was open', async () => {
+        vi.useFakeTimers({now: Date.parse(`${day}T19:10:00.000Z`), toFake: ['Date']});
+
+        try {
+            await save(seen, {startsAt: `${day}T19:30:00.000Z`, endsAt: `${day}T21:30:00.000Z`});
+            expect(booking(seen.id)).toMatchObject({tableId: 't1', status: 'confirmed'});
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    test('asks for the contact details of a guest in the same way', async () => {
+        const ada = {id: 'ada', organizationId: 'org', firstName: 'Ada', lastName: 'Kos', phoneNumber: '1', email: ''} as GuestProfile;
+
+        db().colleague.save('guestProfiles/ada', {...ada, phoneNumber: '2'});
+        await updateGuest('ada', {email: 'ada@example.com'}, undefined, ada);
+        expect(db().read('guestProfiles/ada')).toMatchObject({phoneNumber: '2', email: 'ada@example.com'});
+
+        await expect(updateGuest('ada', {phoneNumber: '3'}, undefined, ada)).rejects.toMatchObject({code: 'changed-meanwhile', current: {phoneNumber: '2'}});
+        await updateGuest('ada', {phoneNumber: '3'}, undefined, {...ada, phoneNumber: '2'});
+        expect(db().read('guestProfiles/ada')).toMatchObject({phoneNumber: '3'});
+        await expect(updateGuest('gone', {phoneNumber: '3'}, undefined, ada)).rejects.toMatchObject({code: 'not-found'});
     });
 });

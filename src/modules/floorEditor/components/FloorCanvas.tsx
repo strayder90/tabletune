@@ -9,7 +9,8 @@ import {StructureLayer} from '@modules/floorEditor/components/StructureLayer';
 import type {FloorCanvasProps, TransformState} from '@modules/floorEditor/types';
 import {MIN_ZOOM, MAX_ZOOM} from '@modules/floorEditor/utils/gridUtils';
 import {useButtonPan} from '@modules/floorEditor/hooks/useButtonPan';
-import {claimForPinch, clampPosition} from '@modules/floorEditor/utils/canvasGestures';
+import {claimForPinch, clampPosition, computeFitTransform} from '@modules/floorEditor/utils/canvasGestures';
+import {floorTransform, ViewRotation} from '@modules/floorEditor/utils/viewRotation';
 import {zoneRectangle} from '@modules/floorEditor/utils/zoneGeometry';
 import {groupTranslation, type CanvasKey, type CanvasObject} from '@modules/floorEditor/utils/canvasTools';
 import {alignmentGuides, unionBox, type AxisGuide} from '@modules/floorEditor/utils/smartGuides';
@@ -34,7 +35,7 @@ const COLLISION_COLOR = '#EF4444';
 function FloorCanvas({
     multiSelectedKeys, dragObjects, groupedKeys, guideObjects, collisions, lockedTableIds, onMarquee, onGroupMove, measureMode = false, measurePoints = [], onMeasurePoint,
     zoneDrawing = false, inspectZoneDraw, onZoneDraw,
-    layoutTables,
+    layoutTables, viewRotation,
     structureElements = [], decorElements = [], selectedDecorId, onDecorSelect, onDecorChange, objectOrder, selectedStructureId, onStructureSelect, onStructureChange,
     drawStructureType, onDrawStructure,
     editor, panMode, onEditTable, snapStep,
@@ -103,8 +104,8 @@ function FloorCanvas({
         lastTouchY: 0,
         initialPinchDistance: 0,
         initialPinchScale: 1,
-        initialPinchX: 0,
-        initialPinchY: 0,
+        originX: 0,
+        originY: 0,
         lastPinchMidX: 0,
         lastPinchMidY: 0,
         lastTapTime: 0,
@@ -183,8 +184,10 @@ function FloorCanvas({
                 e.touches[0].clientY - e.touches[1].clientY
             );
             g.initialPinchScale = transformRef.current.scale;
-            g.initialPinchX = transformRef.current.x;
-            g.initialPinchY = transformRef.current.y;
+            const rect = viewRotation === undefined ? undefined : stage.content.getBoundingClientRect();
+
+            g.originX = rect?.left ?? 0;
+            g.originY = rect?.top ?? 0;
             g.lastPinchMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
             g.lastPinchMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
 
@@ -198,7 +201,8 @@ function FloorCanvas({
             g.lastTouchX = e.touches[0].clientX;
             g.lastTouchY = e.touches[0].clientY;
             // Double-tap detection
-            const now = Date.now();
+            // When the finger landed. The clock of a phone can be corrected between two taps.
+            const now = e.timeStamp;
             const touchX = e.touches[0].clientX;
             const touchY = e.touches[0].clientY;
 
@@ -218,10 +222,14 @@ function FloorCanvas({
 
                     // Toggle zoom in/out relative to auto-fit baseline
                     const current = transformRef.current;
-                    const autoFitScale = Math.min(
-                        containerWidth / roomWidth,
-                        containerHeight / roomHeight
-                    ) * 0.9;
+                    const bounds = viewRotation === undefined ? undefined : stageContent.getBoundingClientRect();
+                    const x = touchX - (bounds?.left ?? 0);
+                    const y = touchY - (bounds?.top ?? 0);
+
+                    if (bounds && stage.getIntersection({x, y})) return;
+                    const fit = computeFitTransform({width: containerWidth, height: containerHeight},
+                        {width: panBounds?.roomWidth ?? roomWidth, height: panBounds?.roomHeight ?? roomHeight}, panBounds?.fitInset);
+                    const autoFitScale = viewRotation === undefined ? Math.min(containerWidth / roomWidth, containerHeight / roomHeight) * 0.9 : fit.scale;
                     const isZoomedIn = current.scale > autoFitScale * 1.3;
 
                     const targetScale = isZoomedIn
@@ -229,12 +237,12 @@ function FloorCanvas({
                         : Math.min(current.scale * DOUBLE_TAP_ZOOM_IN_FACTOR, MAX_ZOOM);
 
                     // Finger-anchored zoom at tap point (no mid-gesture clamp — clampAndCommit handles it)
-                    const canvasX = (touchX - current.x) / current.scale;
-                    const canvasY = (touchY - current.y) / current.scale;
-                    const targetX = touchX - canvasX * targetScale;
-                    const targetY = touchY - canvasY * targetScale;
+                    const canvasX = (x - current.x) / current.scale;
+                    const canvasY = (y - current.y) / current.scale;
+                    const targetX = x - canvasX * targetScale;
+                    const targetY = y - canvasY * targetScale;
 
-                    transformRef.current = {x: targetX, y: targetY, scale: targetScale};
+                    transformRef.current = isZoomedIn && viewRotation !== undefined ? fit : {x: targetX, y: targetY, scale: targetScale};
                     clampAndCommit();
 
                     return;
@@ -245,7 +253,8 @@ function FloorCanvas({
             g.lastTapX = touchX;
             g.lastTapY = touchY;
         }
-    }, [editor, panMode, drawStructureType, zoneDrawing, measureMode, stageRef, transformRef, clampAndCommit, containerWidth, containerHeight, roomWidth, roomHeight]);
+    }, [editor, panMode, drawStructureType, zoneDrawing, measureMode, stageRef, transformRef, clampAndCommit, containerWidth, containerHeight,
+        roomWidth, roomHeight, panBounds, viewRotation]);
 
     const handleTouchMove = useCallback((e: TouchEvent) => {
         const g = gestureRef.current;
@@ -295,13 +304,13 @@ function FloorCanvas({
                 const newScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, g.initialPinchScale * ratio));
 
                 // 3. Compute world point at midpoint using CURRENT (post-pan) transform
-                const worldX = (midX - pannedX) / t.scale;
-                const worldY = (midY - pannedY) / t.scale;
+                const worldX = (midX - g.originX - pannedX) / t.scale;
+                const worldY = (midY - g.originY - pannedY) / t.scale;
 
                 // 4. Apply zoom anchored at midpoint
                 transformRef.current = {
-                    x: midX - worldX * newScale,
-                    y: midY - worldY * newScale,
+                    x: midX - g.originX - worldX * newScale,
+                    y: midY - g.originY - worldY * newScale,
                     scale: newScale,
                 };
                 applyTransform();
@@ -631,6 +640,7 @@ function FloorCanvas({
                     ref={stageRef}
                     width={containerWidth}
                     height={containerHeight}
+                    {...floorTransform(viewRotation ?? 0, roomWidth, roomHeight)}
                     scaleX={scale}
                     scaleY={scale}
                     x={position.x}
@@ -648,6 +658,7 @@ function FloorCanvas({
                     onMouseMove={handleStageMouseMove}
                     style={{cursor: drawStructureType || zoneDrawing || measureMode ? 'crosshair' : editor && !panMode && !isDragging ? 'default' : cursorStyle}}
                 >
+                    <ViewRotation.Provider value={viewRotation}>
                     {/* Bottom layer: Grid + room background */}
                     <Layer listening={false}>
                         <GridLayer
@@ -737,6 +748,7 @@ function FloorCanvas({
                         <Line points={[drawStart.current.x, drawStart.current.y, drawEnd.x, drawEnd.y]}
                             stroke='#5B8CFF' strokeWidth={3} dash={[8, 5]}/>
                     </Layer>}
+                    </ViewRotation.Provider>
                 </Stage>
             )}
         </Box>

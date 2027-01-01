@@ -13,6 +13,12 @@ function render(ui: React.ReactElement) {
     return renderWithTheme(ui, {wrapper: ({children}) => <ThemeProvider theme={theme}>{children}</ThemeProvider>});
 }
 
+const mockUseFloorRotation = vi.hoisted(() => vi.fn());
+
+vi.mock('@modules/floorEditor/hooks/useFloorRotation', () => ({
+    useFloorRotation: (...args: unknown[]) => mockUseFloorRotation(...args),
+}));
+
 const mockUseContainerSize = vi.hoisted(() => vi.fn());
 
 vi.mock('@modules/floorEditor/hooks/useContainerSize', () => ({
@@ -119,10 +125,66 @@ describe('EventFloorPreview', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
+        mockUseFloorRotation.mockReturnValue({rotation: 0});
         // width 500 / canvas 1000×800 → scale = min(2, 0.5, 0.75) = 0.5,
         // boxHeight = 800 × 0.5 = 400. Height is always 0 — the frame height
         // must come from canvas × scale (never containerSize.height).
         mockUseContainerSize.mockReturnValue({width: 500, height: 0, ref: vi.fn()});
+    });
+
+    test('keeps an angled table label upright at a manual zero turn on mobile', () => {
+        mockUseFloorRotation.mockReturnValue({mobile: true, rotation: 0, rotate: vi.fn()});
+        render(<EventFloorPreview bookings={[]} floorMap={mockFloorMap}
+            tables={[makeTable({id: 'a', label: 'Seat A', rotation: 45})]} statusMap={{}}/>);
+
+        expect(screen.getByText('Seat A')).toHaveStyle({transform: 'rotate(-45deg)'});
+    });
+
+    test('the word about an empty floor can be read on a turned one too', () => {
+        mockUseFloorRotation.mockReturnValue({mobile: true, rotation: 90, rotate: vi.fn()});
+        render(<EventFloorPreview bookings={[]} floorMap={mockFloorMap} tables={[]} statusMap={{}}/>);
+
+        const notice = screen.getByText('No tables on this floor map').parentElement!;
+
+        expect(getRuleStyle(notice, 'transform')).toBe('rotate(-90deg)');
+    });
+
+    test('a search switches to the level of the table it finds, and back', () => {
+        const upstairs = {canvasWidth: 1000, canvasHeight: 800, gridStep: 24, backgroundColor: '#222222'};
+        const levelOf = (name: string) => screen.getByRole('button', {name}).getAttribute('aria-pressed');
+
+        render(<EventFloorPreview bookings={[]} floorMap={{...mockFloorMap, secondLevel: upstairs}} statusMap={{}}
+            tables={[makeTable({id: 'one', label: 'Ground'}), makeTable({id: 'two', level: 2, label: 'Upper'})]}/>);
+        const search = screen.getByPlaceholderText('Search for tables');
+
+        fireEvent.change(search, {target: {value: 'Upper'}});
+        expect([levelOf('Floor 1'), levelOf('Floor 2')]).toEqual(['false', 'true']);
+        fireEvent.change(search, {target: {value: 'Ground'}});
+        expect([levelOf('Floor 1'), levelOf('Floor 2')]).toEqual(['true', 'false']);
+    });
+
+    test.each([90, 180, 270])('fits the phone preview at %i degrees and keeps labels upright', (rotation) => {
+        const rotate = vi.fn();
+        const sideways = rotation !== 180;
+        const area = {id: 'area', type: 'vipArea' as const, x: 0, y: 0, width: 300, height: 150, rotation: 0, locked: false};
+
+        mockUseFloorRotation.mockReturnValue({rotation, rotate, mobile: true});
+        render(<EventFloorPreview bookings={[]} floorMap={{...mockFloorMap, decorElements: [area]}}
+            tables={[makeTable({id: 'a', label: 'Seat A', rotation: 90})]} statusMap={{}}/>);
+
+        expect(mockUseFloorRotation).toHaveBeenCalledWith('map-1', 1, 1000, 800, 500, PREVIEW_MAX_HEIGHT);
+        const frame = screen.getByRole('img');
+
+        expect(getRuleStyle(frame, 'max-width')).toBe(sideways ? '480px' : '500px');
+        expect(getRuleStyle(frame, 'height')).toBe(sideways ? '600px' : '400px');
+        expect(frame.firstElementChild).toHaveStyle({transform: `translate(-50%, -50%) rotate(${rotation}deg)`});
+        expect(screen.getByText('Seat A')).toHaveStyle({transform: `rotate(${-rotation - 90}deg)`});
+        const areaSvg = screen.getByText('VIP Area').closest('svg');
+
+        expect(areaSvg).toHaveAttribute('viewBox', sideways ? '0 0 150 300' : '0 0 300 150');
+        expect(areaSvg?.parentElement).toHaveStyle({transform: `translate(-50%, -50%) rotate(${-rotation}deg)`});
+        fireEvent.click(screen.getByRole('button', {name: 'Rotate floor clockwise'}));
+        expect(rotate).toHaveBeenCalledOnce();
     });
 
     test('renders title, canvas frame with aria role, and legend', () => {
@@ -135,6 +197,7 @@ describe('EventFloorPreview', () => {
         );
 
         expect(screen.getByText('FLOOR PREVIEW')).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Rotate floor clockwise'})).toBeNull();
         const frame = screen.getByRole('img');
         expect(frame).toHaveAttribute('aria-label', 'Floor preview: Main Floor');
         expect(screen.getByText('Free')).toBeInTheDocument();

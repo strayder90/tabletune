@@ -1,8 +1,9 @@
-import {memo, useRef} from 'react';
+import {useContext, memo, useRef} from 'react';
 import {Circle, Group, Rect, Text} from 'react-konva';
 import type Konva from 'konva';
 
 import type {DecorElement} from '@/types/firestore';
+import {ViewRotation} from '@modules/floorEditor/utils/viewRotation';
 import {zoneAppearance} from '@/utils/floorAreas';
 import {boundTable} from '@modules/floorEditor/utils/editorGeometry';
 import {snapDropped} from '@modules/floorEditor/utils/snapUtils';
@@ -27,7 +28,8 @@ export const DecorObject = memo(function DecorObject({element, selected, editor,
     const room = {roomWidth, roomHeight};
     const points = element.points ?? regularPolygon();
     const area = zoneAppearance(element);
-    const label = zoneLabelLayout(element, width, height);
+    const viewRotation = useContext(ViewRotation) ?? 0;
+    const label = zoneLabelLayout(element, width, height, viewRotation);
 
     if (area && element.zone?.visible === false) return null;
 
@@ -48,7 +50,7 @@ export const DecorObject = memo(function DecorObject({element, selected, editor,
                 <Rect width={width} height={height} fill={area.fill} opacity={label.opacity} listening={editor}/>
                 <Rect width={width} height={height} stroke={selected ? '#5B8CFF' : area.stroke}
                     strokeWidth={selected ? 2 : 1} opacity={selected ? 1 : 0.65} hitStrokeWidth={12}/>
-                <Text x={label.x} y={label.y} width={label.width} height={label.height} align={label.align}
+                <Text rotation={-viewRotation} x={label.x} y={label.y} width={label.width} height={label.height} align={label.align}
                     verticalAlign={label.verticalAlign} text={element.name || area.name}
                     fontSize={label.fontSize} fontStyle='bold' fill={element.style?.fill ?? area.text} ellipsis wrap='none'/>
             </> : isShapeType(type) ? <>

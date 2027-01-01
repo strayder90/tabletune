@@ -189,20 +189,28 @@ describe('EventFormDialog', () => {
         });
     });
 
-    test('keeps what is being typed when a colleague changes the same event, and takes over the rest', () => {
-        const form = (event: typeof mockEvent) => (
+    test('keeps what is being typed when a colleague changes the same event, and takes over the rest', async () => {
+        const onSubmit = vi.fn();
+        mockUseFloorMapsByVenue.mockReturnValue({data: [{id: 'fm-1', name: 'Main Floor', activeMap: true}]});
+        const stored = {...mockEvent, floorMapSnapshotId: 'fm-1'};
+        const form = (event: typeof stored) => (
             <ThemeProvider>
                 <LocalizationProvider dateAdapter={AdapterDayjs}>
-                    <EventFormDialog open event={event} isSubmitting={false} onSubmit={vi.fn()} onClose={vi.fn()} />
+                    <EventFormDialog open event={event} isSubmitting={false} onSubmit={onSubmit} onClose={vi.fn()} />
                 </LocalizationProvider>
             </ThemeProvider>
         );
-        const {rerender} = render(form(mockEvent));
+        const {rerender} = render(form(stored));
 
+        expect(screen.getByRole('button', {name: 'Save'})).toBeDisabled();
         fireEvent.change(screen.getByDisplayValue('Test Night'), {target: {value: 'Jazz Night'}});
-        rerender(form({...mockEvent, name: 'Rock Night', description: 'With a live band'}));
+        rerender(form({...stored, name: 'Rock Night', description: 'With a live band'}));
         expect(screen.getByDisplayValue('Jazz Night')).toBeInTheDocument();
         expect(screen.getByDisplayValue('With a live band')).toBeInTheDocument();
+        // There is still something to save, without typing again.
+        expect(screen.getByRole('button', {name: 'Save'})).toBeEnabled();
+        fireEvent.click(screen.getByRole('button', {name: 'Save'}));
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({name: 'Jazz Night', description: 'With a live band'})));
     });
 
     test('uses shorter DD/MM/YY format on mobile viewports', () => {
@@ -641,5 +649,35 @@ describe('EventFormDialog', () => {
         expect(screen.getByRole('textbox', {name: /event name/i})).toBeDisabled();
         expect(screen.getByText('Save').closest('button')).toBeDisabled();
         expect(screen.getByTestId('CloseIcon').closest('button')).not.toBeDisabled();
+    });
+
+    test('an emptied price becomes free of charge again', () => {
+        renderDialog();
+        const price = screen.getByRole<HTMLInputElement>('spinbutton', {name: /Entry Price/});
+
+        fireEvent.focus(price);
+        fireEvent.change(price, {target: {value: ''}});
+        fireEvent.blur(price);
+        expect(price).toHaveValue(0);
+        fireEvent.change(price, {target: {value: '15'}});
+        fireEvent.blur(price);
+        expect(price).toHaveValue(15);
+    });
+
+    test('closes at once while nothing was entered, and says when the floor maps cannot be read', () => {
+        const onClose = vi.fn();
+        mockUseFloorMapsByVenue.mockReturnValue({data: undefined, isError: true});
+        renderDialog({onClose});
+
+        expect(screen.getByText('Error loading floor maps')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', {name: 'Cancel'}));
+        expect(onClose).toHaveBeenCalledOnce();
+    });
+
+    test('an old event without a date opens without one instead of failing', () => {
+        renderDialog({event: {...mockEvent, startDate: ''}});
+
+        expect(getPickerInput('Event Date').value).toBe('');
+        expect(screen.getByRole('textbox', {name: /event name/i})).toHaveValue('Test Night');
     });
 });

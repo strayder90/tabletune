@@ -244,3 +244,21 @@ describe('portable floor plans', () => {
             .toThrow('both coordinates');
     });
 });
+
+describe('a file that somebody edited by hand', () => {
+    const item = {x: 10, y: 20, width: 48, height: 12, rotation: 0, locked: false};
+    const chair = {...item, id: 'c', type: 'chair' as const};
+    const door = {...item, id: 'd', type: 'door' as const, color: '#112233', layer: 0};
+    const open = (changes: object) => () => {
+        const plan = serializeFloorPlan(floor, [table]);
+
+        return parseFloorPlanFile(JSON.stringify({...plan, floor: {...plan.floor, ...changes}}));
+    };
+
+    test('cannot put tables into a chair, or a door into something that is not a wall', () => {
+        expect(open({decorElements: [{...chair, zone: {tableIds: [], color: '#123456', visible: true}}]})).toThrow('Only zones can contain tables.');
+        expect(open({structureElements: [{...door, wallId: 'gone'}]})).toThrow('missing wall');
+        expect(open({structureElements: [{...door, wallId: 'w'}, {...door, id: 'w', type: 'column'}]})).toThrow('missing wall');
+        expect(open({structureElements: [{...door, wallId: 'w'}, {...door, id: 'w', type: 'wall'}]})().floor.structureElements).toHaveLength(2);
+    });
+});

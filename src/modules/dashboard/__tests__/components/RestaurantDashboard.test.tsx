@@ -2,6 +2,7 @@ import {fireEvent, render, screen} from '@testing-library/react';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
+import {FirestoreServiceError} from '@/services/errors';
 import RestaurantDashboard from '@modules/dashboard/components/RestaurantDashboard';
 
 const today = new Date().toISOString().slice(0, 10);
@@ -199,5 +200,13 @@ describe('RestaurantDashboard', () => {
         mocks.eventHolds.mockReturnValue([{eventId: 'event', tableId: 't2', status: 'checked_in', guestsCount: 3}]);
         render(<MemoryRouter><RestaurantDashboard /></MemoryRouter>);
         expect(screen.getByText('Table Occupancy 50%')).toBeInTheDocument();
+    });
+
+    test('tells somebody who lost the permission to see events what helps, not that the event failed', () => {
+        mocks.mode = {error: true, retry: vi.fn(), failure: new FirestoreServiceError('permission-denied', 'x')} as typeof mocks.mode;
+        render(<MemoryRouter><RestaurantDashboard /></MemoryRouter>);
+
+        expect(screen.getByText('The floor is not up to date')).toBeInTheDocument();
+        expect(screen.queryByText(/event could not be loaded/)).not.toBeInTheDocument();
     });
 });

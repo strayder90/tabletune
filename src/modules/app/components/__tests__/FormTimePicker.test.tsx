@@ -36,6 +36,9 @@ describe('FormTimePicker', () => {
         render(<LocalizationProvider dateAdapter={AdapterDayjs}><PickerHarness /></LocalizationProvider>);
         fireEvent.click(screen.getByRole('button', {name: /choose time/i}));
         const hour = await screen.findByRole('option', {name: /^13 hours$/i});
+        // Next to the times nothing is chosen, so it stays open.
+        fireEvent.click(hour.closest('[role="listbox"]')!);
+        expect(screen.getByRole('option', {name: /^13 hours$/i})).toBeInTheDocument();
         fireEvent.pointerDown(hour);
         fireEvent.pointerUp(hour);
         fireEvent.click(hour);

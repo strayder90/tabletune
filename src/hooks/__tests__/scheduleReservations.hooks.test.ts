@@ -142,7 +142,7 @@ describe('the restaurant schedule', () => {
         const scope = {organizationId: 'org', venueId: 'venue'};
 
         await act(() => result.current.mutateAsync({reservationId: 'lunch', data: {tableId: 't'}, assignScheduled: scope}));
-        expect(mocks.update).toHaveBeenCalledWith('lunch', {tableId: 't'}, scope, undefined);
+        expect(mocks.update).toHaveBeenCalledWith('lunch', {tableId: 't'}, scope, undefined, undefined);
         expect(invalidate).toHaveBeenCalledWith({queryKey: reservationKeys.all});
     });
 

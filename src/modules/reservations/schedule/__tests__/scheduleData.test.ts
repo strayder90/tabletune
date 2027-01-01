@@ -129,3 +129,9 @@ describe('bookings with something missing', () => {
         expect(getEventBlocks([ofEvent], [], [guest], venue, Date.parse('2026-06-10T09:00:00Z'))).toEqual([]);
     });
 });
+
+test('a booking that ends before it begins does not stretch the day', () => {
+    const broken = {...booking, startsAt: '2026-06-10T09:00:00.000Z', endsAt: '2026-06-10T08:00:00.000Z'};
+
+    expect(getScheduleWindow(venue, '2026-06-10', [broken], 'UTC')).toEqual(getScheduleWindow(venue, '2026-06-10', [], 'UTC'));
+});

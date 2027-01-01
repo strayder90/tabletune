@@ -2,6 +2,7 @@ import {
     collection,
     addDoc,
     doc,
+    runTransaction,
     updateDoc,
     deleteDoc,
     query,
@@ -12,8 +13,10 @@ import type {DocumentReference} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
 import {readFirstFormattedDocument, readFormattedDocument, readFormattedDocumentsByIds} from '@/services/formattedReads';
-import {mapToFirestoreServiceError} from '@/services/errors';
+import {FirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
+import {ownChanges} from '@/services/ownChanges';
 import {renameGuestOnBookings} from '@/services/reservations';
+import {confirmWrite} from '@/services/timedReads';
 import type {
     GuestProfile,
     CreateGuestProfileInput,
@@ -147,16 +150,27 @@ export async function findOrCreateGuest(data: CreateGuestProfileInput): Promise<
  *
  * A new name also goes on the bookings of the guest. Nobody waits for that, and `editedBookingId` is left out: the
  * form saves that one itself, and two writes to one booking at the same time slow each other down.
+ *
+ * `seen` is the guest as the form showed it: then nothing is written over what a colleague entered meanwhile.
  */
-export async function updateGuest(guestId: string, data: UpdateGuestProfileInput, editedBookingId?: string): Promise<void> {
+export async function updateGuest(guestId: string, data: UpdateGuestProfileInput, editedBookingId?: string, seen?: GuestProfile): Promise<void> {
     try {
         const {phoneNumber, ...guestUpdates} = data;
 
-        await updateDoc(guestDocRef(guestId), {
-            ...guestUpdates,
-            ...(phoneNumber === undefined ? {} : {phoneNumber: normalizeGuestPhone(phoneNumber)}),
-            updatedAt: serverTimestamp(),
-        });
+        const changes = {...guestUpdates, ...(phoneNumber === undefined ? {} : {phoneNumber: normalizeGuestPhone(phoneNumber)})};
+        const ref = guestDocRef(guestId);
+
+        if (seen) {
+            await confirmWrite(runTransaction(db, async (transaction) => {
+                const guest = await transaction.get(ref);
+
+                if (!guest.exists()) throw new FirestoreServiceError('not-found', 'Guest not found');
+
+                transaction.update(ref, {...ownChanges(changes, seen, [guest.data()]), updatedAt: serverTimestamp()});
+            }));
+        } else {
+            await updateDoc(ref, {...changes, updatedAt: serverTimestamp()});
+        }
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to update guest ${guestId}`);
     }

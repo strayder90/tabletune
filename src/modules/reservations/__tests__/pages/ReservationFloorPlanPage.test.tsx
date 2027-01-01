@@ -21,6 +21,8 @@ const mockNavigate = vi.hoisted(() => vi.fn());
 const mockUseParams = vi.hoisted(() => vi.fn());
 const mockFitToScreen = vi.hoisted(() => vi.fn());
 
+vi.mock('@redux/hooks', () => ({useAppSelector: () => ({uid: 'floor-viewer'})}));
+
 vi.mock('@modules/floorEditor/hooks/useCanvasZoom', async () => {
     const actual = await vi.importActual<typeof import('@modules/floorEditor/hooks/useCanvasZoom')>(
         '@modules/floorEditor/hooks/useCanvasZoom'

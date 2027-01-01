@@ -1,10 +1,12 @@
-import {fireEvent, render as renderComponent, screen, waitFor} from '@testing-library/react';
+import {act, fireEvent, render as renderComponent, screen, waitFor} from '@testing-library/react';
 import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {createWrapper} from '@/hooks/__tests__/testUtils';
-import {FirestoreServiceError} from '@/services/errors';
+import {SLOW_SAVE_MS} from '@/hooks/useLeavableSave';
+import {ChangedMeanwhileError, FirestoreServiceError} from '@/services/errors';
+import {UnconfirmedReservationError} from '@/services/reservation-transactions';
 import ScheduleReservationEditor from '@modules/reservations/schedule/components/ScheduleReservationEditor';
 import type {Event, GuestProfile, Reservation, ServiceReservation, VenueServiceHours} from '@/types/firestore';
 
@@ -15,16 +17,19 @@ function render(component: React.ReactElement) {
 }
 
 const mocks = vi.hoisted(() => ({create: vi.fn(), update: vi.fn(), remove: vi.fn(), guest: vi.fn(), updateGuest: vi.fn(), scheduled: [] as ServiceReservation[], scheduledFailed: false,
-    updateEvent: vi.fn(), eventGuests: [] as Reservation[], canUpdate: true,
+    isCreating: false, find: vi.fn(), updateEvent: vi.fn(), eventGuests: [] as Reservation[], canUpdate: true,
     bookingGuests: {data: undefined as GuestProfile[] | undefined, isLoading: false, isPlaceholderData: false}}));
 vi.mock('@/hooks/useReservationAccess', () => ({useReservationAccess: () => ({canUpdate: mocks.canUpdate})}));
 vi.mock('@/hooks/reservations.hooks', () => ({
-    useCreateServiceReservation: () => ({mutateAsync: mocks.create, isPending: false}),
+    useCreateServiceReservation: () => ({mutateAsync: mocks.create, isPending: mocks.isCreating}),
     useDeleteServiceReservation: () => ({mutateAsync: mocks.remove, isPending: false}),
     useUpdateServiceReservation: () => ({mutateAsync: mocks.update, isPending: false}),
     useUpdateReservation: () => ({mutateAsync: mocks.updateEvent, isPending: false}),
     useReservationsByEvent: (eventId: string | null) => ({data: eventId ? mocks.eventGuests : undefined, isLoading: false, isError: false}),
     useServiceReservations: () => ({data: mocks.scheduled, isLoading: false, isError: mocks.scheduledFailed}),
+}));
+vi.mock('@/services/reservation-transactions', async (original) => ({
+    ...await original<typeof import('@/services/reservation-transactions')>(), findUnconfirmedReservation: mocks.find,
 }));
 vi.mock('@/hooks/guests.hooks', () => ({
     useFindOrCreateGuest: () => ({mutateAsync: mocks.guest, isPending: false}),
@@ -326,7 +331,7 @@ describe('ScheduleReservationEditor', () => {
         await waitFor(() => expect(close).toHaveBeenCalledOnce());
         expect(mocks.create).not.toHaveBeenCalled();
         expect(mocks.guest).not.toHaveBeenCalled();
-        expect(mocks.update).toHaveBeenCalledWith({reservationId: 'b', assignScheduled: {organizationId: 'o', venueId: 'v'},
+        expect(mocks.update).toHaveBeenCalledWith({seen: expect.objectContaining({id: 'b'}), reservationId: 'b', assignScheduled: {organizationId: 'o', venueId: 'v'},
             data: expect.objectContaining({tableId: 't', serviceDate: '2026-06-10', status: 'confirmed'})});
     });
 
@@ -363,12 +368,27 @@ describe('ScheduleReservationEditor', () => {
 
             await waitFor(() => expect(close).toHaveBeenCalledOnce());
             expect(mocks.updateEvent).toHaveBeenCalledWith({
+                seen: expect.objectContaining({id: 'e1'}),
                 reservationId: 'e1',
                 data: {tableId: 't', status: 'confirmed', guestsCount: 6, notes: 'Bar side', reservedBy: 'u', date: '2026-06-10', time: '21:30'},
                 assignScheduled: {organizationId: 'o', venueId: 'v', eventId: 'party'},
             });
             expect(mocks.update).not.toHaveBeenCalled();
             expect(mocks.create).not.toHaveBeenCalled();
+        });
+
+        test('a guest of an event keeps what is changed while they are seated: time, tag and a booking from before there were notes', async () => {
+            mocks.eventGuests = [{...eventGuest, notes: undefined as unknown as string}];
+            render(<ScheduleReservationEditor {...props} initialTableId='t' seatableEvent={party} seatableEventDate='2026-06-10' onClose={vi.fn()} />);
+            openList();
+            fireEvent.click(screen.getByRole('option', {name: /21:30/}));
+            fireEvent.change(screen.getByLabelText('Time'), {target: {value: '22:15'}});
+            fireEvent.mouseDown(screen.getByRole('combobox', {name: 'Tag'}));
+            fireEvent.click(screen.getByRole('option', {name: 'VIP'}));
+            fireEvent.click(screen.getByRole('button', {name: 'Create'}));
+            await waitFor(() => expect(mocks.updateEvent).toHaveBeenCalledWith(expect.objectContaining({
+                data: expect.objectContaining({date: '2026-06-10', time: '22:15', tag: 'VIP', notes: ''}),
+            })));
         });
 
         test('seats a guest of an event after midnight on the work date before', async () => {
@@ -498,8 +518,8 @@ describe('ScheduleReservationEditor', () => {
         fireEvent.change(screen.getByLabelText(/Last Name/), {target: {value: 'Jones'}});
         fireEvent.click(screen.getByRole('button', {name: 'Save'}));
         await waitFor(() => expect(close).toHaveBeenCalledOnce());
-        expect(mocks.updateGuest).toHaveBeenCalledWith({guestId: 'g', editedBookingId: 'b', data: expect.objectContaining({lastName: 'Jones'})});
-        expect(mocks.update).toHaveBeenCalledWith({reservationId: 'b',
+        expect(mocks.updateGuest).toHaveBeenCalledWith({guestId: 'g', editedBookingId: 'b', data: {lastName: 'Jones'}, seen: expect.objectContaining({id: 'g'})});
+        expect(mocks.update).toHaveBeenCalledWith({reservationId: 'b', seen: expect.objectContaining({id: 'b'}),
             data: expect.objectContaining({tableId: 't', guestName: {firstName: 'Alex', lastName: 'Jones'}})});
     });
 
@@ -710,6 +730,41 @@ describe('ScheduleReservationEditor', () => {
         expect(mocks.create).not.toHaveBeenCalled();
     });
 
+    test('says what a colleague changed, keeps the own entry, and uses it when saved again', async () => {
+        const close = vi.fn();
+
+        mocks.update.mockReset().mockRejectedValueOnce(new ChangedMeanwhileError({guestsCount: 4, tableId: 't', reservedBy: 'u'})).mockResolvedValue(undefined);
+        render(<ScheduleReservationEditor {...props} reservation={existing} onClose={close} />);
+        fireEvent.change(screen.getByLabelText('Guests'), {target: {value: '3'}});
+        fireEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'A colleague changed the number of guests to 4, moved the guests to table T1 and changed “Reserved by” to Operator. Save again to use your version instead.'
+        );
+        expect(screen.getByLabelText('Guests')).toHaveValue(3);
+        expect(mocks.update.mock.calls[0]?.[0]).toMatchObject({data: {guestsCount: 3}, seen: {guestsCount: existing.guestsCount}});
+
+        fireEvent.click(screen.getByRole('button', {name: 'Save'}));
+        await waitFor(() => expect(close).toHaveBeenCalledOnce());
+        expect(mocks.update.mock.calls[1]?.[0]).toMatchObject({data: {guestsCount: 3}, seen: {guestsCount: 4}});
+    });
+
+    test('sends only the contact details that were changed here, and asks when a colleague changed the same', async () => {
+        const close = vi.fn();
+
+        mocks.update.mockReset().mockResolvedValue(undefined);
+        mocks.updateGuest.mockReset().mockRejectedValueOnce(new ChangedMeanwhileError({phoneNumber: '+1999'})).mockResolvedValue(undefined);
+        render(<ScheduleReservationEditor {...props} reservation={existing} onClose={close} />);
+        fireEvent.change(screen.getByLabelText('Phone Number'), {target: {value: '+1000'}});
+        fireEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('A colleague changed the phone number to +1999.');
+        fireEvent.click(screen.getByRole('button', {name: 'Save'}));
+        await waitFor(() => expect(close).toHaveBeenCalledOnce());
+        expect(mocks.updateGuest.mock.calls.map(([call]) => [call.data, call.seen.phoneNumber]))
+            .toEqual([[{phoneNumber: '+1000'}, '+15551234567'], [{phoneNumber: '+1000'}, '+1999']]);
+    });
+
     test('keeps an open end open when the start moves', async () => {
         mocks.update.mockReset().mockResolvedValue(undefined);
         render(<ScheduleReservationEditor {...props} reservation={{...existing, endsAt: null}} onClose={vi.fn()} />);
@@ -885,5 +940,82 @@ describe('ScheduleReservationEditor', () => {
         expect(screen.getByRole('combobox', {name: 'Reserved by'})).toHaveTextContent('Me');
         fireEvent.click(screen.getByRole('button', {name: 'Create'}));
         await waitFor(() => expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({data: expect.objectContaining({reservedBy: 'u', tag: 'VIP', notes: ''})})));
+    });
+
+    test('the switch can be turned on and off without choosing anybody, and a chosen guest can be cleared', () => {
+        mocks.scheduled = [existing];
+        render(<ScheduleReservationEditor {...props} initialTableId='t' onClose={vi.fn()} />);
+        enterGuest();
+        const choice = screen.getByRole('switch', {name: 'Add scheduled reservation'});
+
+        fireEvent.click(choice);
+        fireEvent.click(choice);
+        expect(screen.getByLabelText(/First Name/)).toHaveValue('Ada');
+
+        fireEvent.click(choice);
+        const guest = screen.getByRole('combobox', {name: 'Guest name'});
+
+        fireEvent.change(guest, {target: {value: 'Alex'}});
+        fireEvent.click(screen.getByRole('option', {name: /Alex Smith/}));
+        fireEvent.change(guest, {target: {value: ''}});
+        expect(screen.getByRole('button', {name: 'Create'})).toBeDisabled();
+        expect(screen.getByLabelText('Phone Number')).toHaveValue('+15559876543');
+    });
+
+    test('a save that takes too long can be left, and closes nothing else once it is through', async () => {
+        vi.useFakeTimers();
+
+        try {
+            const close = vi.fn();
+            let answer = () => undefined as void;
+
+            mocks.guest.mockReset().mockResolvedValue('g');
+            mocks.create.mockReset().mockReturnValue(new Promise<void>((resolve) => { answer = resolve; }));
+            const view = render(<ScheduleReservationEditor {...props} onClose={close} />);
+
+            enterGuest();
+            await act(async () => { fireEvent.click(screen.getByRole('button', {name: 'Create'})); });
+            mocks.isCreating = true;
+            view.rerender(<ScheduleReservationEditor {...props} onClose={close} />);
+            fireEvent.click(screen.getByRole('button', {name: 'Cancel'}));
+            expect(close).not.toHaveBeenCalled();
+
+            act(() => { vi.advanceTimersByTime(SLOW_SAVE_MS); });
+            expect(screen.getByText(/Still waiting for the connection/)).toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', {name: 'Cancel'}));
+            expect(close).toHaveBeenCalledOnce();
+            await act(async () => answer());
+            expect(close).toHaveBeenCalledOnce();
+        } finally {
+            mocks.isCreating = false;
+            vi.useRealTimers();
+        }
+    });
+
+    test('a booking without an answer is looked up, and can be saved again only once it is known to be missing', async () => {
+        mocks.guest.mockReset().mockResolvedValue('g');
+        mocks.create.mockReset().mockRejectedValue(new UnconfirmedReservationError('lost'));
+        mocks.find.mockResolvedValue(false);
+        render(<ScheduleReservationEditor {...props} onClose={vi.fn()} />);
+        enterGuest();
+        fireEvent.click(screen.getByRole('button', {name: 'Create'}));
+        fireEvent.click(await screen.findByRole('button', {name: 'Check reservation'}));
+        expect(await screen.findByText('The reservation was not saved. You can save it now.')).toBeInTheDocument();
+        expect(mocks.find).toHaveBeenCalledWith('lost');
+        expect(screen.getByLabelText(/First Name/)).toHaveValue('Ada');
+    });
+
+    test('a booking whose end was stored before its start gets the usual two hours once the start moves', () => {
+        render(<ScheduleReservationEditor {...props} reservation={{...existing, endsAt: '2026-06-10T11:00:00Z'}} onClose={vi.fn()} />);
+        fireEvent.change(screen.getByLabelText('Starts'), {target: {value: '15:00'}});
+        expect(screen.getByLabelText('Ends')).toHaveValue('17:00');
+    });
+
+    test('the same day cleared and chosen again changes nothing that could be saved', () => {
+        render(<ScheduleReservationEditor {...props} reservation={existing} onClose={vi.fn()} />);
+        fireEvent.change(screen.getByLabelText('Work date'), {target: {value: ''}});
+        fireEvent.change(screen.getByLabelText('Work date'), {target: {value: '2026-06-10'}});
+        expect(screen.getByLabelText('Starts')).toHaveValue('12:00');
+        expect(screen.getByRole('button', {name: 'Save'})).toBeDisabled();
     });
 });

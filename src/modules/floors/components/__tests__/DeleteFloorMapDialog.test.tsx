@@ -4,6 +4,8 @@ import {describe, expect, test, vi, beforeEach} from 'vitest';
 import type {FloorMap, FloorMapUsageEvent} from '@/types/firestore';
 import DeleteFloorMapDialog from '@modules/floors/components/DeleteFloorMapDialog';
 import type {DeleteFloorMapDialogProps} from '@modules/floors/types';
+import {toShownError} from '@utils/errors/appError';
+import {ThemeProvider} from '@utils/mui';
 
 function createMockFloorMap(overrides: Partial<FloorMap> = {}): FloorMap {
     return {
@@ -251,5 +253,22 @@ describe('DeleteFloorMapDialog', () => {
         expect(screen.queryByText(/Used by events/)).not.toBeInTheDocument();
         expect(screen.queryByText('Alpha Bash')).not.toBeInTheDocument();
         expect(screen.getByText('Delete Floor Map?')).toBeInTheDocument();
+    });
+
+    test.each(['light', 'dark'])('tells which events keep the floor, in the %s theme', (mode) => {
+        localStorage.setItem('tabletune.theme', mode);
+        const usage = (eventId: string, changes: Partial<FloorMapUsageEvent>) => ({eventId, eventName: eventId, eventDate: null, isOrphan: false, unreadable: false, ...changes}) as FloorMapUsageEvent;
+
+        try {
+            render(<ThemeProvider><DeleteFloorMapDialog {...defaultProps} submitError={toShownError(new Error('x'), 'delete-floor')}
+                usageEvents={[usage('Gala', {isOrphan: true}), usage('Jazz', {unreadable: true})]} /></ThemeProvider>);
+            expect(screen.getByText('Gala')).toBeInTheDocument();
+            expect(screen.getByText(/event deleted/)).toBeInTheDocument();
+            expect(screen.getByText('could not load event')).toBeInTheDocument();
+            // What support needs to find the failure.
+            expect(screen.getByRole('button', {name: 'Show details'})).toBeInTheDocument();
+        } finally {
+            localStorage.removeItem('tabletune.theme');
+        }
     });
 });

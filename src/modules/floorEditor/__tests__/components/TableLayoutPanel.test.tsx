@@ -147,4 +147,31 @@ describe('table layout controls', () => {
             unmount();
         }
     });
+
+    test('pressing the chosen direction or scope again keeps it', () => {
+        render(<TableLayoutPanel tables={[table]} selectedId='a' roomWidth={600} roomHeight={400} canCreate canUpdate onPreview={vi.fn()} onApply={vi.fn()}/>);
+        const again = (name: string) => {
+            fireEvent.click(screen.getByRole('button', {name}));
+            expect(screen.getByRole('button', {name})).toHaveAttribute('aria-pressed', 'true');
+        };
+
+        fireEvent.click(screen.getByRole('button', {name: 'Table layout'}));
+        again('Horizontal');
+        again('Row');
+        fireEvent.click(screen.getByRole('button', {name: 'Renumber'}));
+        again('Selected');
+    });
+
+    test('renumbering starts with the table that is selected on the floor', () => {
+        const panel = (selectedId: string | null) => <TableLayoutPanel tables={[table, {...table, id: 'b', label: 'T2', positionX: 180}]} selectedId={selectedId}
+            roomWidth={600} roomHeight={400} canCreate canUpdate onPreview={vi.fn()} onApply={vi.fn()}/>;
+        const {rerender} = render(panel(null));
+
+        fireEvent.click(screen.getByRole('button', {name: 'Table layout'}));
+        rerender(panel('b'));
+        fireEvent.click(screen.getByRole('button', {name: 'Renumber'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Select tables from list'}));
+        expect(screen.getByRole('checkbox', {name: 'T2'})).toBeChecked();
+        expect(screen.getByRole('checkbox', {name: 'T1'})).not.toBeChecked();
+    });
 });

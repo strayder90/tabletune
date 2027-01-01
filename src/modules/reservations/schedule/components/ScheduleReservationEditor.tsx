@@ -22,6 +22,7 @@ import {useFindOrCreateGuest, useUpdateGuest} from '@/hooks/guests.hooks';
 import {useCreateServiceReservation, useDeleteServiceReservation, useUpdateReservation, useUpdateServiceReservation} from '@/hooks/reservations.hooks';
 import {SLOW_SAVE_NOTICE, useLeavableSave} from '@/hooks/useLeavableSave';
 import {useReservationAccess} from '@/hooks/useReservationAccess';
+import {rememberSeen} from '@/hooks/useSeenRecord';
 import {ACTIVE_RESERVATION_STATUSES, getFreeUntil, getNextFreeTime, type TimeSpan} from '@/services/reservation-availability';
 import {DEFAULT_STAY_MS, isGuestPresent} from '@/utils/operations';
 import type {Event, GuestProfile, ReservationStatus, ReservationTag, ScheduleReservation, ServiceReservation, TableStatus, Venue} from '@/types/firestore';
@@ -36,10 +37,11 @@ import ReservationDialogDetail from '@modules/reservations/components/Reservatio
 import ReservationTagField from '@modules/reservations/components/ReservationTagField';
 import ScheduledReservationField from '@modules/reservations/components/ScheduledReservationField';
 import {useSeatableReservations} from '@modules/reservations/hooks/useSeatableReservations';
+import {explainColleagueChange} from '@modules/reservations/utils/colleagueChanges';
 import {toScheduledReservationOption} from '@modules/reservations/utils/scheduledReservationOption';
 import {toShownError} from '@utils/errors/appError';
 import type {ShownError} from '@utils/errors/types';
-import {FirestoreServiceError, InvalidInputError} from '@/services/errors';
+import {ChangedMeanwhileError, FirestoreServiceError, InvalidInputError} from '@/services/errors';
 import {NOT_SAVED_NOTICE, useUnconfirmedReservation} from '@/hooks/useUnconfirmedReservation';
 
 interface ScheduleReservationEditorProps {
@@ -164,8 +166,9 @@ function ScheduleReservationEditor({
         firstName: string; lastName: string; phoneNumber: string; email: string; date: string; start: string; end: string;
         count: string; status: ReservationStatus; tag: ReservationTag | null; notes: string; reservedBy: string; knownInstants: KnownInstants;
     } | null>(null);
-    /** The profile the contact fields were filled from. A later one would make fields nobody touched look emptied, and erase them. */
-    const chosenGuest = useRef<GuestProfile | undefined>(undefined);
+    /** What the fields were filled from. Compared with a later version, fields nobody touched would look changed and undo what a colleague saved. */
+    const seenBooking = useRef<ScheduleReservation | undefined>(reservation);
+    const seenGuest = useRef<GuestProfile | undefined>(initialGuest);
     const canSeatScheduled = floorMode && !reservation && canUpdate;
     const eventOfDay = seatableEvent && seatableEventDate === date ? seatableEvent : null;
     const scheduledQuery = useSeatableReservations({
@@ -229,6 +232,8 @@ function ScheduleReservationEditor({
             previousDraft.current = {firstName, lastName, phoneNumber, email, date, start, end, count, status, tag, notes, reservedBy, knownInstants};
         }
         setScheduled(next);
+        seenBooking.current = next ?? undefined;
+        seenGuest.current = next ? guestOf(next) : undefined;
 
         if (!next) {
             const draft = previousDraft.current;
@@ -246,9 +251,7 @@ function ScheduleReservationEditor({
             return;
         }
 
-        const guest = next ? guestOf(next) : undefined;
-
-        chosenGuest.current = guest;
+        const guest = seenGuest.current;
 
         isSuggestedEnd.current = false;
 
@@ -327,31 +330,33 @@ function ScheduleReservationEditor({
 
         if (booked) {
             const assigning = useScheduled && !reservation && assigned.current !== booked.id;
+            const seen = seenBooking.current;
 
             if (eventBooking) {
                 await updateEventBooking.mutateAsync({
                     reservationId: eventBooking.id,
                     data: {tableId: data.tableId, status: data.status, guestsCount, notes, reservedBy, date: startDate, time: start.slice(11), ...(tag ? {tag} : {})},
-                    ...(assigning ? {assignScheduled: {organizationId, venueId, eventId: eventBooking.eventId}} : {}),
+                    ...(assigning ? {assignScheduled: {organizationId, venueId, eventId: eventBooking.eventId}} : {}), seen,
                 });
             } else {
                 await whileSaving(() => update.mutateAsync({reservationId: booked.id, data: {...data, tag, ...(useScheduled ? {} : {guestName})},
-                    ...(assigning ? {assignScheduled: {organizationId, venueId}} : {})}));
+                    ...(assigning ? {assignScheduled: {organizationId, venueId}} : {}), seen}));
             }
 
             if (assigning) {
                 assigned.current = booked.id;
                 setAssignmentCommitted(true);
             }
-            const original = [chosenGuest.current, initialGuest].find((guest) => guest?.id === selectedGuest);
-            const contactChanged = (original?.phoneNumber ?? '') !== contact.phoneNumber || (original?.email ?? '') !== contact.email;
-            const nameChanged = !useScheduled && (!original || original.firstName !== contact.firstName || original.lastName !== contact.lastName);
+            const fields = useScheduled ? ['phoneNumber', 'email'] as const : ['firstName', 'lastName', 'phoneNumber', 'email'] as const;
+            const changed = fields.filter((field) => contact[field] !== (seenGuest.current?.[field] ?? ''));
 
-            if (contactChanged || nameChanged) {
+            if (changed.length) {
                 try {
                     await updateGuest.mutateAsync({guestId: selectedGuest, editedBookingId: booked.id,
-                        data: useScheduled ? {phoneNumber: contact.phoneNumber, email: contact.email} : contact});
-                } catch {
+                        data: Object.fromEntries(changed.map((field) => [field, contact[field]])), seen: seenGuest.current});
+                } catch (cause) {
+                    if (cause instanceof ChangedMeanwhileError) throw cause;
+
                     throw new FirestoreServiceError('guest/not-saved', 'The booking was saved and the guest was not.');
                 }
             }
@@ -397,7 +402,12 @@ function ScheduleReservationEditor({
             await saveReservation();
         } catch (cause) {
             unconfirmed.remember(cause);
-            setError(toShownError(cause, reservation ? 'change-reservation' : useScheduled ? 'assign-table' : 'create-reservation'));
+            rememberSeen(cause, seenBooking, seenGuest);
+            setError(toShownError(explainColleagueChange(cause, {
+                timeZone,
+                table: (id) => tables.find((table) => table.id === id)?.label,
+                person: (id) => operators.find((person) => person.id === id)?.label,
+            }), reservation ? 'change-reservation' : useScheduled ? 'assign-table' : 'create-reservation'));
         } finally {
             submitting.current = false;
         }

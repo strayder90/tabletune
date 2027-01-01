@@ -155,7 +155,7 @@ function RestaurantFloorPage() {
         .filter((item) => item.tableId === id && item.id !== existingBooking?.id), hours, now, tableEvent);
     const roomWidth = currentFloor?.canvasWidth ?? ROOM_WIDTH;
     const roomHeight = currentFloor?.canvasHeight ?? ROOM_HEIGHT;
-    const {viewport, containerSize, fitToScreen} = useFloorMapViewport(roomWidth, roomHeight);
+    const {viewport, containerSize, fitToScreen, rotate} = useFloorMapViewport(roomWidth, roomHeight, floor.data?.id, level);
     const statusMap: Record<string, TableStatus> = useMemo(() => deriveTableStatusMap(heldBookings, true), [heldBookings]);
     const highlightedTableId = requestedHighlight && (statusMap[requestedHighlight] === 'reserved' || statusMap[requestedHighlight] === 'occupied')
         ? requestedHighlight : undefined;
@@ -409,14 +409,14 @@ function RestaurantFloorPage() {
         <FloorPlanPageHeader title='Restaurant floor'
             description={otherDay ? <Box component='span' sx={{color: 'warning.main', fontWeight: 700}}>Showing {otherDay}</Box>
                 : assignmentMode ? 'Select a table for this reservation.' : 'Select a table to view or add a reservation.'}
-            onBack={goBack} onRecenter={fitToScreen} onOpenMenu={toggleDrawer} dividerSpacing={0}
+            onBack={goBack} onRotate={rotate} onRecenter={fitToScreen} onOpenMenu={toggleDrawer} dividerSpacing={0}
             actions={<Stack direction='row' spacing={1} sx={{alignItems: 'center', width: {xs: '100%', sm: 'auto'}}}>
                 <FloorFilters search={query} onSearch={searchTables} nothingFound={nothingFound} levels={twoLevels ? {level, onChange: changeLevel} : undefined}>
                     {!existing && <FloorDateControls date={date} onChange={changeWorkingDate} />}
                 </FloorFilters>
                 {!existing && canOpenSchedule && <OpenScheduleLink to={`/operations/schedule${twoLevels ? `?level=${level}` : ''}`} date={date} />}
             </Stack>} />
-    ), [query, searchTables, nothingFound, otherDay, assignmentMode, goBack, fitToScreen, toggleDrawer, twoLevels, level, changeLevel, existing, date, changeWorkingDate, canOpenSchedule]);
+    ), [query, searchTables, nothingFound, otherDay, assignmentMode, goBack, fitToScreen, rotate, toggleDrawer, twoLevels, level, changeLevel, existing, date, changeWorkingDate, canOpenSchedule]);
 
     return (
         <FloorPlanPageShell>

@@ -344,3 +344,96 @@ describe('what somebody may do in the schedule', () => {
         expect(db().list('reservations')).toEqual([]);
     });
 });
+
+describe('a floor with two storeys', () => {
+    beforeEach(() => {
+        db().colleague.save('floorMaps/hall', {secondLevel: {canvasWidth: 1000, canvasHeight: 700, gridStep: 20, backgroundColor: '#333333'}});
+        db().colleague.save('tables/t2', {level: 2});
+    });
+
+    test('a guest without a table is taken from the schedule to the storey that is open there', async () => {
+        saved().dinner('Ada', {tableId: null, status: 'waiting'});
+        app = await openApp(SCHEDULE);
+        await press('Floor 2');
+        await press('Assign reservations');
+        await act(async () => { fireEvent.click(screen.getByText(/Ada Kos/)); });
+        await app.settle();
+        await press('Assign table');
+
+        expect(app.location().pathname).toBe(FLOOR);
+        expect(app.location().search).toContain('level=2');
+    });
+
+    test('another day of the floor keeps the storey', async () => {
+        app = await openApp(`${FLOOR}?level=2`);
+        await press(/Filters/);
+        await press('Next day');
+
+        expect(app.location().search).toContain(`date=${dayFromToday(1)}`);
+        expect(app.location().search).toContain('level=2');
+    });
+});
+
+test('the list of the day opens from its total and closes again', async () => {
+    saved().dinner('Ada');
+    app = await openApp(SCHEDULE);
+    await press(/^Reservations\s*1/);
+    expect(within(screen.getByRole('dialog')).getByText('Ada Kos')).toBeInTheDocument();
+    await press('Close reservations');
+    await noDialog();
+});
+
+test('after closing time the day reads as closed, and pressing its tab again changes nothing', async () => {
+    db().colleague.save('venues/bar', {serviceHours: openEveryDay('08:00', '16:00')});
+    saved().gala();
+    vi.setSystemTime(noonToday() + 5 * 3_600_000);
+    app = await openApp(SCHEDULE);
+
+    expect(button(/^Day to day/)).toHaveTextContent('Closed');
+    await press(/^Event/);
+    expect(button(/^Event/)).toHaveAttribute('aria-pressed', 'true');
+    await press(/^Event/);
+    expect(button(/^Event/)).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('who works with the schedule alone may delete a booking from the floor', async () => {
+    saved().dinner('Ada');
+    savePerson(db(), 'mia', 'manager', {permissions: {schedule: 15, floors: 1, tables: 1}});
+    app = await openApp(`${FLOOR}/tables/t1/reservations/Ada/edit`, {as: 'mia'});
+    await press('Delete');
+    await act(async () => { fireEvent.click(within(screen.getAllByRole('dialog').at(-1)!).getByRole('button', {name: 'Delete'})); });
+    await app.settle();
+
+    expect(stored('Ada')).toBeUndefined();
+});
+
+describe('during an event', () => {
+    beforeEach(() => {
+        saved().gala();
+        vi.setSystemTime(noonToday() + 7.5 * 3_600_000);
+    });
+
+    test('a guest without a time and a table can still be given a table', async () => {
+        saved().party('Bo', {tableId: null, time: ''});
+        app = await openApp(SCHEDULE);
+        await press('Assign reservations');
+        expect(screen.getByText(/Time unavailable/)).toBeInTheDocument();
+        await act(async () => { fireEvent.click(screen.getByText(/Bo Kos/)); });
+        await app.settle();
+        await press('Assign table');
+
+        expect(app.location().pathname).toBe('/operations/reservations/assign/Bo');
+        expect(button('t1 free')).toBeInTheDocument();
+    });
+
+    test('Today leads back from another day', async () => {
+        app = await openApp(SCHEDULE);
+        const day = () => screen.getByRole('heading', {level: 2}).textContent;
+        const today = day();
+
+        await press('Next period');
+        expect(day()).not.toBe(today);
+        await press('Today');
+        expect(day()).toBe(today);
+    });
+});

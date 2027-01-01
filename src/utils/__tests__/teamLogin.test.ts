@@ -56,3 +56,7 @@ describe('the login of a team member', () => {
         for (const slug of [undefined, null, '', 'Not A Slug']) expect(getTeamLoginDomain(slug)).toBe('luminus.org');
     });
 });
+
+test('somebody without an address has no team login', () => {
+    expect([isTeamLogin(undefined), isTeamLogin(null), isTeamLogin('')]).toEqual([false, false, false]);
+});

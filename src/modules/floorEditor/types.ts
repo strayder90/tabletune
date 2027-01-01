@@ -29,6 +29,7 @@ export type ContainerSizeWithRef = ContainerSize & {ref: React.RefCallback<HTMLD
 
 // ── Pan Bounds Configuration ──
 export interface PanBoundsConfig {
+    fitInset?: number;
     roomWidth: number;
     roomHeight: number;
     padding: number;
@@ -189,6 +190,7 @@ export interface KonvaDragEvent {
 
 // ── Component Props ──
 export interface FloorCanvasProps {
+    viewRotation?: number;
     /** Objects that move with the given one: the selection it belongs to, or its group. Empty when it moves alone. */
     dragObjects?: (key: import('@modules/floorEditor/utils/canvasTools').CanvasKey) => import('@modules/floorEditor/utils/canvasTools').CanvasObject[];
     /** Members of saved groups. Dragging one moves its whole group. */

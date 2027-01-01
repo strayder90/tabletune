@@ -339,6 +339,8 @@ done. The page therefore keeps the reservation from `onSavingChange` until the f
 
 The schedule assignment picker includes unassigned active-event bookings as well as unplaced service bookings. Event selections navigate to the existing event assignment page. Assigned event records that cannot be placed remain in the notice.
 
+Two people can have one booking open: [what each of them changed is kept](reservations.md#two-people-change-one-booking).
+
 ## Double booking
 
 - Assigned-table mutations use `writeReservationAtomically` and per-table `reservationTableLocks` documents.

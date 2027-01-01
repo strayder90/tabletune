@@ -89,3 +89,40 @@ describe('floor structure geometry', () => {
         expect(attachToWall(detached, [])).not.toHaveProperty('wallId');
     });
 });
+
+describe('two walls in reach', () => {
+    const wall = {...makeStructure('wall', 100, 100, 10), id: 'wall', x: 100, y: 100, width: 100};
+    const close = {...wall, id: 'close', y: 107};
+    const door = {...makeStructure('door', 120, 110, 10), id: 'door'};
+
+    test('a new wall and a door join the nearer one, whatever the order', () => {
+        for (const walls of [[wall, close], [close, wall]]) {
+            expect(drawWall({x: 203, y: 112}, {x: 200, y: 300}, {step: 1, existing: walls, room})).toMatchObject({y: 113});
+            expect(attachToWall(door, walls)).toMatchObject({wallId: 'close'});
+        }
+    });
+
+    test('a moved wall joins with the end that is nearer', () => {
+        const left = {...wall, width: 100};
+        const right = {...wall, id: 'right', x: 305, width: 100};
+        const moving = {...wall, id: 'moving', x: 0, y: 300};
+        const [start, end] = wallEndpoints({...moving, ...dropPosition(moving, {x: 203, y: 100}, [left, right, moving], 10, room)});
+
+        expect([start.x, end.x]).toEqual([205, 305]);
+    });
+
+    test('a door goes along when it is moved, resized or given another wall, and stays as it is for a wall that is gone', () => {
+        const [, attached] = applyStructureChange([wall, door], 'door', {x: 130});
+
+        expect(attached).toMatchObject({wallId: 'wall', x: 130, y: 100});
+        expect(applyStructureChange([wall, attached], 'door', {width: 90})[1]).toMatchObject({wallId: 'wall', x: 110, width: 90});
+        expect(applyStructureChange([wall, attached], 'door', {wallId: 'gone'})[1]).toMatchObject({x: 130, y: 100});
+        expect(applyStructureChange([wall, attached], 'gone', {x: 0})).toEqual([wall, attached]);
+    });
+
+    test('a wall that becomes a column lets its doors go', () => {
+        const attached = {...door, wallId: 'wall'};
+
+        expect(applyStructureChange([wall, attached], 'wall', {type: 'column'})[1]).not.toHaveProperty('wallId');
+    });
+});

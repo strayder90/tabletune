@@ -295,4 +295,58 @@ describe('color picker field', () => {
             vi.unstubAllGlobals();
         }
     });
+
+    test.each([
+        ['in the middle of a computer screen', 1200, 900, {left: '430px', top: '450px'}, '868px'],
+        ['above the keyboard of a phone', 390, 500, {left: '25px', top: '250px'}, '468px'],
+    ])('a form opens it %s, wherever the swatch is', (_name, innerWidth, visible, place, maxHeight) => {
+        vi.stubGlobal('innerWidth', innerWidth);
+        vi.stubGlobal('innerHeight', 900);
+        vi.stubGlobal('visualViewport', Object.assign(new EventTarget(), {offsetTop: 0, height: visible}));
+        const size = [vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(340), vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(0)];
+
+        try {
+            render(<ColorPickerField label='Floor color' value='#ffcc22' onChange={vi.fn()} centered/>);
+            const button = screen.getByRole('button', {name: 'Choose floor color'});
+
+            vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(new DOMRect(innerWidth - 50, 20, 36, 36));
+            fireEvent.click(button);
+            const panel = screen.getByRole('dialog', {name: 'Floor color'});
+
+            expect(panel).toHaveStyle(place);
+            expect(getComputedStyle(panel).maxHeight).toBe(maxHeight);
+        } finally {
+            size.forEach((spy) => spy.mockRestore());
+            vi.unstubAllGlobals();
+        }
+    });
+
+    test('opens beside the dialog that holds the swatch, not on top of it', () => {
+        vi.stubGlobal('innerWidth', 1400);
+        vi.stubGlobal('innerHeight', 900);
+        vi.stubGlobal('visualViewport', undefined);
+
+        try {
+            render(<div role='dialog' aria-label='Zone'><ColorPickerField label='Font color' value='#ffcc22' onChange={vi.fn()}/></div>);
+            const button = screen.getByRole('button', {name: 'Choose font color'});
+
+            vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 250, 36, 36));
+            vi.spyOn(screen.getByRole('dialog', {name: 'Zone'}), 'getBoundingClientRect').mockReturnValue(new DOMRect(50, 100, 600, 500));
+            fireEvent.click(button);
+            expect(screen.getByRole('dialog', {name: 'Font color'})).toHaveStyle({left: '658px'});
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
+    test('opens with black while the stored color is not one, and says so when RGB cannot be copied', async () => {
+        Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText: vi.fn().mockRejectedValue(new Error('denied'))}});
+        localStorage.setItem('tabletune.floor-editor.recent-colors', '{}');
+        render(<ColorPickerField label='Zone color' value='' onChange={vi.fn()}/>);
+        fireEvent.click(screen.getByRole('button', {name: 'Choose zone color'}));
+        expect(screen.getByLabelText('HEX')).toHaveValue('#000000');
+        expect(screen.queryByText('Recent colors')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', {name: 'Copy RGB'}));
+        expect(await screen.findByText('Clipboard unavailable.')).toBeInTheDocument();
+    });
 });

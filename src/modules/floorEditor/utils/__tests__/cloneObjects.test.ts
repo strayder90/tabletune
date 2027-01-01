@@ -72,3 +72,9 @@ describe('copying objects', () => {
         expect(copy.creates[0].input).toMatchObject({shape: 'round', diameter: 90});
     });
 });
+
+test('a copy of a table without a place lands in the corner', () => {
+    const clip = {...source, tables: [{...table, positionX: null, positionY: null}], structures: [], decor: []};
+
+    expect(cloneObjects(clip, {dx: 20, dy: 40, structures: [], nextLabel: () => 'T2'}).creates[0].input).toMatchObject({positionX: 20, positionY: 40});
+});

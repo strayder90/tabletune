@@ -24,6 +24,8 @@ interface GuestChange {
     data: UpdateGuestProfileInput;
     /** The booking this form saves itself. */
     editedBookingId?: string;
+    /** The guest as the form showed them, so that what a colleague entered meanwhile is not lost. */
+    seen?: GuestProfile;
 }
 
 /** The changed guest and every list are read again; the other loaded guests stay as they are. */
@@ -179,7 +181,9 @@ export function useUpdateGuest(): UseMutationResult<void, FirestoreServiceError,
     const queryClient = useQueryClient();
 
     return useMutation<void, FirestoreServiceError, GuestChange>({
-        mutationFn: ({guestId, data, editedBookingId}) => guestService.updateGuest(guestId, data, editedBookingId),
+        mutationFn: ({guestId, data, editedBookingId, seen}) => seen
+            ? guestService.updateGuest(guestId, data, editedBookingId, seen)
+            : guestService.updateGuest(guestId, data, editedBookingId),
         onSuccess: (_data, {guestId}) => invalidateGuest(queryClient, guestId),
     });
 }

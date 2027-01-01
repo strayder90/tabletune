@@ -82,7 +82,7 @@ function ReservationFloorPlanPage(): React.JSX.Element {
     const hasFloorMap = Boolean(floorMapSnapshotId);
 
     // ── Floor canvas state ──
-    const {viewport, containerSize, fitToScreen} = useFloorMapViewport(roomWidth, roomHeight);
+    const {viewport, containerSize, fitToScreen, rotate} = useFloorMapViewport(roomWidth, roomHeight, floorMapId, level);
 
     // ── Check-in dialog state ──
     const [checkInTarget, setCheckInTarget] = useState<{
@@ -181,7 +181,7 @@ function ReservationFloorPlanPage(): React.JSX.Element {
                     title={event?.name || 'Tables Management'}
                     description='View, manage and organize all your tables.'
                     onBack={handleBack}
-                    onRecenter={fitToScreen}
+                    onRotate={rotate} onRecenter={fitToScreen}
                     onOpenMenu={toggleDrawer}
                     dividerSpacing={1.25}
                     actions={hasSecondLevel && <FloorLevelSwitch level={level} onChange={setLevel}/>}

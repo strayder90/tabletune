@@ -26,6 +26,7 @@ import {useCreateReservationWithTableAssignment, useUpdateReservation, useDelete
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {SLOW_SAVE_NOTICE, useLeavableSave} from '@/hooks/useLeavableSave';
 import {useReservationAccess} from '@/hooks/useReservationAccess';
+import {rememberSeen, useSeenRecord} from '@/hooks/useSeenRecord';
 import {PermissionAction} from '@/utils/permission';
 import {useAppSelector} from '@/redux/hooks';
 import {selectUser} from '@/redux/authentication/authenticationSelectors';
@@ -37,13 +38,14 @@ import ReservationFormActions from '@modules/floorEditor/components/ReservationF
 import {useScheduledGuests} from '@modules/floorEditor/hooks/useScheduledGuests';
 import {formatEventOptionLabel, selectDefaultEventId} from '@modules/floorEditor/utils/eventSelection';
 import {
-    createReservationFormSchema, LIFECYCLE_STATUS, RESERVATION_FORM_DEFAULTS, toReservationFormValues, toScheduledGuestFormValues,
+    createReservationFormSchema, FIELD_BEHIND, LIFECYCLE_STATUS, RESERVATION_FORM_DEFAULTS, toReservationFormValues, toScheduledGuestFormValues, toStoredStatus,
 } from '@modules/floorEditor/utils/reservationForm';
 import type {ReservationFormValues as FormValues} from '@modules/floorEditor/utils/reservationForm';
 import GuestContactFields from '@modules/reservations/components/GuestContactFields';
 import ReservationDialogDetail from '@modules/reservations/components/ReservationDialogDetail';
 import ReservationTagField from '@modules/reservations/components/ReservationTagField';
 import ScheduledReservationField from '@modules/reservations/components/ScheduledReservationField';
+import {explainColleagueChange} from '@modules/reservations/utils/colleagueChanges';
 import {moveServiceBooking} from '@modules/reservations/schedule/utils/bookingTimes';
 import {toShownError} from '@utils/errors/appError';
 import type {ShownError} from '@utils/errors/types';
@@ -204,6 +206,7 @@ function ReservationForm({
 
     // A colleague can change this booking while the form is open: that only updates the fields nobody touched here.
     const filledWithRef = useRef<string | undefined>(undefined);
+    const isSameBooking = open && effectiveIsEditMode && filledWithRef.current === effectiveReservation?.id;
     const {
         register,
         handleSubmit,
@@ -219,12 +222,17 @@ function ReservationForm({
         defaultValues: RESERVATION_FORM_DEFAULTS,
         values: editFormValues,
         // Never for a new booking: it would start with the guest and the tag of the one before.
-        resetOptions: {keepDirtyValues: open && effectiveIsEditMode && filledWithRef.current === effectiveReservation?.id},
+        // `keepDirty` keeps Save in use, because there is still something to save.
+        resetOptions: {keepDirty: isSameBooking, keepDirtyValues: isSameBooking},
     });
 
     useEffect(() => {
         filledWithRef.current = open ? effectiveReservation?.id : undefined;
     }, [open, effectiveReservation?.id]);
+
+    const isBeingChanged = useCallback((key: string) => (FIELD_BEHIND[key] ?? []).some((name) => getFieldState(name).isDirty), [getFieldState]);
+    const seenBooking = useSeenRecord(open ? effectiveReservation : undefined, isBeingChanged);
+    const seenGuest = useSeenRecord(open ? guestProfile : undefined, isBeingChanged);
 
     // One save takes several steps, from finding the guest to writing the booking. `isSaving` covers all of them:
     // between two steps no mutation is pending, and a second tap would book the same guests twice.
@@ -284,6 +292,7 @@ function ReservationForm({
     const typedValuesRef = useRef<FormValues | null>(null);
     /** The profile the contact fields were filled from. A later one would make fields nobody touched look emptied, and erase them. */
     const chosenGuestRef = useRef<GuestProfile | undefined>(undefined);
+    const seenScheduledRef = useRef<ScheduleReservation | undefined>(undefined);
 
     const selectScheduled = (id: string | null) => {
         const next = scheduled.reservations.find((item) => item.id === id) ?? null;
@@ -291,6 +300,7 @@ function ReservationForm({
         if (next) {
             if (!scheduled.selected) typedValuesRef.current = getValues();
             chosenGuestRef.current = scheduled.guestOf(next);
+            seenScheduledRef.current = next;
             const values = toScheduledGuestFormValues(next, scheduled.timeZone, chosenGuestRef.current);
 
             reset({...values, reservedBy: values.reservedBy || getValues('reservedBy')});
@@ -309,7 +319,7 @@ function ReservationForm({
         const contact = {phoneNumber: values.phoneNumber.trim() || null, email: values.email.trim()};
 
         if (guest && (contact.phoneNumber !== (guest.phoneNumber ?? null) || contact.email !== (guest.email ?? ''))) {
-            await updateGuest.mutateAsync({guestId: guest.id, data: contact});
+            await updateGuest.mutateAsync({guestId: guest.id, data: contact, seen: guest});
 
             if (hasLeft.current) return;
         }
@@ -328,6 +338,7 @@ function ReservationForm({
                 reservationId: reservation.id,
                 data: {...data, ...moveServiceBooking(reservation, values.date, values.time, {...venue, timeZone: scheduled.timeZone})},
                 assignScheduled: {organizationId, venueId},
+                seen: seenScheduledRef.current,
             });
 
             return;
@@ -337,6 +348,7 @@ function ReservationForm({
             reservationId: reservation.id,
             data: {...data, date: values.date, time: values.time},
             assignScheduled: {organizationId, venueId, eventId},
+            seen: seenScheduledRef.current,
         });
     };
 
@@ -403,12 +415,14 @@ function ReservationForm({
                             guestId: existingReservation.guestId,
                             data: guestUpdates,
                             editedBookingId: existingReservation.id,
+                            seen: seenGuest.current,
                         });
 
                         if (hasLeft.current) return;
                     }
                 }
 
+                const seen = seenBooking.current ?? existingReservation;
                 const isTerminalOrigin =
                     existingReservation.status === 'completed' ||
                     existingReservation.status === 'cancelled' ||
@@ -438,6 +452,7 @@ function ReservationForm({
                     await moveReservationToWaitingList.mutateAsync({
                         reservationId: existingReservation.id,
                         extraUpdates,
+                        seen,
                     });
                 } else {
                     const updateData: Record<string, unknown> = {
@@ -455,16 +470,16 @@ function ReservationForm({
 
                     // Don't map status in wait-list mode — no status field in form
                     if (!isWaitListMode) {
-                        const lifecycleStatus = LIFECYCLE_STATUS[values.status];
+                        updateData.status = toStoredStatus(values.status, seen);
 
-                        if (lifecycleStatus) {
-                            updateData.status = lifecycleStatus;
-                        }
+                        // A colleague may have taken them off the table that this form is about.
+                        if (values.status !== 'free') updateData.tableId = seen.tableId ?? tableId;
                     }
 
                     await updateReservation.mutateAsync({
                         reservationId: existingReservation.id,
                         data: updateData,
+                        seen,
                     });
                 }
             } else {
@@ -525,7 +540,12 @@ function ReservationForm({
             finish();
         } catch (err) {
             unconfirmed.remember(err);
-            setSubmitError(toShownError(err, existingReservation ? 'change-reservation' : scheduled.active ? 'assign-table' : 'create-reservation'));
+            rememberSeen(err, seenBooking, seenGuest, seenScheduledRef, chosenGuestRef);
+            setSubmitError(toShownError(explainColleagueChange(err, {
+                timeZone: scheduled.timeZone,
+                table: (id) => id === tableId ? tableLabel : undefined,
+                person: (id) => venueUsers.filter((member) => member.id === id).map(({firstName, lastName}) => `${firstName} ${lastName}`)[0],
+            }), existingReservation ? 'change-reservation' : scheduled.active ? 'assign-table' : 'create-reservation'));
         }
     };
 

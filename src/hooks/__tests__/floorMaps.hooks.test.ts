@@ -385,13 +385,13 @@ describe('useSetActiveFloorMap', () => {
 
         const {result} = renderHook(() => useSetActiveFloorMap(), {wrapper: createWrapper()});
 
-        const params = {venueId: 'venue-1', mapId: 'map-1', organizationId: 'org-1'};
+        const params = {venueId: 'venue-1', mapId: 'map-1', organizationId: 'org-1', isActive: false};
 
         await act(async () => {
             await result.current.mutateAsync(params);
         });
 
-        expect(floorMapService.setActiveFloorMap).toHaveBeenCalledWith('venue-1', 'map-1');
+        expect(floorMapService.setActiveFloorMap).toHaveBeenCalledWith('venue-1', 'map-1', false);
     });
 
     test('propagates service error', async () => {
@@ -400,7 +400,7 @@ describe('useSetActiveFloorMap', () => {
 
         const {result} = renderHook(() => useSetActiveFloorMap(), {wrapper: createWrapper()});
 
-        const params = {venueId: 'venue-1', mapId: 'map-1', organizationId: 'org-1'};
+        const params = {venueId: 'venue-1', mapId: 'map-1', organizationId: 'org-1', isActive: false};
 
         await act(async () => {
             try {
@@ -576,7 +576,7 @@ describe('mutation cache invalidation', () => {
 
         // Run mutation
         const {result} = renderHook(() => useSetActiveFloorMap(), {wrapper: Wrapper});
-        const params = {venueId: 'venue-1', mapId: 'map-1', organizationId: 'org-1'};
+        const params = {venueId: 'venue-1', mapId: 'map-1', organizationId: 'org-1', isActive: true};
 
         await act(async () => {
             await result.current.mutateAsync(params);
