@@ -7,7 +7,6 @@ import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined';
 import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
 
 import {WelcomePanel} from '@modules/authorization/styles/Welcome.styles';
-import {logoSx} from '@utils/mui/logoSx';
 
 /** A simplified Safari toolbar highlights the control named in the instructions below. */
 export function SafariShareIllustration() {
@@ -24,24 +23,22 @@ export function SafariShareIllustration() {
 
 export function InstallAppIllustration() {
     return <WelcomePanel sx={{flexDirection: 'column', py: 3, textAlign: 'center'}}>
-        <Box component='img' src='/tabletune-logo.png' alt='' sx={[{width: 64, height: 64, objectFit: 'contain',
-            border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 1}, logoSx]}/>
+        <Box component='img' src='/favicon.svg' alt='' sx={{width: 64, height: 64}}/>
         <Typography sx={{fontWeight: 600}}>Table Tune</Typography>
         <Typography variant='body2' color='text.secondary' sx={{overflowWrap: 'anywhere'}}>Install directly from your browser</Typography>
     </WelcomePanel>;
 }
 
-/** Decorative app grid. The installed shortcut uses the real Table Tune logo. */
+/** Decorative app grid. The installed shortcut uses the real Table Tune icon. */
 export function HomeScreenIllustration() {
     return <WelcomePanel role='img' aria-label='Table Tune icon highlighted on your Home Screen'
         sx={{justifyContent: 'center', py: 2.5}}>
         <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(3, 48px)', gap: 2}}>
             {Array.from({length: 6}, (_, i) => <Box key={i} sx={theme => ({
                 width: 48, height: 48, borderRadius: 1.5,
-                bgcolor: i === 4 ? 'background.default' : alpha(theme.palette.text.secondary, .2),
-                ...(i === 4 ? {border: '2px solid', borderColor: 'primary.main', p: .75} : {}),
+                ...(i === 4 ? {outline: '2px solid', outlineColor: theme.palette.primary.main, outlineOffset: 2} : {bgcolor: alpha(theme.palette.text.secondary, .2)}),
             })}>
-                {i === 4 && <Box component='img' src='/tabletune-logo.png' alt='' sx={[{width: '100%', height: '100%', objectFit: 'contain'}, logoSx]}/>}
+                {i === 4 && <Box component='img' src='/favicon.svg' alt='' sx={{display: 'block', width: '100%', height: '100%'}}/>}
             </Box>)}
         </Box>
     </WelcomePanel>;

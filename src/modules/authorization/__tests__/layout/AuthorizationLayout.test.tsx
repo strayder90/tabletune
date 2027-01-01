@@ -14,18 +14,15 @@ describe('AuthorizationLayout', () => {
     test('renders logo and outlet placeholder', () => {
         render(<AuthorizationLayout/>);
 
-        const logo = screen.getByAltText('Logo');
-        expect(logo).toBeInTheDocument();
-        expect(logo).toHaveAttribute('src', '/tabletune-logo.png');
-
+        expect(screen.getByAltText('Logo')).toBeInTheDocument();
         expect(screen.getByTestId('outlet-placeholder')).toBeInTheDocument();
     });
 
-    test.each([['light', 'invert(1)'], ['dark', '']])('draws the white logo so that it can be seen on the %s theme', (mode, filter) => {
+    test.each([['light', '/tabletune-logo-light.svg'], ['dark', '/tabletune-logo.svg']])('shows the logo that can be seen on the %s theme', (mode, src) => {
         localStorage.setItem('tabletune.theme', mode);
         render(<ThemeProvider><AuthorizationLayout/></ThemeProvider>);
 
-        expect(getComputedStyle(screen.getByAltText('Logo').closest('.MuiAvatar-root')!).filter).toBe(filter);
+        expect(screen.getByAltText('Logo')).toHaveAttribute('src', src);
         localStorage.removeItem('tabletune.theme');
     });
 });

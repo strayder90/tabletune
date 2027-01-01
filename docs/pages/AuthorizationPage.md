@@ -59,8 +59,9 @@ create team accounts.
 ## UI Sections
 
 ### Logo
-- `AuthorizationLayout` renders a square logo image (`/tabletune-logo.png`) centered above the form
-- The picture is white. `logoSx` (`utils/mui/logoSx.ts`) turns it black on the light theme; use it wherever the logo stands
+- `AuthorizationLayout` shows `AppLogo` (`app/components/AppLogo.tsx`) centered above the form. Use it wherever the logo stands
+- It has two drawings: `/tabletune-logo.svg` with white letters and a glow, and `/tabletune-logo-light.svg` with dark letters for the light theme
+- The browser tab and the installed app have the same logo on a dark ground: `favicon.svg`, `favicon.ico` and `icon-*.png` in `public/`
 - Responsive: 200px desktop, 140px mobile
 
 ### Login Form (`AuthorizationPage`)

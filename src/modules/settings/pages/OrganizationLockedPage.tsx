@@ -21,7 +21,7 @@ import {useAppSelector} from '@redux/hooks';
 import {selectSelectedVenueId} from '@redux/venue/venueSelectors';
 import type {BillingPeriod} from '@/types/firestore';
 import {formButtonSx} from '@utils/mui/formButtonSx';
-import {logoSx} from '@utils/mui/logoSx';
+import AppLogo from '@modules/app/components/AppLogo';
 import ErrorBanner from '@modules/app/components/ErrorBanner';
 
 const linkSx = {...formButtonSx, px: 2.5, color: 'text.primary', borderColor: 'borderLight'};
@@ -96,19 +96,7 @@ function OrganizationLockedPage(): React.JSX.Element | null {
             {logoutError && <ErrorBanner error={logoutError} />}
 
             <Stack spacing={isPaused ? 2 : 1} sx={{alignItems: 'center', textAlign: 'center'}}>
-                <Box sx={({palette}) => ({
-                    position: 'relative', width: isPaused ? {xs: 124, sm: 156} : 88,
-                    ...(isPaused && {
-                        filter: `drop-shadow(0 0 12px ${alpha(palette.primary.main, 0.55)})`,
-                        '&::after': {
-                            content: '""', position: 'absolute', top: '14%', left: '50%', width: 2, height: '72%', transform: 'rotate(27deg)',
-                            background: `linear-gradient(transparent, ${palette.primary.light} 25%, ${palette.text.primary}, ${palette.primary.main} 75%, transparent)`,
-                            filter: `drop-shadow(0 0 4px ${palette.primary.main})`,
-                        },
-                    }),
-                })}>
-                    <Box component='img' src='/tabletune-logo.png' alt='TableTune' sx={[{display: 'block', width: '100%', aspectRatio: '1'}, logoSx]} />
-                </Box>
+                <AppLogo alt='TableTune' sx={{width: isPaused ? {xs: 124, sm: 156} : 88, aspectRatio: '1'}} />
                 <Typography component='h1' sx={{fontWeight: 700, fontSize: isPaused ? 'clamp(2rem, 5vw, 3.4rem)' : {xs: '1.5rem', md: '2rem'},
                     lineHeight: 1.2, ...(isPaused && {textWrap: 'balance', letterSpacing: '-0.035em'})}}>
                     {isPaused ? <>Your organization is <Box component='span' sx={{

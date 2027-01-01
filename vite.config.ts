@@ -39,10 +39,11 @@ export default defineConfig({
                 start_url: '/',
                 description: 'Application to make table reservations smooth experience.',
                 theme_color: '#000000',
-                background_color: '#ffffff',
+                // The edge of the icon, which stands on it while the installed app opens.
+                background_color: '#06080F',
                 display: 'standalone',
                 icons: [
-                    {src: 'favicon.ico', type: 'image/x-icon', sizes: '48x48'},
+                    {src: 'favicon.ico', type: 'image/x-icon', sizes: '16x16 32x32 48x48'},
                     {src: 'icon-72x72.png', type: 'image/png', sizes: '72x72'},
                     {src: 'icon-128x128.png', type: 'image/png', sizes: '128x128'},
                     {src: 'icon-144x144.png', type: 'image/png', sizes: '144x144'},
@@ -50,7 +51,10 @@ export default defineConfig({
                     {src: 'icon-192x192.png', type: 'image/png', sizes: '192x192'},
                     {src: 'icon-256x256.png', type: 'image/png', sizes: '256x256'},
                     {src: 'icon-384x384.png', type: 'image/png', sizes: '384x384'},
-                    {src: 'icon-512x512.png', type: 'image/png', sizes: '512x512'}
+                    {src: 'icon-512x512.png', type: 'image/png', sizes: '512x512'},
+                    // Android cuts these into the shape of its other icons. The logo keeps clear of the edges.
+                    {src: 'icon-192x192.png', type: 'image/png', sizes: '192x192', purpose: 'maskable'},
+                    {src: 'icon-512x512.png', type: 'image/png', sizes: '512x512', purpose: 'maskable'}
                 ],
                 screenshots: [
                     {
