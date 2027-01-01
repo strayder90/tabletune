@@ -37,7 +37,8 @@ function ActionDialog({
                 onSubmit={(event) => {
                     event.preventDefault();
 
-                    if (!busy && !confirmDisabled) onConfirm(event);
+                    // After Cancel the window is there for a moment longer.
+                    if (open && !busy && !confirmDisabled) onConfirm(event);
                 }}
             >
                 <DialogContent sx={{pt: 0.5}}>

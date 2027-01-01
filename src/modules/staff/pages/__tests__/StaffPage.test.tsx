@@ -650,6 +650,25 @@ describe('StaffPage', () => {
         });
     });
 
+    test('does not turn into the form for a new user when the person is deleted meanwhile', () => {
+        setupEditMode('user-1');
+        const {rerender} = renderComponent();
+        const page = <MemoryRouter><ThemeProvider><StaffPage /></ThemeProvider></MemoryRouter>;
+
+        // A colleague deletes the person. The form closes as what it was.
+        mockUseUsersByOrganization.mockReturnValue({data: mockUsers.slice(1), isLoading: false});
+        rerender(page);
+        expect(screen.queryByText('Create New User')).not.toBeInTheDocument();
+    });
+
+    test('opens no form while the person of the address is not known yet', () => {
+        setupEditMode('user-1');
+        mockUseUsersByOrganization.mockReturnValue({data: undefined, isLoading: false});
+        renderComponent();
+
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
     test('does not redirect when staffId is valid in edit mode', () => {
         setupEditMode('user-1');
         renderComponent();
