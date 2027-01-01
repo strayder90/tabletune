@@ -271,3 +271,34 @@ test('a booking that a colleague makes, changes and deletes is followed while th
     await act(async () => { db().colleague.remove('reservations/Ada'); });
     await waitFor(() => expect(screen.queryByText('Ada Kos')).not.toBeInTheDocument());
 });
+
+describe('a floor with two storeys', () => {
+    beforeEach(() => {
+        db().colleague.save('floorMaps/hall', {secondLevel: {canvasWidth: 1000, canvasHeight: 700, gridStep: 20, backgroundColor: '#333333'}});
+        db().colleague.save('tables/t2', {level: 2});
+    });
+
+    test('opens where the table of the booking is, and the other storey is one press away', async () => {
+        saved().party('Bo');
+        app = await openApp('/operations/reservations/gala/floors/hall/tables/t2/edit');
+        expect(button('Floor 2')).toHaveAttribute('aria-pressed', 'true');
+        await press('Floor 1');
+        expect(button('Floor 1')).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    test('a waiting guest can be given a table on either of them', async () => {
+        saved().party('Bo', {status: 'waiting', tableId: null});
+        app = await openApp('/operations/reservations/assign/Bo');
+        expect(button('Floor 1')).toHaveAttribute('aria-pressed', 'true');
+        await press('Floor 2');
+        expect(button('Floor 2')).toHaveAttribute('aria-pressed', 'true');
+    });
+});
+
+test('a booking taken by an owner who never entered a name says so with the email', async () => {
+    saved().dinner('Ada');
+    db().colleague.save('users/olga', {firstName: '', lastName: '', email: 'olga@example.com'});
+    app = await openApp('/operations/reservations/Ada/details?mode=restaurant');
+
+    expect(within(screen.getByRole('dialog')).getByText('olga@example.com')).toBeInTheDocument();
+});

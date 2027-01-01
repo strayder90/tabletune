@@ -176,6 +176,15 @@ describe('reservations service', () => {
             expect(firestoreModuleMocks.getDocsMock).toHaveBeenCalledTimes(4);
         });
 
+        test('does not hide a refusal of the second question either, or the day would look empty', async () => {
+            firestoreModuleMocks.getDocsMock
+                .mockRejectedValueOnce({code: 'failed-precondition', message: 'Index required'})
+                .mockResolvedValueOnce({docs: []})
+                .mockRejectedValue({code: 'permission-denied', message: 'Denied'});
+            await expect(getScheduleReservations('org-1', venueId, '2026-06-10', '2026-06-10')).rejects.toMatchObject({code: 'permission-denied'});
+            expect(firestoreModuleMocks.getDocsMock).toHaveBeenCalledTimes(3);
+        });
+
         test('does not hide permission errors', async () => {
             firestoreModuleMocks.getDocsMock.mockRejectedValue({code: 'permission-denied', message: 'Denied'});
             await expect(getScheduleReservations('org-1', venueId, '2026-06-10', '2026-06-10'))

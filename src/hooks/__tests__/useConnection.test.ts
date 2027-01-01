@@ -2,6 +2,7 @@ import {act, renderHook} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {LOST_AFTER_MS, useConnection} from '@/hooks/useConnection';
+import {staleReads} from '@/utils/react-query/staleReads';
 
 let isOnline = true;
 
@@ -41,6 +42,16 @@ describe('useConnection', () => {
         setOnline(false);
         act(() => { vi.advanceTimersByTime(LOST_AFTER_MS); });
         setOnline(true);
+        expect(result.current).toBe('ok');
+    });
+
+    test('with a connection it still says that a list on screen is an old one', () => {
+        const list = {isActive: () => true} as unknown as Parameters<typeof staleReads.add>[0];
+        const {result} = renderHook(() => useConnection());
+
+        act(() => staleReads.add(list));
+        expect(result.current).toBe('stale');
+        act(() => staleReads.answered(list));
         expect(result.current).toBe('ok');
     });
 });

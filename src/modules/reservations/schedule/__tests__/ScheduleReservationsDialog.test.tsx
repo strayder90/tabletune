@@ -75,4 +75,15 @@ describe('ScheduleReservationsDialog', () => {
         fireEvent.click(screen.getByRole('button', {name: 'All 2'}));
         expect(names()).toHaveLength(2);
     });
+
+    test('says why the list is empty: nobody booked, or nobody fits the search', () => {
+        const {unmount} = render(<ScheduleReservationsDialog dateLabel='Wednesday' timeZone='UTC' onSelect={vi.fn()} onClose={vi.fn()} guests={[]} tables={[]} reservations={[]} />);
+
+        expect(screen.getByText('No reservations yet')).toBeInTheDocument();
+        unmount();
+        renderDialog();
+        fireEvent.click(screen.getByRole('button', {name: 'Search guests'}));
+        fireEvent.change(screen.getByRole('textbox'), {target: {value: 'nobody'}});
+        expect(screen.getByText('No matching reservations')).toBeInTheDocument();
+    });
 });

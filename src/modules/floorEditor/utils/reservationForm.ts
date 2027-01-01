@@ -65,6 +65,28 @@ const FORM_STATUS: Partial<Record<ReservationStatus, ReservationFormValues['stat
     checked_in: 'occupied',
 };
 
+/** The status that was not changed in the form stays as it is stored, which the form shows less exactly. */
+export function toStoredStatus(chosen: ReservationFormValues['status'], {status}: Pick<Reservation, 'status'>): ReservationStatus {
+    return (FORM_STATUS[status] ?? 'free') === chosen ? status : LIFECYCLE_STATUS[chosen];
+}
+
+/** Where people change a field of a booking or of its guest. */
+export const FIELD_BEHIND: Record<string, (keyof ReservationFormValues)[]> = {
+    guestName: ['firstName', 'lastName'],
+    firstName: ['firstName', 'lastName'],
+    lastName: ['firstName', 'lastName'],
+    phoneNumber: ['phoneNumber'],
+    email: ['email'],
+    date: ['date', 'time'],
+    time: ['date', 'time'],
+    guestsCount: ['guestsCount'],
+    notes: ['notes'],
+    status: ['status'],
+    tableId: ['status'],
+    tag: ['tag'],
+    reservedBy: ['reservedBy'],
+};
+
 export function toReservationFormValues(reservation: Reservation, guest?: GuestProfile | null): ReservationFormValues {
     return {
         firstName: guest?.firstName ?? '',

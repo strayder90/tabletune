@@ -55,6 +55,17 @@ describe('a new team member', () => {
         expect(JSON.stringify(db().read('users/nina'))).not.toContain('Sunny-Harbour-42');
     });
 
+    test('can be given venues with the keyboard', async () => {
+        app = await openApp('/admin/staff/add');
+        await fillIn();
+        fireEvent.keyDown(screen.getByRole('checkbox', {name: 'Harbour Bar'}), {key: 'Enter'});
+        fireEvent.keyDown(screen.getByRole('checkbox', {name: 'Night Club'}), {key: 'Tab'});
+        await press('Create');
+        await noDialog();
+
+        expect(db().read('users/nina')?.venueIds).toEqual(expect.arrayContaining(['bar', 'club']));
+    });
+
     test('whose entry cannot be saved does not keep a login that leads nowhere', async () => {
         app = await openApp('/admin/staff/add');
         await fillIn();
@@ -77,6 +88,33 @@ describe('somebody of the team', () => {
         await noDialog();
 
         expect(db().read('users/mia')).toMatchObject({lastName: 'Miller', role: 'hostess', roleId: 'of-mia', venueIds: ['bar', 'club'], updatedBy: 'olga'});
+    });
+
+    test('who owns the organization stays its owner', async () => {
+        app = await openApp('/admin/staff/olga/edit');
+        type(/Last Name/, 'Miller');
+        await press('Save');
+        await noDialog();
+
+        expect(db().read('users/olga')).toMatchObject({lastName: 'Miller', role: 'venue_owner'});
+    });
+
+    test('from before there were role documents keeps the role when something else changes', async () => {
+        db().colleague.save('users/mia', {roleId: null});
+        app = await openApp('/admin/staff/mia/edit');
+        type(/Last Name/, 'Miller');
+        await press('Save');
+        await noDialog();
+
+        expect(db().read('users/mia')).toMatchObject({lastName: 'Miller', role: 'hostess'});
+    });
+
+    test('a link to somebody who is not in the team shows the list alone', async () => {
+        db().colleague.save('users/mia', {createdBy: 'gone', updatedBy: 'gone'});
+        app = await openApp('/admin/staff/nobody/details');
+
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(screen.getAllByText('Mia Member').length).toBeGreaterThan(0);
     });
 
     test('is removed after a question', async () => {
@@ -174,5 +212,30 @@ describe('a role', () => {
         expect(screen.getByRole('alert')).toHaveTextContent('1 person has this role.');
         expect(screen.queryByText('Delete Role?')).not.toBeInTheDocument();
         expect(db().read('roles/of-mia')).toBeDefined();
+    });
+
+    test('that cannot be saved stays open with what was entered and the reason', async () => {
+        savePerson(db(), 'mia', 'hostess', {permissions: {reservations: READ}});
+        db().colleague.save('roles/of-mia', {name: 'Door'});
+        app = await openApp('/admin/roles/of-mia/edit');
+        type(/Role Name/, 'Front door');
+        db().refuseSaves('unavailable');
+        await press('Save');
+
+        expect(screen.getByRole('alert')).toBeInTheDocument();
+        expect(screen.getByRole('textbox', {name: /Role Name/})).toHaveValue('Front door');
+        expect(db().read('roles/of-mia')?.name).toBe('Door');
+    });
+
+    test('that is new and refused is kept in the form, and is not in the list', async () => {
+        app = await openApp('/admin/roles/add');
+        type(/Role Name/, 'Night shift');
+        fireEvent.click(screen.getAllByRole('checkbox')[0]!);
+        db().refuseSaves('unavailable');
+        await press('Create');
+
+        expect(screen.getByRole('alert')).toBeInTheDocument();
+        expect(screen.getByRole('textbox', {name: /Role Name/})).toHaveValue('Night shift');
+        expect(db().list('roles').filter(({name}) => name === 'Night shift')).toEqual([]);
     });
 });

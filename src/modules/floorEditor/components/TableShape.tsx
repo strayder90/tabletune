@@ -1,9 +1,10 @@
-import {memo, useCallback, useEffect, useRef} from 'react';
+import {memo, useCallback, useContext, useEffect, useRef} from 'react';
 import type React from 'react';
 import Konva from 'konva';
 import {Group, Circle, Rect, Text} from 'react-konva';
 
 import type {KonvaDragEvent, TableShapeProps} from '@modules/floorEditor/types';
+import {ViewRotation} from '@modules/floorEditor/utils/viewRotation';
 import {HIGHLIGHT_BLINK, TABLE_SURFACE, getTableStatusColors, getTableDimensions, getCircleDimensions, getCornerRadius} from '@modules/floorEditor/utils/tableUtils';
 import {snapDropped} from '@modules/floorEditor/utils/snapUtils';
 
@@ -181,7 +182,9 @@ function TableShape({
         centerY = dims.height / 2;
     }
 
+    const viewRotation = useContext(ViewRotation);
     const textWidth = dims.width;
+    const labelRotation = viewRotation === undefined ? 0 : -viewRotation - (rotation ?? 0);
 
     const handleDragStart = useCallback(
         (e: KonvaDragEvent) => {
@@ -262,14 +265,16 @@ function TableShape({
 
                 <Text
                     text={label}
-                    x={centerX - textWidth / 2}
-                    y={centerY - 10}
+                    {...(viewRotation === undefined ? {x: centerX - textWidth / 2, y: centerY - 10} : {
+                        x: centerX, y: centerY, offsetX: textWidth / 2, offsetY: 10, rotation: labelRotation, listening: false,
+                    })}
                     width={textWidth}
                     height={20}
                     align='center'
                     verticalAlign='middle'
                     fill={editor ? '#FFF' : colors.text}
-                    fontSize={TABLE_SURFACE.labelSize}
+                    fontSize={viewRotation !== undefined && label.length <= 4 && Math.min(dims.width, dims.height) >= 60
+                        ? 18 : TABLE_SURFACE.labelSize}
                     fontStyle='bold'
                 />
 

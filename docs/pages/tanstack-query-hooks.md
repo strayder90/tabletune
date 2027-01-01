@@ -438,20 +438,23 @@ const handleSave = () => {
 
 ### `useSetActiveFloorMap()`
 
-Publishes a floor map as the active layout for its venue. Uses a batch write to deactivate all other maps first.
+Puts a floor map of a venue in use, or takes it out of use. One transaction reads all floors of the venue and switches the others off. The caller
+says which state it wants, so a second person who presses the same button changes nothing.
 
 ```typescript
 type UseSetActiveFloorMap = () => UseMutationResult<
     void,
     FirestoreServiceError,
-    {venueId: string; mapId: string}
+    {venueId: string; mapId: string; organizationId: string; isActive: boolean}
 >;
 ```
 
-| Mutation input   | Type     | Description                                 |
-|------------------|----------|---------------------------------------------|
-| `params.venueId` | `string` | The venue whose active map is being changed |
-| `params.mapId`   | `string` | The floor map to activate                   |
+| Mutation input          | Type      | Description                                 |
+|-------------------------|-----------|---------------------------------------------|
+| `params.venueId`        | `string`  | The venue whose active map is being changed |
+| `params.mapId`          | `string`  | The floor map to change                     |
+| `params.organizationId` | `string`  | Whose lists are read again                  |
+| `params.isActive`       | `boolean` | Whether it should be in use                 |
 
 **Invalidates:** `floorMapKeys.byVenue(venueId)` + `floorMapKeys.active(venueId)`
 
@@ -460,7 +463,7 @@ type UseSetActiveFloorMap = () => UseMutationResult<
 ```tsx
 const publishMap = useSetActiveFloorMap();
 
-<Button onClick={() => publishMap.mutate({venueId, mapId: currentMap.id})}>
+<Button onClick={() => publishMap.mutate({venueId, mapId: currentMap.id, organizationId, isActive: true})}>
     Publish Layout
 </Button>
 ```
@@ -560,7 +563,7 @@ Defaults from `src/utils/react-query/queryClient.ts`:
 | `useActiveFloorMap`    | Query    | `venueId`             | `FloorMap \| null` |
 | `useCreateFloorMap`    | Mutation | `CreateFloorMapInput` | `string` (new ID)  |
 | `useUpdateFloorMap`    | Mutation | `{mapId, data}`       | `void`             |
-| `useSetActiveFloorMap` | Mutation | `{venueId, mapId}`    | `void`             |
+| `useSetActiveFloorMap` | Mutation | `{venueId, mapId, organizationId, isActive}` | `void` |
 | `useDeleteFloorMap`    | Mutation | `{venueId, mapId}`    | `void`             |
 
 ### Query Key Patterns

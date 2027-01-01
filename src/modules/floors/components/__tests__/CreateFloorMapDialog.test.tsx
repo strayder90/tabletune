@@ -510,4 +510,37 @@ describe('CreateFloorMapDialog', () => {
 
         expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
     });
+
+    test('choosing no file changes nothing, and a floor with one table is described as such', async () => {
+        const level = {canvasWidth: 700, canvasHeight: 900, backgroundColor: '#ffffff', gridStep: 24, structureElements: []};
+        const table = {label: 'T1', shape: 'square', capacity: 4, positionX: 100, positionY: 100, width: 60, height: 60, rotation: 0};
+        const content = JSON.stringify({format: 'tabletune-floor-plan', version: 2, floor: {...level, name: 'Cafe'}, tables: [table]});
+
+        renderComponent({floorImport: {venueId: 'v', create: vi.fn()}});
+        const picker = screen.getByLabelText('Choose floor JSON');
+
+        fireEvent.change(picker, {target: {files: []}});
+        expect(screen.queryByRole('status')).not.toBeInTheDocument();
+        fireEvent.change(picker, {target: {files: [Object.assign(new File([content], 'map.json'), {text: async () => content})]}});
+        expect(await screen.findByText(/1 floor · 1 table\./)).toBeVisible();
+    });
+
+    test('a floor without a height or a grid is not saved', () => {
+        const onSubmit = vi.fn();
+        renderComponent({onSubmit});
+
+        fireEvent.change(screen.getByLabelText(/^Name/), {target: {value: 'Hall'}});
+        fireEvent.change(screen.getByLabelText(/Height/), {target: {value: ''}});
+        fireEvent.change(screen.getByLabelText(/Grid/), {target: {value: ''}});
+        fireEvent.submit(screen.getByLabelText(/^Name/).closest('form')!);
+        expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    test('stays open while the floor is being saved', () => {
+        const onClose = vi.fn();
+        renderComponent({isSubmitting: true, onClose});
+
+        fireEvent.keyDown(screen.getByRole('dialog'), {key: 'Escape'});
+        expect(onClose).not.toHaveBeenCalled();
+    });
 });

@@ -30,6 +30,8 @@ interface FloorDrawingProps {
     statusMap?: Record<string, TableStatus>;
     /** Pixels on screen per pixel of the floor plan. */
     scale: number;
+    /** Clockwise quarter turns in degrees, only applied to the preview. */
+    rotation?: number;
     /** False for a thumbnail, where text would not be readable. */
     showLabels?: boolean;
     /** Tables that blink red, like a found table on the interactive floor. */
@@ -38,8 +40,11 @@ interface FloorDrawingProps {
 }
 
 /** A still picture of a floor in plain HTML, for places that don't need the interactive canvas. */
-function FloorDrawing({floorMap, tables, statusMap, scale, showLabels = true, highlightedTableIds, sx = {}}: FloorDrawingProps) {
+function FloorDrawing({floorMap, tables, statusMap, scale, rotation: viewRotation, showLabels = true, highlightedTableIds, sx = {}}: FloorDrawingProps) {
     const {canvasWidth, canvasHeight} = floorMap;
+    const rotation = viewRotation ?? 0;
+    const sideways = rotation % 180 !== 0;
+    const boxWidth = canvasWidth * scale;
     const boxHeight = canvasHeight * scale;
     /** Without statuses a table on the light theme gets the calm border of the editor. */
     const isPlain = useTheme().palette.mode === 'light' && !statusMap;
@@ -137,6 +142,7 @@ function FloorDrawing({floorMap, tables, statusMap, scale, showLabels = true, hi
             height: rect.height * scale,
             left: (rect.x0 - (rect.round ? rect.width / 2 : 0)) * scale + offsetX,
             top: (rect.y0 - (rect.round ? rect.height / 2 : 0)) * scale + offsetY,
+            rotation: rect.rotation,
             transform: `rotate(${rect.rotation}deg)`,
             transformOrigin: rect.round ? 'center' : 'top left',
             borderRadius: rect.borderRadius,
@@ -157,8 +163,8 @@ function FloorDrawing({floorMap, tables, statusMap, scale, showLabels = true, hi
                 isolation: 'isolate',
                 position: 'relative',
                 width: '100%',
-                maxWidth: canvasWidth * scale,
-                height: boxHeight,
+                maxWidth: sideways ? boxHeight : boxWidth,
+                height: sideways ? boxWidth : boxHeight,
                 border: '1px solid',
                 borderColor: 'borderPrimary',
                 borderRadius: 2,
@@ -166,6 +172,7 @@ function FloorDrawing({floorMap, tables, statusMap, scale, showLabels = true, hi
                 backgroundColor: floorMap.backgroundColor,
             }, ...(Array.isArray(sx) ? sx : [sx])]}
         >
+            <RotatedLayer rotation={rotation} width={boxWidth} height={boxHeight}>
             {(structures ?? []).map((element) => (
                 <StructurePreview
                     key={element.id}
@@ -184,7 +191,10 @@ function FloorDrawing({floorMap, tables, statusMap, scale, showLabels = true, hi
                 width: element.width * scale, height: element.height * scale,
                 transform: `rotate(${element.rotation}deg)`, transformOrigin: 'top left',
                 zIndex: stack.get('decor:' + element.id),
-            }}>{isAreaType(element.type) ? <ZonePreview element={element}/> :
+            }}>{isAreaType(element.type) ? <RotatedLayer rotation={-rotation}
+                width={(sideways ? element.height : element.width) * scale} height={(sideways ? element.width : element.height) * scale}>
+                <ZonePreview element={sideways ? {...element, width: element.height, height: element.width} : element}/>
+            </RotatedLayer> :
                 <DecorThumbnail type={element.type} element={element} stretch defsId={defsId}/>}</div>)}
             {/* Empty state gates on the on-floor set, not the raw
                 doc count: a map with docs but zero tables intersecting
@@ -196,6 +206,7 @@ function FloorDrawing({floorMap, tables, statusMap, scale, showLabels = true, hi
                     sx={{
                         position: 'absolute',
                         inset: 0,
+                        transform: rotation ? `rotate(${-rotation}deg)` : undefined,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -258,6 +269,7 @@ function FloorDrawing({floorMap, tables, statusMap, scale, showLabels = true, hi
                             {showLabels && <span
                                 style={{
                                     position: 'relative',
+                                    transform: viewRotation !== undefined ? `rotate(${-rotation - table.rotation}deg)` : undefined,
                                     color: table.colors.text,
                                     fontWeight: 600,
                                     fontSize: Math.max(8, TABLE_SURFACE.labelSize * scale),
@@ -272,8 +284,19 @@ function FloorDrawing({floorMap, tables, statusMap, scale, showLabels = true, hi
                     </React.Fragment>
                 ))
             )}
+            </RotatedLayer>
         </Box>
     );
+}
+
+/** Turn around the centre so every item's local coordinates stay unchanged. */
+function RotatedLayer({rotation, width, height, children}: React.PropsWithChildren<{rotation: number; width: number; height: number}>) {
+    if (!rotation) return <>{children}</>;
+
+    return <div style={{
+        position: 'absolute', left: '50%', top: '50%', width, height,
+        transform: `translate(-50%, -50%) rotate(${rotation}deg)`,
+    }}>{children}</div>;
 }
 
 export default FloorDrawing;

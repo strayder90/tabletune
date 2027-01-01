@@ -188,6 +188,15 @@ describe('useStartTrial', () => {
         expect(organizationServiceMocks.startTrialMock.mock.calls[0]![0]).toBe('owner-1');
     });
 
+    test('asks for nothing when the free days have begun already, also when somebody presses Retry', async () => {
+        organizationServiceMocks.getOrganizationMock.mockResolvedValue({...waiting, trialStartedAt: new Date().toISOString()});
+        const {result} = renderHook(() => ({trial: useStartTrial(), organization: useOrganization('owner-1').data}), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.organization).toBeTruthy());
+        act(() => result.current.trial.retry());
+        expect(organizationServiceMocks.startTrialMock).not.toHaveBeenCalled();
+    });
+
     test('tries only once per visit when the start is refused', async () => {
         organizationServiceMocks.getOrganizationMock.mockResolvedValue(waiting);
         organizationServiceMocks.startTrialMock.mockRejectedValue(new FirestoreServiceError('firestore/permission-denied', 'No'));

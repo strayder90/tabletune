@@ -9,7 +9,8 @@ import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import type {DecorElement, FloorMap, StructureElement, Table} from '@/types/firestore';
 import type {FloorCanvasProps} from '@modules/floorEditor/types';
 import FloorEditorShell from '@modules/floorEditor/components/FloorEditorShell';
-import {MAX_TABLES} from '@modules/floorEditor/utils/gridUtils';
+import {MAX_DECOR, MAX_TABLES} from '@modules/floorEditor/utils/gridUtils';
+import {MAX_STRUCTURES} from '@modules/floorEditor/utils/structureGeometry';
 import {lightTheme, theme as darkTheme} from '@utils/mui/theme';
 
 const mocks = vi.hoisted(() => ({
@@ -910,5 +911,179 @@ describe('keys', () => {
         setup();
         press('Pan');
         expect(canvas().panMode).toBe(true);
+    });
+});
+
+describe('moving from one tool to the next', () => {
+    const escape = () => fireEvent.keyDown(document.body, {key: 'Escape'});
+    const shift = () => fireEvent.pointerDown(screen.getByTestId('canvas'), {shiftKey: true});
+
+    test.each([
+        ['placing a table', () => dragToFloor('Place Square table', 500, 700)],
+        ['placing a door', () => press('Door')],
+        ['drawing a wall', () => press('Draw wall')],
+        ['choosing a zone', () => press(/Terrace 1 tables/)],
+        ['Escape', escape],
+    ])('measuring ends with %s', (_name, next) => {
+        setup({decorElements: [zone('terrace', 'Terrace', ['a'])]});
+        ['Tables and Seating', 'Structure', 'Zones and Regions', 'Tools'].forEach(openLibrary);
+        press('Measure');
+        expect(canvas().measureMode).toBe(true);
+        next();
+        expect(canvas().measureMode).toBe(false);
+        expect(canvas().measurePoints).toEqual([]);
+    });
+
+    test('Draw wall pressed again puts the tool away', () => {
+        setup();
+        openLibrary('Structure');
+        press('Draw wall');
+        press('Draw wall');
+        expect(canvas().drawStructureType).toBeNull();
+    });
+
+    test('a new wall and a new door are drawn above what is there', () => {
+        setup({structureElements: [{...wall('w', 100, 500), layer: 3}]});
+        openLibrary('Structure');
+        press('Draw wall');
+        act(() => canvas().onDrawStructure?.({x: 100, y: 700}, {x: 400, y: 700}));
+        press('Door');
+        expect(structures().map(({layer}) => layer)).toEqual([3, 4, 5]);
+    });
+
+    test('Select pressed while nothing else is in use keeps the selection', () => {
+        setup();
+        clickTable('a');
+        press('Select');
+        expect(canvas().selectedTableId).toBe('a');
+    });
+
+    test('a tap on the empty floor keeps what was collected with Multi-select', () => {
+        setup();
+        openLibrary('Tools');
+        press('Multi-select');
+        clickTable('a');
+        clickEmptyFloor();
+        expect(canvas().multiSelectedKeys).toEqual(['table:a']);
+    });
+
+    test('Shift starts a selection when there is none, by a click and by a rectangle, and adds to several', () => {
+        setup({decorElements: [decor('chair')]});
+        shift();
+        clickTable('a');
+        expect(canvas().selectedTableId).toBe('a');
+        escape();
+        shift();
+        act(() => canvas().onMarquee?.({x: 90, y: 90, width: 300, height: 100}));
+        expect(canvas().multiSelectedKeys).toEqual(['table:a', 'table:b']);
+        shift();
+        act(() => canvas().onMarquee?.({x: 490, y: 490, width: 100, height: 100}));
+        expect(canvas().multiSelectedKeys).toEqual(['table:a', 'table:b', 'decor:chair']);
+        expect(canvas().dragObjects?.('table:a').map(({key}) => key)).toEqual(['table:a', 'table:b', 'decor:chair']);
+    });
+
+    test('an object that is neither chosen nor in a group moves alone', () => {
+        setup();
+        expect(canvas().dragObjects?.('table:a')).toEqual([]);
+    });
+});
+
+describe('small steps of the editor', () => {
+    test('a table taken out of a drawn zone goes back in without changing the zone', () => {
+        setup({decorElements: [decor('chair'), zone('bar', 'Bar area', [])]});
+        clickDecor('bar');
+        press('Select tables on canvas');
+        act(() => canvas().onZoneDraw?.({x: 40, y: 40, width: 200, height: 200}));
+        clickTable('a');
+        expect(assigned('bar')).toEqual([]);
+        clickTable('a');
+        expect(assigned('bar')).toEqual(['a']);
+        expect(decorations()[1]).toMatchObject({x: 40, y: 40, width: 200, height: 200});
+        clickTable('b');
+        expect(assigned('bar')).toEqual(['a', 'b']);
+        expect(decorations()[0]).toMatchObject({id: 'chair', x: 500, y: 500});
+    });
+
+    test('a circle keeps its size when only its color changes', () => {
+        setup({decorElements: [decor('shapeCircle')]});
+        clickDecor('shapeCircle');
+        type('Fill color HEX', '#112233');
+        expect(decorations()[0]).toMatchObject({width: 60, height: 60, style: {fill: '#112233'}});
+    });
+
+    test('a floor that is full takes no more walls or furniture', () => {
+        setup({structureElements: Array.from({length: MAX_STRUCTURES}, (_, index) => wall(`w${index}`, 100, 500)),
+            decorElements: Array.from({length: MAX_DECOR}, (_, index) => decor('chair', {id: `c${index}`}))});
+        openLibrary('Structure');
+        openLibrary('Tables and Seating');
+        press('Door');
+        press('Place Chair');
+        press('Draw wall');
+        act(() => canvas().onDrawStructure?.({x: 100, y: 700}, {x: 400, y: 700}));
+        expect(structures()).toHaveLength(MAX_STRUCTURES);
+        expect(decorations()).toHaveLength(MAX_DECOR);
+    });
+
+    test('a table is deleted from its properties, which can be folded away', () => {
+        setup();
+        clickTable('a');
+        const heading = button('Properties');
+
+        expect(heading).toHaveAttribute('aria-expanded', 'true');
+        fireEvent.click(heading);
+        expect(heading).toHaveAttribute('aria-expanded', 'false');
+        fireEvent.click(heading);
+        press('Delete table');
+        expect(tables().map(({id}) => id)).toEqual(['b']);
+    });
+
+    test('hiding the properties stops choosing tables for a zone', () => {
+        setup({decorElements: [zone('bar', 'Bar area', [])]});
+        clickDecor('bar');
+        press('Select tables on canvas');
+        press('Toggle properties');
+        expect(canvas().zoneDrawing).toBe(false);
+    });
+
+    test('a role that only changes the furniture can still copy and delete several objects', () => {
+        mocks.bits = new Set(['floors:4']);
+        setup({decorElements: [decor('chair'), decor('sofa', {x: 700})]});
+        fireEvent.keyDown(document.body, {key: 'a', ctrlKey: true});
+        fireEvent.keyDown(document.body, {key: 'd', ctrlKey: true});
+        expect(decorations()).toHaveLength(4);
+        fireEvent.keyDown(document.body, {key: 'Delete'});
+        expect(decorations()).toHaveLength(2);
+        expect(tables()).toHaveLength(2);
+    });
+
+    test('Escape keeps the floor open, and without a page to go back to the editor leads to the floor maps', async () => {
+        const assign = vi.spyOn(window.location, 'assign').mockImplementation(() => undefined);
+
+        setup();
+        type('Floor Name', 'Garden');
+        press('Back to floor maps');
+        fireEvent.keyDown(screen.getByRole('dialog', {name: 'Unsaved changes'}), {key: 'Escape'});
+        expect(assign).not.toHaveBeenCalled();
+        fireEvent.click(await screen.findByRole('button', {name: 'Back to floor maps'}));
+        press('Yes');
+        expect(assign).toHaveBeenCalledWith('/floor-maps');
+    });
+
+    test('on a small screen the library makes room for what is chosen or drawn', () => {
+        useScreen((query) => query === '(max-width: 979px)');
+        setup();
+        const libraryOpen = () => button(/library/).getAttribute('aria-pressed');
+
+        press('Show library');
+        fireEvent.keyDown(document.body, {key: 'a', ctrlKey: true});
+        expect(libraryOpen()).toBe('false');
+        press('Show library');
+        openLibrary('Structure');
+        press('Draw wall');
+        expect(libraryOpen()).toBe('false');
+        press('Toggle properties');
+        press('Toggle properties');
+        expect(button('Toggle properties')).toHaveAttribute('aria-pressed', 'false');
+        expect(libraryOpen()).toBe('false');
     });
 });

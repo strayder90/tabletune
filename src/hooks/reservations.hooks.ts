@@ -40,6 +40,8 @@ interface UpdateReservationVariables {
     data: UpdateReservationInput;
     /** Set when a guest without a table is given one: refused if somebody else was faster. */
     assignScheduled?: AssignScheduledScope;
+    /** The booking as the form showed it, so that what a colleague saved meanwhile is kept. */
+    seen?: ScheduleReservation;
 }
 
 function invalidateReservationQueries(client: QueryClient, reservationId: string): void {
@@ -184,14 +186,14 @@ export function useCreateServiceReservation(): UseMutationResult<string, Firesto
 
 export function useUpdateServiceReservation(): UseMutationResult<
     void, FirestoreServiceError, {reservationId: string; data: UpdateServiceReservationInput; assignScheduled?: {organizationId: string; venueId: string};
-        assignExisting?: {organizationId: string; venueId: string; originalTableId: string | null}}
+        assignExisting?: {organizationId: string; venueId: string; originalTableId: string | null}; seen?: ScheduleReservation}
 > {
     const client = useQueryClient();
 
     return useMutation({
         meta: {speedName: 'Save a changed booking'},
-        mutationFn: ({reservationId, data, assignScheduled, assignExisting}) => showingSaved(client,
-            () => reservationService.updateServiceReservation(reservationId, data, assignScheduled, assignExisting)),
+        mutationFn: ({reservationId, data, assignScheduled, assignExisting, seen}) => showingSaved(client,
+            () => reservationService.updateServiceReservation(reservationId, data, assignScheduled, assignExisting, seen)),
         onSuccess: (_data, {reservationId}) => invalidateReservationQueries(client, reservationId),
     });
 }
@@ -454,8 +456,8 @@ export function useUpdateReservation(): UseMutationResult<
         UpdateReservationVariables
     >({
         meta: {speedName: 'Save a changed booking'},
-        mutationFn: ({reservationId, data, assignScheduled}) => showingSaved(queryClient, () => assignScheduled
-            ? reservationService.updateReservation(reservationId, data, assignScheduled)
+        mutationFn: ({reservationId, data, assignScheduled, seen}) => showingSaved(queryClient, () => assignScheduled || seen
+            ? reservationService.updateReservation(reservationId, data, assignScheduled, seen)
             : reservationService.updateReservation(reservationId, data)),
         onSuccess: (_data, variables) => {
             invalidateReservationQueries(queryClient, variables.reservationId);
@@ -474,14 +476,14 @@ export function useUpdateReservation(): UseMutationResult<
 export function useMoveReservationToWaitingList(): UseMutationResult<
     void,
     FirestoreServiceError,
-    {reservationId: string; extraUpdates?: ExtraReservationUpdates}
+    {reservationId: string; extraUpdates?: ExtraReservationUpdates; seen?: ScheduleReservation}
 > {
     const queryClient = useQueryClient();
 
-    return useMutation<void, FirestoreServiceError, {reservationId: string; extraUpdates?: ExtraReservationUpdates}>({
+    return useMutation<void, FirestoreServiceError, {reservationId: string; extraUpdates?: ExtraReservationUpdates; seen?: ScheduleReservation}>({
         meta: {speedName: 'Free a table'},
-        mutationFn: ({reservationId, extraUpdates}) =>
-            showingSaved(queryClient, () => reservationService.moveReservationToWaitingList(reservationId, extraUpdates)),
+        mutationFn: ({reservationId, extraUpdates, seen}) =>
+            showingSaved(queryClient, () => reservationService.moveReservationToWaitingList(reservationId, extraUpdates, seen)),
         onSuccess: (_data, {reservationId}) => {
             invalidateReservationQueries(queryClient, reservationId);
         },

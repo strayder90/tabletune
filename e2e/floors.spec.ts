@@ -2,44 +2,43 @@ import type {Page} from '@playwright/test';
 
 import {expect, signIn, test} from './restaurant';
 
-test('New Floor Map opens the picker to the right when both sides fit', async ({page, restaurant}) => {
+test('New Floor Map centers the background picker on desktop', async ({page, restaurant}) => {
     await signIn(page, restaurant);
     await page.setViewportSize({width: 1440, height: 900});
     await page.goto('/floor-maps/add');
     const swatch = page.getByRole('button', {name: 'Choose background color'});
     const picker = page.getByRole('dialog', {name: 'Background color'});
 
-    await swatch.focus();
-    const dialog = (await page.getByRole('dialog', {name: 'New Floor Map'}).boundingBox())!;
-
     await swatch.click();
     await expect(picker).toHaveCSS('opacity', '1');
-    await expect.poll(async () => Math.round((await picker.boundingBox())!.x - dialog.x - dialog.width)).toBe(8);
+    await expect.poll(async () => {
+        const panel = (await picker.boundingBox())!;
+
+        return Math.abs(panel.x + panel.width / 2 - 720) <= 1 && Math.abs(panel.y + panel.height / 2 - 450) <= 1;
+    }).toBe(true);
     await picker.getByRole('button', {name: 'Cancel'}).click();
     await expect(swatch).toBeFocused();
 });
 
-test('phone color picker follows the swatch and keeps Apply above the navigation', async ({page, restaurant}) => {
+test('Edit Floor Map centers the phone picker above navigation even after resizing', async ({page, restaurant}) => {
     await signIn(page, restaurant);
     await page.setViewportSize({width: 390, height: 844});
-    await page.goto('/floor-maps/add');
+    await page.goto(`/floor-maps/${restaurant.floorId}/edit`);
     const swatch = page.getByRole('button', {name: 'Choose background color'});
     const picker = page.getByRole('dialog', {name: 'Background color'});
 
-    await swatch.scrollIntoViewIfNeeded();
-    const button = (await swatch.boundingBox())!;
-
     await swatch.click();
     await expect.poll(async () => {
-        const panel = await picker.boundingBox();
+        const panel = (await picker.boundingBox())!;
 
-        return panel && Math.round(Math.max(button.y - panel.y - panel.height, panel.y - button.y - button.height));
-    }).toBe(8);
+        return Math.abs(panel.x + panel.width / 2 - 195) <= 1 && Math.abs(panel.y + panel.height / 2 - 384) <= 1;
+    }).toBe(true);
     await page.setViewportSize({width: 360, height: 640});
     await expect.poll(async () => {
         const panel = await picker.boundingBox();
 
-        return panel && panel.x >= 15 && panel.x + panel.width <= 345 && panel.y >= 15 && panel.y + panel.height <= 640 - 76;
+        return panel && Math.abs(panel.x + panel.width / 2 - 180) <= 1 && Math.abs(panel.y + panel.height / 2 - 282) <= 1
+            && panel.y >= 15 && panel.y + panel.height <= 640 - 76;
     }).toBe(true);
     await picker.getByLabel('HEX', {exact: true}).fill('#fe4365');
     const apply = picker.getByRole('button', {name: 'Apply'});

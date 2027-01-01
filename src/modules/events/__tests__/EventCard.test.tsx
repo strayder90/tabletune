@@ -353,4 +353,11 @@ describe('EventCard', () => {
             expect(screen.queryByLabelText('Event options')).not.toBeInTheDocument();
         });
     });
+
+    test('an event without an end shows only when it starts', () => {
+        mockUsePermissionGate.mockReturnValue(createDenyAllGate());
+        render(<ThemeProvider><EventCard event={{...mockEvent, endTime: ''}} /></ThemeProvider>);
+
+        expect(screen.getByText('22:00')).toBeInTheDocument();
+    });
 });

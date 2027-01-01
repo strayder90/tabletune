@@ -60,6 +60,22 @@ describe('the floor maps of a venue', () => {
         expect(db().list('tables')).toHaveLength(2);
     });
 
+    test('a venue with two storeys gets both at once, and a floor map gets its second one later', async () => {
+        app = await openApp('/floor-maps/add');
+        type(/Name/, 'Loft');
+        await press('2 floors');
+        await press('Create');
+        await noDialog();
+        expect(named('Loft')).toMatchObject({secondLevel: {canvasWidth: expect.any(Number), canvasHeight: expect.any(Number)}});
+
+        await choose('Hall', 'Edit');
+        expect(named('Hall')).not.toHaveProperty('secondLevel');
+        await press('2 floors');
+        await press('Save');
+        await noDialog();
+        expect(named('Hall')).toMatchObject({canvasWidth: 1000, secondLevel: {canvasWidth: 1000, canvasHeight: 700}});
+    });
+
     test('there is only one main floor: a new one takes the place of the old one', async () => {
         app = await openApp('/floor-maps');
         await choose('Terrace', 'Activate');
@@ -177,4 +193,15 @@ describe('who may change floor maps', () => {
         expect(screen.queryByText('Elsewhere')).not.toBeInTheDocument();
         expect(screen.queryByText('Foreign')).not.toBeInTheDocument();
     });
+});
+
+test('the library of the editor shows what fits the search', async () => {
+    app = await openApp('/floor-maps/floors/hall/edit');
+    const library = within(await screen.findByTestId('library-sidebar'));
+
+    fireEvent.change(library.getByLabelText('Search elements'), {target: {value: 'window'}});
+    expect(library.getByRole('button', {name: /Window/})).toBeInTheDocument();
+    expect(library.queryByRole('button', {name: /Door/})).not.toBeInTheDocument();
+    fireEvent.change(library.getByLabelText('Search elements'), {target: {value: 'nothing like that'}});
+    expect(library.queryByRole('button', {name: /Window/})).not.toBeInTheDocument();
 });

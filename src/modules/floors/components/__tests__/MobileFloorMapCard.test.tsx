@@ -313,4 +313,11 @@ describe('MobileFloorMapCard', () => {
         renderComponent({floorMap: createMockFloorMap({name: 'Terrace'})});
         expect(screen.queryByLabelText('Actions for Terrace')).not.toBeInTheDocument();
     });
+
+    test('a floor without a size shows a dash instead of zero', () => {
+        renderComponent({floorMap: createMockFloorMap({canvasWidth: 0, canvasHeight: 0})});
+
+        expect(screen.queryByText(/0 × 0/)).not.toBeInTheDocument();
+        expect(screen.getAllByText('—').length).toBeGreaterThan(0);
+    });
 });

@@ -33,4 +33,23 @@ describe('shape inspector', () => {
         expect(change).not.toHaveBeenCalled();
         expect(opacity).toHaveValue(50);
     });
+
+    test.each([['shapeDirection', 'N'], ['shapeText', 'Text label']] as const)('a %s without a text gets its usual one', (type, usual) => {
+        const change = vi.fn();
+
+        render(<ShapeInspector element={{...label, type, name: undefined}} onChange={change}/>);
+        const text = screen.getByLabelText('Label text');
+        expect(text).toHaveValue(usual);
+        fireEvent.change(text, {target: {value: ' '}});
+        fireEvent.blur(text);
+        expect(text).toHaveValue(usual);
+    });
+
+    test('leaving a number as it was changes nothing', () => {
+        const change = vi.fn();
+
+        render(<ShapeInspector element={label} onChange={change}/>);
+        fireEvent.blur(screen.getByLabelText('Opacity (%)'));
+        expect(change).not.toHaveBeenCalled();
+    });
 });

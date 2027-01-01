@@ -84,13 +84,95 @@ test('what somebody types stays in the form while a colleague changes the same b
     expect(await restaurant.stored('reservations')).toEqual([expect.objectContaining({notes: 'Window seat'})]);
 });
 
-test('KNOWN DEFECT: saving a note does not undo the number of guests that a colleague changed meanwhile', async ({page, secondDevice: other, restaurant}) => {
+test('saving a note does not undo the number of guests that a colleague changed meanwhile', async ({page, secondDevice: other, restaurant}) => {
     await changeTogether(page, other, restaurant);
     await editForm(page).getByRole('button', {name: 'Save'}).click();
     await expect(editForm(page)).toBeHidden();
-    // A defect of the app, not of the test: the form saves every field, also those nobody touched. Once it is repaired, this line has to go.
-    test.fail();
     expect(await restaurant.stored('reservations')).toEqual([expect.objectContaining({notes: 'Window seat', guestsCount: 4})]);
+});
+
+/** The colleague has saved four guests, and here three were entered. */
+async function decideForThree(page: Page, restaurant: Restaurant): Promise<void> {
+    await editForm(page).getByRole('button', {name: 'Save'}).click();
+    await expect(editForm(page).getByRole('alert')).toContainText('A colleague changed the number of guests to 4. Save again to use your version instead.');
+    expect(await restaurant.stored('reservations')).toEqual([expect.objectContaining({guestsCount: 4})]);
+    await expect(editForm(page).getByRole('spinbutton', {name: 'Guests'})).toHaveValue('3');
+
+    await editForm(page).getByRole('button', {name: 'Save'}).click();
+    await expect(editForm(page)).toBeHidden();
+    expect(await restaurant.stored('reservations')).toEqual([expect.objectContaining({guestsCount: 3, tableId: restaurant.tableId})]);
+}
+
+test('when both changed the number of guests, the second one is asked before it is replaced', async ({page, secondDevice: other, restaurant}) => {
+    await changeTogether(page, other, restaurant);
+    await editForm(page).getByRole('spinbutton', {name: 'Guests'}).fill('3');
+    await decideForThree(page, restaurant);
+    expect(await restaurant.stored('reservations')).toEqual([expect.objectContaining({notes: 'Window seat'})]);
+});
+
+test('the form on the floor plan keeps the changes of a colleague too, and asks about the same field', async ({page, secondDevice: other, restaurant}) => {
+    const eventId = await restaurant.addEvent({name: 'Jazz night', startsIn: 24});
+
+    await restaurant.book('Eve Night', {eventId, startsIn: 24});
+    await signIn(page, restaurant);
+    await signInMember(other, await restaurant.addMember({kind: 'hostess'}));
+
+    for (const device of [page, other]) {
+        await device.goto(`/operations/events/${eventId}/floors/${restaurant.floorId}`);
+        await openTheTable(device);
+        await device.getByRole('dialog', {name: 'Reservation Details'}).getByRole('button', {name: 'Edit reservation'}).click();
+    }
+    await editForm(page).getByRole('spinbutton', {name: 'Guests'}).fill('3');
+    await editForm(other).getByRole('textbox', {name: 'Notes'}).fill('Window seat');
+    await editForm(other).getByRole('spinbutton', {name: 'Guests'}).fill('4');
+    await editForm(other).getByRole('button', {name: 'Save'}).click();
+    await expect(editForm(other)).toBeHidden();
+    // What nobody touched here follows the colleague at once.
+    await expect(editForm(page).getByRole('textbox', {name: 'Notes'})).toHaveValue('Window seat');
+
+    await decideForThree(page, restaurant);
+    expect(await restaurant.stored('reservations')).toEqual([expect.objectContaining({notes: 'Window seat'})]);
+});
+
+test('two people who activate a floor in the same moment leave exactly one in use', async ({page, secondDevice: other, restaurant}) => {
+    const inUse = async () => (await restaurant.stored('floorMaps')).filter(({activeMap}) => activeMap).map(({name}) => name);
+    const activate = async (device: Page, floor: string) => {
+        await device.getByRole('button', {name: `Actions for ${floor}`, exact: true}).click();
+
+        return device.getByRole('menuitem', {name: 'Activate'});
+    };
+
+    await signIn(page, restaurant);
+    await signIn(other, restaurant);
+    await page.goto('/floor-maps');
+
+    for (const name of ['Terrace', 'Cellar']) {
+        await page.getByRole('button', {name: 'Add Floor'}).click();
+        const form = page.getByRole('dialog', {name: 'New Floor Map'});
+
+        await form.getByRole('textbox', {name: 'Name', exact: true}).fill(name);
+        await form.getByRole('button', {name: 'Create'}).click();
+        await expect(form).toBeHidden();
+    }
+    await other.goto('/floor-maps');
+
+    // The same floor: the second press must not switch it off again.
+    const same = [await activate(page, 'Terrace'), await activate(other, 'Terrace')];
+
+    await Promise.all(same.map((button) => button.click()));
+    for (const device of [page, other]) await expect(device.getByText('Floor map status updated')).toBeVisible();
+    expect(await inUse()).toEqual(['Terrace']);
+
+    for (const device of [page, other]) {
+        await device.reload();
+        await expect(device.getByRole('row', {name: /Terrace Active/})).toBeVisible();
+    }
+    const different = [await activate(page, 'Cellar'), await activate(other, 'Dining Room')];
+
+    await Promise.all(different.map((button) => button.click()));
+    for (const device of [page, other]) await expect(device.getByText('Floor map status updated')).toBeVisible();
+    expect(await inUse()).toHaveLength(1);
+    expect(await inUse()).not.toContain('Terrace');
 });
 
 test('a save that is refused because the right was taken away stores nothing and keeps what was typed', async ({page, secondDevice: owner, restaurant}) => {

@@ -9,6 +9,7 @@ import {
     ACTIVE_RESERVATION_STATUSES, bookingInterval, holdsSameTime, isTableTaken, keepsTable, requestedInterval, withoutUnclaimedTable,
     type TableBookingInterval,
 } from '@/services/reservation-availability';
+import {ownChanges} from '@/services/ownChanges';
 import {FirestoreServiceError, isConnectionError, isPermissionDeniedError, mapToFirestoreServiceError, UNCONFIRMED_CODE} from '@/services/errors';
 import {getEventWindow, isGuestPresent} from '@/utils/operations';
 
@@ -61,7 +62,10 @@ function validateServiceBooking(reservation: ScheduleReservation): void {
 }
 
 /** What to write to a booking whose guests did not come in time, so that the stored one also leaves its table. */
-function changesOfUnclaimed(stored: ScheduleReservation, changes: Changes): Changes {
+function changesOfUnclaimed(stored: ScheduleReservation, changes: Changes, seen?: ScheduleReservation): Changes {
+    // The form was opened before the guests were too late, and still shows their table.
+    if (seen?.tableId && seen.tableId === stored.tableId) return {tableId: stored.tableId, status: stored.status, ...changes};
+
     // Guests who come after all ask for the table they had.
     if (isGuestPresent(changes) && changes.tableId === undefined) return {...changes, tableId: stored.tableId};
 
@@ -69,6 +73,14 @@ function changesOfUnclaimed(stored: ScheduleReservation, changes: Changes): Chan
     if (changes.tableId === stored.tableId && changes.status === 'confirmed' && stored.status === 'pending') return {...changes, status: 'pending'};
 
     return {tableId: null, status: 'waiting', ...changes};
+}
+
+/** Leaves out what was not changed in the form, see `ownChanges`. Guests who are to sit down need the table the form shows. */
+function changesOfForm(changes: Changes, seen: ScheduleReservation, stored: ScheduleReservation, before: ScheduleReservation): Changes {
+    const {status} = changes;
+    const needsTable = status !== undefined && status !== seen.status && status !== 'waiting' && ACTIVE_RESERVATION_STATUSES.includes(status);
+
+    return ownChanges(changes, seen, [stored, before], needsTable && changes.tableId && !stored.tableId ? ['tableId'] : []);
 }
 
 /** Gives a table to a booking that has none yet: of this event, or of the restaurant without an `eventId`. */
@@ -98,6 +110,8 @@ export function observeSavedReservations(observer: (saved: SavedReservation) => 
 }
 
 type WriteRequest = {create: CreateData} | {id: string; changes: Changes; assignScheduled?: AssignScheduledScope;
+    /** The booking as the form showed it. With it, what a colleague saved meanwhile is kept. */
+    seen?: ScheduleReservation;
     assignExisting?: {organizationId: string; venueId: string; originalTableId: string | null}} | {id: string; free: true} | {id: string; remove: true};
 
 const isRefusal = (error: unknown) => isPermissionDeniedError(mapToFirestoreServiceError(error, ''));
@@ -240,8 +254,14 @@ async function writeOnce(ref: DocumentReference, request: WriteRequest, progress
         let operation = !('free' in request) ? request : {id: request.id, changes: isGuestPresent(before!)
             ? {status: 'completed' as const} : {status: 'waiting' as const, tableId: null}};
 
+        const seen = 'changes' in request ? request.seen : undefined;
+
+        if (seen && 'changes' in operation) {
+            operation = {...operation, changes: changesOfForm(operation.changes, seen, stored!, before!)};
+        }
+
         if (before !== stored && 'changes' in operation) {
-            operation = {...operation, changes: changesOfUnclaimed(stored!, operation.changes)};
+            operation = {...operation, changes: changesOfUnclaimed(stored!, operation.changes, seen)};
         }
 
         // Completing a restaurant booking releases only its own table assignment.

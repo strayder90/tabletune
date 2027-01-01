@@ -4,6 +4,7 @@ import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {render, screen} from '@testing-library/react';
 import type {PanBoundsConfig, TableShapeProps} from '@modules/floorEditor/types';
 import TableShape from '@modules/floorEditor/components/TableShape';
+import {ViewRotation} from '@modules/floorEditor/utils/viewRotation';
 import {TABLE_SURFACE} from '@modules/floorEditor/utils/tableUtils';
 /* eslint-enable import/order */
 
@@ -561,6 +562,20 @@ describe('TableShape', () => {
             const texts = document.querySelectorAll('text');
 
             expect(texts[0]).toHaveAttribute('data-font-style', 'bold');
+        });
+
+        test('the label stays upright on a rotated phone without changing the table angle', () => {
+            render(<ViewRotation.Provider value={90}>
+                <TableShape {...createTableProps({label: 'T8', rotation: 45, width: 100, height: 80, shape: 'rectangle'})} />
+            </ViewRotation.Provider>);
+
+            expect(screen.getByTestId('konva-group')).toHaveAttribute('data-rotation', '45');
+            const label = document.querySelector('text');
+
+            expect(label).toHaveAttribute('data-rotation', '-135');
+            expect(label).toHaveAttribute('data-font-size', '18');
+            expect(label).toHaveAttribute('data-x', '50');
+            expect(label).toHaveAttribute('data-y', '40');
         });
 
         test('label Text uses the editor font size', () => {

@@ -48,10 +48,12 @@ export function screenToCanvas(
 /** Centres the room in the container, with a small margin around it. */
 export function computeFitTransform(
     container: {width: number; height: number},
-    room: {width: number; height: number}
+    room: {width: number; height: number},
+    inset?: number
 ): TransformState {
-    const fitScale = Math.min(container.width / room.width, container.height / room.height) * 0.9;
-    const scale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, fitScale));
+    const fitScale = inset === undefined ? Math.min(container.width / room.width, container.height / room.height) * 0.9
+        : Math.min(Math.max(1, container.width - inset * 2) / room.width, Math.max(1, container.height - inset * 2) / room.height);
+    const scale = Math.min(MAX_ZOOM, inset === undefined ? Math.max(MIN_ZOOM, fitScale) : fitScale);
 
     return {
         x: (container.width - room.width * scale) / 2,

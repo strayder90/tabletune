@@ -39,6 +39,7 @@ export const CATALOG = {
     'TT-RES-003': entry('conflict', 'Somebody else has changed, moved or deleted this reservation. Look at the list to see the latest reservations.', {...WARNING, title: 'Reservation no longer available'}),
     'TT-RES-004': entry('validation', 'Check the date, the time and the number of guests.', WARNING),
     'TT-RES-005': entry('validation', 'The reservation doesn’t fit the chosen venue, event or table. Close this form and open it again.'),
+    'TT-RES-006': entry('conflict', 'A colleague saved something else in the same place. Save again to use your version instead.', {...WARNING, title: 'A colleague changed this too'}),
     'TT-GST-001': entry('database', 'The reservation is saved, but the details of the guest were not. Save again to repeat only that.', {title: 'Guest details weren’t saved'}),
     'TT-TBL-001': entry('conflict', 'A table with reservations can’t be deleted.', {...WARNING, title: 'This table has reservations'}),
     'TT-TBL-002': entry('validation', 'Every table of a floor needs a name of its own.', WARNING),

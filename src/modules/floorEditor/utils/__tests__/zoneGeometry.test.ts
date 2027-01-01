@@ -10,6 +10,10 @@ const table: Table = {id: 't1', venueId: 'v', floorMapId: 'f', label: 'T1', shap
     positionX: 100, positionY: 100, width: 80, height: 40, rotation: 90, createdAt: '', updatedAt: ''};
 
 describe('zone assignments', () => {
+    test.each([[90, 5, 172, 164], [180, 242, 175, 234], [270, 245, 8, 164]])(
+        'keeps text at the visible top of a zone after a %i degree turn', (angle, x, y, width) => {
+            expect(zoneLabelLayout(zone, 250, 180, angle)).toMatchObject({x, y, width, align: 'left'});
+        });
     test('keeps drawn boundaries and applies label alignment, size and opacity', () => {
         const drawn: DecorElement = {...zone, x: 20, y: 30, width: 250, height: 180,
             style: {fontSize: 24, opacity: 0.4}, zone: {...zone.zone!, boundsMode: 'drawn', labelPosition: 'center'}};
@@ -52,5 +56,28 @@ describe('zone assignments', () => {
         expect(bounds?.height).toBeCloseTo(124);
         expect(zoneStats(zone, [table])).toEqual({count: 1, capacity: 6});
         expect(zoneBounds(zone, [{...table, positionX: null}], 900, 700)).toBeNull();
+    });
+});
+
+describe('tables that are not where a zone expects them', () => {
+    const rect = {x: 0, y: 0, width: 300, height: 300};
+
+    test('a table without a place belongs to no drawn zone, and one without an angle counts as straight', () => {
+        const unplaced = {...table, id: 'waiting', positionX: null, positionY: null};
+        const straight = {...table, rotation: undefined as unknown as number};
+
+        expect(inspectZoneRectangle(rect, 'z1', [], [unplaced, straight], 900, 700).tableIds).toEqual(['t1']);
+        expect(zoneBounds(zone, [straight], 900, 700)).toMatchObject({width: 112, height: 84});
+    });
+
+    test('a zone has no outline while all of its tables are outside the room', () => {
+        expect(zoneBounds(zone, [{...table, positionX: 2000}], 900, 700)).toBeNull();
+    });
+
+    test('a locked zone takes and loses no table', () => {
+        const locked = [{...zone, locked: true}];
+
+        expect(toggleZoneTable(locked, 'z1', 't1')).toBe(locked);
+        expect(toggleZoneTable(locked, 'z1', 't2')).toBe(locked);
     });
 });

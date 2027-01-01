@@ -92,7 +92,7 @@ All service functions are in `src/services/` and share:
 | `getActiveFloorMap(venueId)`        | `FloorMap \| null` | Query where `activeMap === true`                   |
 | `createFloorMap(data)`              | `string`           | Auto-ID via `addDoc`, default `activeMap: false`   |
 | `updateFloorMap(id, data)`          | `void`             |                                                    |
-| `setActiveFloorMap(venueId, mapId)` | `void`             | Batch write — deactivates others, activates target |
+| `setActiveFloorMap(venueId, mapId, isActive)` | `void` | Transaction over all floors of the venue: sets the target, switches the others off |
 | `deleteFloorMap(id)`                | `void`             | Guard: throws `floor-map-in-use` if referenced by any event (direct `events.floorMapSnapshotId` or snapshot `eventFloorMaps.originalFloorMapId`) |
 
 ---

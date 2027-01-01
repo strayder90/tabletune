@@ -613,7 +613,7 @@ describe('useMoveReservationToWaitingList', () => {
             await result.current.mutateAsync({reservationId: 'res-1'});
         });
 
-        expect(reservationService.moveReservationToWaitingList).toHaveBeenCalledWith('res-1', undefined);
+        expect(reservationService.moveReservationToWaitingList).toHaveBeenCalledWith('res-1', undefined, undefined);
     });
 
     test('forwards extraUpdates to the service', async () => {
@@ -624,10 +624,10 @@ describe('useMoveReservationToWaitingList', () => {
         const extraUpdates = {guestsCount: 6, notes: 'Window seat'};
 
         await act(async () => {
-            await result.current.mutateAsync({reservationId: 'res-1', extraUpdates});
+            await result.current.mutateAsync({reservationId: 'res-1', extraUpdates, seen: mockReservation as Reservation});
         });
 
-        expect(reservationService.moveReservationToWaitingList).toHaveBeenCalledWith('res-1', extraUpdates);
+        expect(reservationService.moveReservationToWaitingList).toHaveBeenCalledWith('res-1', extraUpdates, mockReservation);
     });
 
     test('propagates service error', async () => {
@@ -1031,6 +1031,6 @@ test('giving a scheduled booking its table says for which venue, so a table give
     const {result} = renderHook(() => useUpdateReservation(), {wrapper: createWrapper()});
     const assignScheduled = {organizationId: 'org-1', venueId: 'venue-1'};
 
-    await act(() => result.current.mutateAsync({reservationId: 'res-1', data: {tableId: 'table-2'}, assignScheduled}));
-    expect(reservationService.updateReservation).toHaveBeenCalledExactlyOnceWith('res-1', {tableId: 'table-2'}, assignScheduled);
+    await act(() => result.current.mutateAsync({reservationId: 'res-1', data: {tableId: 'table-2'}, assignScheduled, seen: mockReservation as Reservation}));
+    expect(reservationService.updateReservation).toHaveBeenCalledExactlyOnceWith('res-1', {tableId: 'table-2'}, assignScheduled, mockReservation);
 });

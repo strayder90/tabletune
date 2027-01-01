@@ -279,18 +279,15 @@ export function useFloorMaps(): UseFloorMapsReturn {
 
             // Optimistic update: toggle the target map; a new main floor replaces the old one
             const queryKey = floorMapKeys.byVenue(venueId!, organizationId ?? '');
-            const previous = queryClient.getQueryData(queryKey);
+            const previous = queryClient.getQueryData<FloorMap[]>(queryKey);
+            // The opposite of what the button showed, whatever a colleague has done since.
+            const isActive = !previous?.find((m) => m.id === mapId)?.activeMap;
 
-            queryClient.setQueryData(queryKey, (old: FloorMap[] | undefined) => {
-                if (!old) return old;
-
-                const activating = !old.find((m) => m.id === mapId)?.activeMap;
-
-                return old.map((m) => m.id === mapId ? {...m, activeMap: activating} : activating ? {...m, activeMap: false} : m);
-            });
+            queryClient.setQueryData(queryKey, (old: FloorMap[] | undefined) =>
+                old?.map((m) => m.id === mapId ? {...m, activeMap: isActive} : isActive ? {...m, activeMap: false} : m));
 
             setActiveMutation.mutate(
-                {venueId: venueId ?? '', mapId, organizationId: organizationId ?? ''},
+                {venueId: venueId ?? '', mapId, organizationId: organizationId ?? '', isActive},
                 {
                     onSuccess: () => {
                         setSuccessMessage('Floor map status updated');

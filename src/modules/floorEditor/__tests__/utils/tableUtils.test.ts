@@ -506,3 +506,10 @@ describe('LIBRARY_TABLE_TEMPLATES', () => {
         }
     });
 });
+
+test('guests who have arrived only count as seated where nobody checks them in', () => {
+    const arrived = [{tableId: 't1', status: 'arrived' as const}];
+
+    expect(deriveTableStatusMap(arrived)).toEqual({t1: 'occupied'});
+    expect(deriveTableStatusMap(arrived, true)).toEqual({t1: 'reserved'});
+});

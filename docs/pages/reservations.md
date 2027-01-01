@@ -735,8 +735,8 @@ Creates Reservation document with auto-ID. No table doc mutation.
 | `getReservationsByGuest(guestId)`                   | `Reservation[]`       | Guest history                             |
 | `createReservation(data)`                           | `string` (new ID)     | Auto-ID                                   |
 | `createReservationWithTableAssignment(data)`        | `string` (new ID)     | Creates reservation only (no table write) |
-| `updateReservation(id, data)`                       | `void`                | Partial update (no table sync)            |
-| `moveReservationToWaitingList(id, extraUpdates?)` | `void`                | Sets `waiting` + `tableId: null` (detach); `extraUpdates` preserves non-lifecycle edit fields in the same write |
+| `updateReservation(id, data, assignScheduled?, seen?)` | `void`             | Partial update (no table sync). `seen`: see [Two people change one booking](#two-people-change-one-booking) |
+| `moveReservationToWaitingList(id, extraUpdates?, seen?)` | `void`                | Sets `waiting` + `tableId: null` (detach); `extraUpdates` preserves non-lifecycle edit fields in the same write |
 | `updateReservationWithTableSync(id, status)`        | `void`                | Updates reservation only (no table write) |
 | `deleteReservation(id)`                             | `void`                |                                           |
 
@@ -759,11 +759,27 @@ Creates Reservation document with auto-ID. No table doc mutation.
 
 > **Note:** Table cache is NOT invalidated on reservation mutations — table status is derived from reservations
 
+## Two People Change One Booking
+
+Who does what is agreed in the team. The app only makes sure that nothing is lost by accident.
+
+- **Different fields:** both changes are kept. A form sends the booking as it was last shown (`seen`), and the save leaves out every
+  field that is still the same there.
+- **The same field:** nothing is saved. The form says what the colleague entered, such as "A colleague changed the number of guests to
+  4. Save again to use your version instead.", and keeps what was typed. Saving again is the decision.
+- **Both entered the same:** there is nothing to ask.
+- Date, start and end count as one field, and so do first and last name.
+- It works the same in the restaurant form, in the form on the floor plan, and for the contact details of the guest.
+
+The comparison is in `services/ownChanges.ts` and runs inside the transaction of the save, so it costs no extra read for a booking. The
+sentence comes from `reservations/utils/colleagueChanges.ts`, and `hooks/useSeenRecord.ts` remembers what people saw in a form on live data.
+
 ## Edge Cases
 
 - **No table assigned:** `tableId` is `null` until `createReservationWithTableAssignment` or manual assignment
 - **Concurrent assignment:** two people who give the same table to different guests at the same moment. Only one gets it: the
   lock of the table refuses the other, who reads that the table is already reserved
+- **Two people edit one booking:** see [below](#two-people-change-one-booking)
 - **Invalid transition:** Service throws if status change violates the lifecycle rules
 - **Empty results:** All `get*` functions return `[]` when no reservations exist
 - **Org id unavailable (active venue not loaded / read failed):** the scoped queries stay inactive; guest names fall

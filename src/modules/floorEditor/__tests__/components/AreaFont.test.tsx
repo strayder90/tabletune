@@ -97,3 +97,46 @@ test('a zone without a name of its own can be found and hidden by the name that 
     rerender(library('nothing like it'));
     expect(screen.getByText('No zones found.')).toBeInTheDocument();
 });
+
+test('a zone without a name shows what it is, and a hidden or damaged one is not drawn', () => {
+    const props = {selected: false, roomWidth: 800, roomHeight: 600};
+    const chair = {...area, type: 'chair' as const};
+
+    render(<>
+        <ZoneBoundary {...props} element={{...area, name: ''}} bounds={area}/>
+        <DecorObject {...props} element={{...area, name: ''}} step={12} editor={false}/>
+        <ZoneBoundary {...props} element={chair} bounds={area}/>
+        <DecorObject {...props} element={{...area, zone: {...area.zone!, visible: false}}} step={12} editor={false}/>
+    </>);
+
+    expect(screen.getAllByText('VIP Area')).toHaveLength(2);
+    expect(screen.queryByText('Balcony')).not.toBeInTheDocument();
+});
+
+test.each([['left', 'start', 10], ['center', 'middle', 60], ['right', 'end', 110]] as const)(
+    'a text label that is aligned %s stays so in a preview', (textAlign, anchor, x) => {
+        const label: DecorElement = {...area, zone: undefined, type: 'shapeText', name: 'Entrance', width: 120, height: 40, style: {textAlign}};
+
+        render(<DecorThumbnail type='shapeText' element={label} stretch/>);
+        const text = screen.getByText('Entrance');
+
+        expect(text).toHaveAttribute('text-anchor', anchor);
+        expect(Math.abs(Number(text.getAttribute('x')) - x)).toBeLessThanOrEqual(10);
+    }
+);
+
+test('a zone is recolored, and a table of a zone without a name says that it belongs to another one', () => {
+    const change = vi.fn();
+    const table = {id: 't', venueId: 'v', floorMapId: 'f', label: 'T1', shape: 'square', capacity: 2, positionX: 10, positionY: 10, width: 40, height: 40,
+        rotation: 0, createdAt: '', updatedAt: ''} as const;
+    const other: DecorElement = {...area, id: 'other', name: '', zone: {...area.zone!, tableIds: ['t']}};
+
+    render(<ZoneInspector element={area} zones={[area, other]} tables={[table]} assigning={false} onChange={change} onToggleTable={vi.fn()} onAssignMode={vi.fn()}/>);
+    const color = screen.getByLabelText('Zone color HEX');
+
+    fireEvent.change(color, {target: {value: '#112233'}});
+    fireEvent.blur(color);
+    expect(change).toHaveBeenLastCalledWith('vip', {zone: expect.objectContaining({color: '#112233', tableIds: []})});
+    fireEvent.click(screen.getByRole('button', {name: 'Select tables from list'}));
+    expect(screen.getByLabelText('T1 · Another zone')).toBeDisabled();
+});

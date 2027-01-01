@@ -57,4 +57,10 @@ describe('the guests of a day', () => {
         expect(dialog.getByText('VIP × 2')).toBeInTheDocument();
         expect(dialog.getByText('Birthday')).toBeInTheDocument();
     });
+
+    test('counts a tag that this version does not know too', () => {
+        open([service('a', '10:00', {tag: 'Regular'}), service('b', '11:00', {tag: 'Regular'})]);
+
+        expect(screen.getByText('Regular × 2')).toBeInTheDocument();
+    });
 });

@@ -93,7 +93,7 @@ function EventFloorPage(): React.JSX.Element {
         canvasData, venueId, floorMapId, floorMap, liveTables, tableId ?? highlightFromUrl);
 
     // Canvas setup
-    const {viewport, containerSize, fitToScreen} = useFloorMapViewport(canvasProps.roomWidth, canvasProps.roomHeight);
+    const {viewport, containerSize, fitToScreen, rotate} = useFloorMapViewport(canvasProps.roomWidth, canvasProps.roomHeight, floorMapId, level);
 
     // ── Event & reservation data ──
     const organizationId = eventForFloor?.organizationId ?? floorMap?.organizationId ?? '';
@@ -541,7 +541,7 @@ function EventFloorPage(): React.JSX.Element {
                     title={eventForFloor?.name || ''}
                     description='View, manage and organize all your tables.'
                     onBack={() => navigate('/operations/events')}
-                    onRecenter={fitToScreen}
+                    onRotate={rotate} onRecenter={fitToScreen}
                     onOpenMenu={toggleDrawer}
                     dividerSpacing={2}
                     actions={showsFloor && (

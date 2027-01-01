@@ -1519,7 +1519,7 @@ describe('FloorCanvas', () => {
             expect(tapTwice(700)).toBe(0.35);
         });
 
-        test.fails('KNOWN DEFECT: stay two single taps when the phone corrects its clock between them', () => {
+        test('stay two single taps when the phone corrects its clock between them', () => {
             expect(tapTwice(700, -1000)).toBe(0.35);
         });
     });
@@ -1825,6 +1825,41 @@ describe('FloorCanvas', () => {
             touch('touchstart', [100, 100]);
             touch('touchmove', [160, 100]);
             expect(transformRef.current.x).toBe(moved);
+        });
+
+        test('double taps hit a table before zooming and reset to the turned bounds on empty space', () => {
+            const content = document.createElement('div');
+            const hit = vi.fn().mockReturnValueOnce({}).mockReturnValue(null);
+            const target = vi.spyOn(document, 'elementFromPoint').mockReturnValue(content);
+
+            vi.spyOn(content, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 100, 800, 600));
+            try {
+                const {touch, transformRef} = setup({editor: false, viewRotation: 90,
+                    panBoundsConfig: {roomWidth: 1305, roomHeight: 900, padding: 50, fitInset: 8}}, {content, getIntersection: hit});
+                const tap = () => touch('touchstart', [200, 150]);
+
+                tap();
+                tap();
+                expect(hit).toHaveBeenCalledWith({x: 190, y: 50});
+                expect(transformRef.current.scale).toBe(1);
+                tap();
+                tap();
+                expect(transformRef.current.scale).toBeCloseTo(784 / 1305);
+                expect(transformRef.current.x).toBeCloseTo(8);
+            } finally {
+                target.mockRestore();
+            }
+        });
+
+        test('pinching a turned floor keeps the point below the header under both fingers', () => {
+            const content = document.createElement('div');
+
+            vi.spyOn(content, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 100, 800, 600));
+            const {touch, transformRef} = setup({editor: false, viewRotation: 90}, {content});
+
+            touch('touchstart', [200, 150], [300, 150]);
+            touch('touchmove', [150, 150], [350, 150]);
+            expect(transformRef.current).toEqual({x: -240, y: -50, scale: 2});
         });
 
         test('one finger next to the objects moves the floor', () => {

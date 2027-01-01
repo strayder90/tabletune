@@ -342,4 +342,11 @@ describe('ScheduleGrid', () => {
         expect(screen.getByRole('button', {name: 'Ada Lee, 1 guest, 00:00'})).toBeInTheDocument();
         expect(screen.queryByText('Late Guest')).not.toBeInTheDocument();
     });
+
+    test('a venue without tables and a day without hours show an empty grid instead of failing', () => {
+        render(<ScheduleGrid tables={[]} bookings={[]} windowStart={0} windowEnd={0} timeZone='UTC' now={NaN} intervalMinutes={30} onEdit={vi.fn()} onMove={vi.fn()} />);
+
+        expect(screen.getByRole('region', {name: 'Reservation schedule grid'})).toBeInTheDocument();
+        expect(screen.queryByRole('group')).not.toBeInTheDocument();
+    });
 });

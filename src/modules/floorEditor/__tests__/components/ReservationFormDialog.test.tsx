@@ -8,7 +8,7 @@ import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 import {ThemeProvider} from '@utils/mui';
 import type {Event, GuestProfile, Reservation} from '@/types/firestore';
 import type {GatedProps} from '@modules/floorEditor/__tests__/types';
-import {FirestoreServiceError} from '@/services/errors';
+import {ChangedMeanwhileError, FirestoreServiceError} from '@/services/errors';
 import {UnconfirmedReservationError} from '@/services/reservation-transactions';
 import {SLOW_SAVE_MS} from '@/hooks/useLeavableSave';
 import {PermissionAction} from '@/utils/permission';
@@ -19,6 +19,7 @@ import {createWrapper} from '@/hooks/__tests__/testUtils';
 
 // ── Mocks (hoisted before vi.mock) ──
 
+const mockFindUnconfirmed = vi.hoisted(() => vi.fn());
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
 const mockUpdateReservationMutateAsync = vi.hoisted(() => vi.fn());
 const mockUseUpdateReservation = vi.hoisted(() => vi.fn());
@@ -55,6 +56,10 @@ vi.mock('@/hooks/reservations.hooks', () => ({
     useMoveReservationToWaitingList: (...args: unknown[]) => mockUseMoveReservationToWaitingList(...args),
     useCreateReservationWithTableAssignment: (...args: unknown[]) => mockUseCreateReservationWithTableAssignment(...args),
     useDeleteReservation: (...args: unknown[]) => mockUseDeleteReservation(...args),
+}));
+
+vi.mock('@/services/reservation-transactions', async (original) => ({
+    ...await original<typeof import('@/services/reservation-transactions')>(), findUnconfirmedReservation: mockFindUnconfirmed,
 }));
 
 vi.mock('@/hooks/guests.hooks', () => ({
@@ -389,6 +394,43 @@ describe('ReservationFormDialog', () => {
         await waitFor(() => expect(mockOnClose).toHaveBeenCalledOnce());
     });
 
+    test('a booking without an answer can be saved again once it is known to be missing', async () => {
+        mockCreateReservationMutateAsync.mockRejectedValue(new UnconfirmedReservationError('res-lost'));
+        mockFindUnconfirmed.mockResolvedValue(false);
+        renderDialog({existingReservation: undefined});
+        fillRequiredCreateFields();
+        await selectOption(/Reserved by/, 'Staff User');
+        await clickCreate();
+        fireEvent.click(await screen.findByRole('button', {name: 'Check reservation'}));
+        expect(await screen.findByText('The reservation was not saved. You can save it now.')).toBeInTheDocument();
+        expect(mockFindUnconfirmed).toHaveBeenCalledWith('res-lost');
+        expect(screen.getByRole('button', {name: 'Create'})).toBeEnabled();
+        expect(mockOnClose).not.toHaveBeenCalled();
+    });
+
+    test('a slow change of the guest can be left, and then the booking is not changed either', async () => {
+        vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true});
+
+        try {
+            let answer = () => undefined as void;
+
+            mockUpdateGuestMutateAsync.mockReturnValue(new Promise<void>((resolve) => { answer = resolve; }));
+            const {rerender} = renderDialog();
+
+            fireEvent.change(screen.getByLabelText(/First Name/), {target: {value: 'Grace'}});
+            await clickSave();
+            act(() => { vi.advanceTimersByTime(SLOW_SAVE_MS); });
+            fireEvent.click(screen.getByRole('button', {name: 'Cancel'}));
+            expect(mockOnClose).toHaveBeenCalledOnce();
+            rerender(renderDialogJsx({open: false}));
+            await act(async () => answer());
+            expect(mockUpdateReservationMutateAsync).not.toHaveBeenCalled();
+            expect(mockOnClose).toHaveBeenCalledOnce();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     // ── Seating a guest who is already booked for the event ──
 
     describe('add scheduled reservation', () => {
@@ -453,12 +495,15 @@ describe('ReservationFormDialog', () => {
 
             await waitFor(() => expect(mockOnClose).toHaveBeenCalledTimes(1));
             expect(mockUpdateReservationMutateAsync).toHaveBeenCalledWith({
+                seen: expect.objectContaining({id: 'res-wait'}),
                 reservationId: 'res-wait',
                 data: {tableId: 'table-001', status: 'confirmed', guestsCount: 4, notes: 'Window', date: '2026-06-01', time: '19:30',
                     reservedBy: 'staff-001', tag: 'VIP'},
                 assignScheduled: {organizationId: 'org-001', venueId: 'venue-001', eventId: 'event-001'},
             });
-            expect(mockUpdateGuestMutateAsync).toHaveBeenCalledWith({guestId: 'guest-001', data: {phoneNumber: '+1-555-0199', email: ''}});
+            expect(mockUpdateGuestMutateAsync).toHaveBeenCalledWith({
+                guestId: 'guest-001', data: {phoneNumber: '+1-555-0199', email: ''}, seen: expect.objectContaining({id: 'guest-001'}),
+            });
             expect(mockCreateReservationMutateAsync).not.toHaveBeenCalled();
             expect(mockFindOrCreateGuestMutateAsync).not.toHaveBeenCalled();
         });
@@ -485,12 +530,38 @@ describe('ReservationFormDialog', () => {
 
             await waitFor(() => expect(mockOnClose).toHaveBeenCalledTimes(1));
             expect(mockUpdateServiceReservationMutateAsync).toHaveBeenCalledWith({
+                seen: expect.objectContaining({id: 'res-day'}),
                 reservationId: 'res-day',
                 data: {tableId: 'table-001', status: 'confirmed', guestsCount: 2, notes: '', reservedBy: 'staff-001', tag: null,
                     serviceDate: '2026-06-01', startsAt: '2026-06-01T19:00:00.000Z', endsAt: '2026-06-01T21:00:00.000Z'},
                 assignScheduled: {organizationId: 'org-001', venueId: 'venue-001'},
             });
             expect(mockUpdateReservationMutateAsync).not.toHaveBeenCalled();
+        });
+
+        test('choosing another guest after the first one still gives back what was typed before both', async () => {
+            offer(waitingGuest, {...waitingGuest, id: 'res-early', time: '18:00', guestsCount: 1, reservedBy: ''});
+            openAdd();
+            fireEvent.change(screen.getByLabelText(/First Name/), {target: {value: 'Grace'}});
+            await choose(/19:30/);
+            fireEvent.keyDown(screen.getByRole('combobox', {name: /Guest name/}), {key: 'ArrowDown'});
+            fireEvent.click(await screen.findByRole('option', {name: /18:00/}));
+            expect(screen.getByLabelText(/^Guests/)).toHaveValue(1);
+            // Nobody is named in the second booking, so the person of the first one stays.
+            expect(screen.getByLabelText(/Reserved by/)).toHaveTextContent('Staff User');
+            fireEvent.click(screen.getByRole('switch', {name: switchName}));
+            expect(screen.getByLabelText(/First Name/)).toHaveValue('Grace');
+            await settled();
+        });
+
+        test('a guest without a phone or an email in the profile is not changed by being seated', async () => {
+            mockUseGuestProfiles.mockReturnValue({data: [{...guestProfile, phoneNumber: undefined, email: undefined}]});
+            offer(waitingGuest);
+            openAdd();
+            await choose(/19:30/);
+            await clickCreate();
+            await waitFor(() => expect(mockOnClose).toHaveBeenCalledOnce());
+            expect(mockUpdateGuestMutateAsync).not.toHaveBeenCalled();
         });
 
         test('gives back what was typed when the switch is turned off again', async () => {
@@ -540,6 +611,7 @@ describe('ReservationFormDialog', () => {
         });
 
         expect(mockUpdateReservationMutateAsync).toHaveBeenCalledWith({
+            seen: expect.objectContaining({id: 'res-001'}),
             reservationId: 'res-001',
             data: expect.objectContaining({status: 'checked_in'}),
         });
@@ -585,6 +657,7 @@ describe('ReservationFormDialog', () => {
         });
 
         expect(mockMoveReservationToWaitingListMutateAsync).toHaveBeenCalledWith({
+            seen: expect.objectContaining({id: 'res-001'}),
             reservationId: 'res-001',
             extraUpdates: expect.objectContaining({
                 guestsCount: 5,
@@ -612,12 +685,48 @@ describe('ReservationFormDialog', () => {
         });
 
         expect(mockUpdateReservationMutateAsync).toHaveBeenCalledWith({
+            seen: expect.objectContaining({id: 'res-001'}),
             reservationId: 'res-001',
             data: expect.objectContaining({status: 'completed', guestsCount: 5}),
         });
         expect(mockMoveReservationToWaitingListMutateAsync).not.toHaveBeenCalled();
         expect(mockOnClose).toHaveBeenCalledTimes(1);
         await settled();
+    });
+
+    describe('a colleague saves something else while the form is open', () => {
+        test('a new booking state is not undone by a form in which only the notes were changed', async () => {
+            const {rerender} = renderDialog();
+
+            fireEvent.change(screen.getByLabelText(/Notes/), {target: {value: 'Window'}});
+            rerender(renderDialogJsx({existingReservation: {...existingReservation, status: 'checked_in', guestsCount: 6}}));
+            await clickSave();
+
+            await waitFor(() => expect(mockUpdateReservationMutateAsync).toHaveBeenCalledTimes(1));
+            expect(mockUpdateReservationMutateAsync.mock.calls[0]?.[0]).toMatchObject({
+                data: {status: 'checked_in', guestsCount: 6, notes: 'Window'}, seen: {status: 'checked_in', guestsCount: 6},
+            });
+            await settled();
+        });
+
+        test('the same field asks first, and saving again is the decision', async () => {
+            mockUpdateReservationMutateAsync.mockRejectedValueOnce(new ChangedMeanwhileError({guestsCount: 6, tableId: 'table-001', reservedBy: 'staff-001'}));
+            const {rerender} = renderDialog();
+
+            fireEvent.change(screen.getByLabelText(/^Guests/), {target: {value: '3'}});
+            rerender(renderDialogJsx({existingReservation: {...existingReservation, guestsCount: 6}}));
+            await clickSave();
+
+            expect(await screen.findByRole('alert')).toHaveTextContent(/A colleague changed the number of guests to 6, moved the guests to table .+ Save again to use your version instead\./);
+            expect(mockOnClose).not.toHaveBeenCalled();
+            expect(screen.getByLabelText(/^Guests/)).toHaveValue(3);
+            expect(mockUpdateReservationMutateAsync.mock.calls[0]?.[0].seen).toMatchObject({guestsCount: existingReservation.guestsCount});
+
+            await clickSave();
+            await waitFor(() => expect(mockOnClose).toHaveBeenCalledTimes(1));
+            expect(mockUpdateReservationMutateAsync.mock.calls[1]?.[0]).toMatchObject({data: {guestsCount: 3}, seen: {guestsCount: 6}});
+            await settled();
+        });
     });
 
     test('guest-name change on a Free edit fires guest update AND move hook (two writes, onClose once)', async () => {
@@ -631,6 +740,7 @@ describe('ReservationFormDialog', () => {
             expect(mockUpdateGuestMutateAsync).toHaveBeenCalledTimes(1);
         });
         expect(mockUpdateGuestMutateAsync).toHaveBeenCalledWith({
+            seen: expect.objectContaining({id: 'guest-001'}),
             guestId: 'guest-001',
             editedBookingId: 'res-001',
             data: {firstName: 'Grace'},
@@ -640,6 +750,7 @@ describe('ReservationFormDialog', () => {
             expect(mockMoveReservationToWaitingListMutateAsync).toHaveBeenCalledTimes(1);
         });
         expect(mockMoveReservationToWaitingListMutateAsync).toHaveBeenCalledWith({
+            seen: expect.objectContaining({id: 'res-001'}),
             reservationId: 'res-001',
             extraUpdates: expect.objectContaining({guestsCount: 4}),
         });
@@ -664,6 +775,7 @@ describe('ReservationFormDialog', () => {
         // Terminal reservation must NOT be resurrected to waiting — the edit
         // goes through LIFECYCLE_STATUS (free → completed) with fields preserved
         expect(mockUpdateReservationMutateAsync).toHaveBeenCalledWith({
+            seen: expect.objectContaining({id: 'res-001'}),
             reservationId: 'res-001',
             data: expect.objectContaining({status: 'completed', guestsCount: 5}),
         });
@@ -684,6 +796,7 @@ describe('ReservationFormDialog', () => {
         });
 
         expect(mockMoveReservationToWaitingListMutateAsync).toHaveBeenCalledWith({
+            seen: expect.objectContaining({id: 'res-001'}),
             reservationId: 'res-001',
             extraUpdates: expect.objectContaining({guestsCount: 5}),
         });
@@ -736,6 +849,7 @@ describe('ReservationFormDialog', () => {
         });
 
         expect(mockUpdateReservationMutateAsync).toHaveBeenCalledWith({
+            seen: expect.objectContaining({id: 'res-001'}),
             reservationId: 'res-001',
             data: expect.objectContaining({status: 'confirmed', guestsCount: 5}),
         });
@@ -764,6 +878,7 @@ describe('ReservationFormDialog', () => {
         });
 
         expect(mockUpdateReservationMutateAsync).toHaveBeenCalledWith({
+            seen: expect.objectContaining({id: 'res-001'}),
             reservationId: 'res-001',
             data: expect.objectContaining({status: 'confirmed', tag: 'VIP'}),
         });
@@ -780,6 +895,7 @@ describe('ReservationFormDialog', () => {
         });
 
         expect(mockUpdateGuestMutateAsync).toHaveBeenCalledWith({
+            seen: expect.objectContaining({id: 'guest-001'}),
             guestId: 'guest-001',
             editedBookingId: 'res-001',
             data: {firstName: 'Grace'},
@@ -800,6 +916,7 @@ describe('ReservationFormDialog', () => {
         });
 
         expect(mockUpdateGuestMutateAsync).toHaveBeenCalledWith({
+            seen: expect.objectContaining({id: 'guest-001'}),
             guestId: 'guest-001',
             editedBookingId: 'res-001',
             data: {lastName: 'Byron', phoneNumber: '+1-555-0199'},
@@ -820,6 +937,7 @@ describe('ReservationFormDialog', () => {
         });
 
         expect(mockUpdateGuestMutateAsync).toHaveBeenCalledWith({
+            seen: expect.objectContaining({id: 'guest-001'}),
             guestId: 'guest-001',
             editedBookingId: 'res-001',
             data: {phoneNumber: null},
@@ -1106,6 +1224,7 @@ describe('ReservationFormDialog', () => {
         ];
 
         expect(callArg).toEqual({
+            seen: expect.objectContaining({id: 'res-001'}),
             reservationId: 'res-001',
             data: expect.objectContaining({notes: 'Window seat'}),
         });
@@ -1516,6 +1635,7 @@ describe('ReservationFormDialog', () => {
             expect(mockUpdateGuestMutateAsync).toHaveBeenCalledTimes(1);
         });
         expect(mockUpdateGuestMutateAsync).toHaveBeenCalledWith({
+            seen: expect.objectContaining({id: 'guest-001'}),
             guestId: 'guest-001',
             editedBookingId: 'res-001',
             data: {email: 'grace@example.com'},
@@ -1534,6 +1654,7 @@ describe('ReservationFormDialog', () => {
             expect(mockUpdateGuestMutateAsync).toHaveBeenCalledTimes(1);
         });
         expect(mockUpdateGuestMutateAsync).toHaveBeenCalledWith({
+            seen: expect.objectContaining({id: 'guest-001'}),
             guestId: 'guest-001',
             editedBookingId: 'res-001',
             data: {email: ''},
@@ -1711,6 +1832,7 @@ describe('ReservationFormDialog', () => {
         });
 
         expect(mockUpdateReservationMutateAsync).toHaveBeenCalledWith({
+            seen: expect.objectContaining({id: 'res-001'}),
             reservationId: 'res-001',
             data: expect.objectContaining({date: '2026-06-02'}),
         });
@@ -1780,6 +1902,7 @@ describe('ReservationFormDialog', () => {
         });
 
         expect(mockUpdateReservationMutateAsync).toHaveBeenCalledWith({
+            seen: expect.objectContaining({id: 'res-001'}),
             reservationId: 'res-001',
             data: expect.objectContaining({time: '20:00'}),
         });
@@ -2287,4 +2410,12 @@ describe('ReservationFormDialog', () => {
             expect(mockUseEventsByVenue).toHaveBeenLastCalledWith(undefined, undefined);
         });
     });
+
+test('says that the team is loading instead of asking to add somebody', () => {
+    mockUseUsersByOrganization.mockReturnValue({data: undefined, isLoading: true});
+    renderDialog();
+
+    expect(screen.getByText('Loading the team…')).toBeInTheDocument();
+    expect(screen.queryByText('Add team members to enable this field.')).not.toBeInTheDocument();
+});
 });

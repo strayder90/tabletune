@@ -34,6 +34,19 @@ export class InvalidInputError extends RefusedError {
     }
 }
 
+export const CHANGED_MEANWHILE_CODE = 'changed-meanwhile';
+
+/** A colleague changed the same fields while the form was open. Nothing was written. */
+export class ChangedMeanwhileError extends FirestoreServiceError {
+    /** What the colleague entered. For the form only: it can hold names and notes. */
+    public readonly current: Readonly<Record<string, unknown>>;
+
+    public constructor(current: Readonly<Record<string, unknown>>) {
+        super(CHANGED_MEANWHILE_CODE, 'The record was changed while the form was open.');
+        this.current = current;
+    }
+}
+
 /**
  * Type guard that narrows an unknown value to {@link FirestoreServiceError}.
  */

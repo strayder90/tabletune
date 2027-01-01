@@ -278,3 +278,96 @@ describe('on a phone', () => {
         expect(screen.getByText('No matching reservations')).toBeInTheDocument();
     });
 });
+
+describe('during an event on two floors', () => {
+    const guest = {id: 'vip', eventId: 'party', organizationId: 'o', venueId: 'v', date: '2026-06-10', time: '12:30', guestId: 'ada', tableId: 'up', guestsCount: 2,
+        status: 'confirmed', createdAt: '2026-06-01T10:00:00Z'};
+
+    beforeEach(() => {
+        mocks.events = {data: [{id: 'party', name: 'Party', venueId: 'v', status: 'confirmed', ...eventTimes(), floorMapSnapshotId: 'f'}]};
+        mocks.floor = {data: twoFloors};
+        mocks.bookings = {data: [guest]};
+    });
+
+    test('a guest upstairs is shown upstairs, and one without a table gets it on the floor that is open', () => {
+        const page = open();
+
+        press('Booking vip');
+        press('View table on a floor');
+        expect(destination()).toBe('/operations/events/party/floors/f?highlight=up&level=2');
+        page.unmount();
+
+        mocks.bookings = {data: [{...guest, tableId: null, status: 'waiting'}]};
+        open();
+        press('Floor 2');
+        press('Assign reservations');
+        fireEvent.click(screen.getByRole('button', {name: /Ada Lee.*2 guests/}));
+        press('Assign table');
+        expect(destination()).toBe('/operations/reservations/assign/vip?level=2');
+    });
+
+    test('the card of the floor plan leads to the floor that is open', () => {
+        open();
+        press('Floor 2');
+        expect(screen.getByRole('link', {name: /View Floor Plan/})).toHaveAttribute('href', '/operations/events/party/floors/f?level=2');
+    });
+
+    test('a guest whose table is gone or who has no time can still be opened', () => {
+        mocks.bookings = {data: [{...guest, tableId: 'sold', time: ''}]};
+        open();
+        press(/Ada Lee · Time unavailable/);
+        expect(screen.getByText('Reservation Details')).toBeInTheDocument();
+    });
+
+    test('restaurant guests who still sit there stay where they are when they are dropped on their own table', async () => {
+        mocks.bookings = {data: [{...booking, startsAt: '2026-06-10T11:00:00Z', status: 'checked_in'}]};
+        mocks.move = {id: 'dinner', tableId: 't', startsAt: 0, endsAt: 1};
+        open();
+        press('Drop booking');
+        await settled();
+        expect(mocks.update).not.toHaveBeenCalled();
+        expect(screen.queryByText('Reservation updated.')).not.toBeInTheDocument();
+    });
+
+    test('the status filter also applies to the restaurant guests who still sit there', () => {
+        mocks.bookings = {data: [{...booking, startsAt: '2026-06-10T11:00:00Z', status: 'checked_in'}]};
+        open();
+        const show = (status: string) => {
+            fireEvent.mouseDown(screen.getByRole('combobox', {name: 'Status'}));
+            fireEvent.click(screen.getByRole('option', {name: status}));
+        };
+
+        press(/Filters/);
+        show('Reserved');
+        expect(screen.queryByRole('button', {name: 'Booking dinner', hidden: true})).not.toBeInTheDocument();
+        show('Occupied');
+        expect(screen.getByRole('button', {name: 'Booking dinner', hidden: true})).toBeInTheDocument();
+    });
+});
+
+test('a booking with a broken time waits for its table like the others, and says that its time is unknown', () => {
+    mocks.bookings = {data: [{...booking, tableId: null, startsAt: 'soon', endsAt: null}]};
+    open();
+    press('Assign reservations');
+    expect(screen.getByRole('button', {name: /Ada Lee.*Time unavailable/})).toBeInTheDocument();
+});
+
+test('counts several matches of a guest search on the other floor', () => {
+    mocks.floor = {data: twoFloors};
+    mocks.bookings = {data: [{...booking, tableId: 'up'}, {...booking, id: 'supper', tableId: 'up', startsAt: '2026-06-10T21:00:00Z', endsAt: '2026-06-10T22:00:00Z'}]};
+    open();
+    fireEvent.change(screen.getByPlaceholderText('Search guest name...'), {target: {value: 'ada'}});
+    expect(screen.getByText('2 matches on Floor 2')).toBeInTheDocument();
+});
+
+test('a failed check-in can be closed, and the details stay open', async () => {
+    mocks.update.mockRejectedValue(new Error('Offline'));
+    open();
+    press('Booking dinner');
+    press('Check');
+    const problem = (await screen.findByText('The guests weren’t checked in')).closest('[role="alert"]') as HTMLElement;
+
+    fireEvent.click(within(problem).getByRole('button', {name: 'Close'}));
+    expect(screen.queryByText('The guests weren’t checked in')).not.toBeInTheDocument();
+    expect(screen.getByText('Reservation Details')).toBeInTheDocument();
+});

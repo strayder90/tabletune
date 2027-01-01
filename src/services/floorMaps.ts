@@ -156,46 +156,35 @@ export async function updateFloorMap(mapId: string, data: UpdateFloorMapInput): 
 }
 
 /**
- * Sets the given floor map as the active map for its venue, deactivating all others.
+ * Puts a floor in use, which takes the one before out of use, or takes it out of use itself.
  *
- * Uses a batched write: first queries all floor maps for the venue, sets
- * `activeMap` to `false` on every one except the target, then sets
- * `activeMap` to `true` on the target map.
+ * The day-to-day service and the events share one floor. All floors of the venue are read in the transaction, also the ones that stay
+ * as they are: two people who choose different floors in the same moment then collide, and the last choice counts. The caller says
+ * what it wants, because flipping what is stored would undo a colleague who pressed the same button first.
  */
-export async function setActiveFloorMap(venueId: string, mapId: string): Promise<void> {
-    let snapshot: DocumentSnapshot;
+export async function setActiveFloorMap(venueId: string, mapId: string, isActive: boolean): Promise<void> {
+    const ref = floorMapDocRef(mapId);
 
     try {
-        snapshot = await getDoc(floorMapDocRef(mapId));
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get floor map ${mapId}`);
-    }
+        await confirmWrite(runTransaction(db, async (transaction) => {
+            const floor = await transaction.get(ref);
 
-    if (!snapshot.exists()) {
-        throw new FirestoreServiceError('not-found', 'Floor map not found');
-    }
+            if (!floor.exists()) throw new FirestoreServiceError('not-found', 'Floor map not found');
 
-    const {activeMap: currentActive = false, organizationId} = snapshot.data();
-
-    try {
-        const batch = writeBatch(db);
-
-        // The day-to-day service and the events share one floor, so a new main floor replaces the old one.
-        if (!currentActive && organizationId) {
-            const others = await getDocs(query(
+            const {organizationId} = floor.data();
+            const floors = isActive && organizationId ? (await getDocs(query(
                 collection(db, COLLECTION_NAME),
                 where('organizationId', '==', organizationId),
-                where('venueId', '==', venueId),
-                where('activeMap', '==', true)
-            ));
+                where('venueId', '==', venueId)
+            ))).docs : [];
+            const others = await Promise.all(floors.filter(({id}) => id !== mapId).map((other) => transaction.get(floorMapDocRef(other.id))));
 
-            for (const other of others.docs) {
-                if (other.id !== mapId) batch.update(other.ref, {activeMap: false, updatedAt: serverTimestamp()});
+            for (const other of others) {
+                if (other.data()?.activeMap) transaction.update(floorMapDocRef(other.id), {activeMap: false, updatedAt: serverTimestamp()});
             }
-        }
 
-        batch.update(floorMapDocRef(mapId), {activeMap: !currentActive, updatedAt: serverTimestamp()});
-        await confirmWrite(batch.commit());
+            transaction.update(ref, {activeMap: isActive, updatedAt: serverTimestamp()});
+        }));
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to set active floor map ${mapId}`);
     }

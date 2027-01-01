@@ -41,13 +41,22 @@ const pickerWidth = 340;
 const gap = 8;
 const margin = 16;
 
-function pickerPlacement(anchor: HTMLElement) {
-    const rect = anchor.getBoundingClientRect();
+function pickerPlacement(anchor: HTMLElement, centered: boolean) {
     const {innerWidth, innerHeight, visualViewport} = window;
     const mobile = innerWidth < 600;
     const top = (visualViewport?.offsetTop ?? 0) + margin;
     const bottom = Math.min(innerHeight - (mobile ? MOBILE_NAV_HEIGHT : 0),
         visualViewport ? visualViewport.offsetTop + visualViewport.height : innerHeight) - margin;
+
+    if (centered) {
+        return {
+            anchorPosition: {top: (top + bottom) / 2, left: innerWidth / 2},
+            transformOrigin: {vertical: 'center', horizontal: 'center'},
+            maxHeight: bottom - top,
+        } as const;
+    }
+
+    const rect = anchor.getBoundingClientRect();
     const rightLimit = innerWidth - pickerWidth - margin - gap;
     const fitsRight = rect.right <= rightLimit;
 
@@ -87,9 +96,11 @@ interface ColorPickerFieldProps {
     hideLabel?: boolean;
     /** Keep clipboard actions inside the picker when the inline field is narrow. */
     compact?: boolean;
+    centered?: boolean;
 }
 
-export function ColorPickerField({label, value, disabled = false, onChange, onDraftChange, hideLabel = false, compact = false}: ColorPickerFieldProps) {
+export function ColorPickerField({label, value, disabled = false, onChange, onDraftChange, hideLabel = false,
+    compact = false, centered = false}: ColorPickerFieldProps) {
     const [draft, setDraft] = useState(value);
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);
     const [placement, setPlacement] = useState<ReturnType<typeof pickerPlacement>>();
@@ -108,7 +119,7 @@ export function ColorPickerField({label, value, disabled = false, onChange, onDr
 
     useEffect(() => {
         if (!anchor) return;
-        const reposition = () => setPlacement(pickerPlacement(anchor));
+        const reposition = () => setPlacement(pickerPlacement(anchor, centered));
 
         window.addEventListener('resize', reposition);
         window.visualViewport?.addEventListener('resize', reposition);
@@ -119,7 +130,7 @@ export function ColorPickerField({label, value, disabled = false, onChange, onDr
             window.visualViewport?.removeEventListener('resize', reposition);
             window.visualViewport?.removeEventListener('scroll', reposition);
         };
-    }, [anchor]);
+    }, [anchor, centered]);
 
     function commit(raw: string) {
         const hex = normalizeHex(raw);
@@ -148,7 +159,7 @@ export function ColorPickerField({label, value, disabled = false, onChange, onDr
         setRgb(hexToRgb(hex).map(String));
         setRecent(readRecent());
         setFeedback('');
-        setPlacement(pickerPlacement(element));
+        setPlacement(pickerPlacement(element, centered));
         setAnchor(element);
     }
 
@@ -291,6 +302,7 @@ export function ColorPickerField({label, value, disabled = false, onChange, onDr
             feedback && !anchor ? <Feedback message={feedback}/> : null}
         <Popover open={!!anchor} anchorEl={anchor} onClose={() => {if (!samplingScreen) setAnchor(null);}}
             disableEnforceFocus={samplingScreen}
+            anchorReference={centered ? 'anchorPosition' : 'anchorEl'} anchorPosition={placement?.anchorPosition}
             anchorOrigin={placement?.anchorOrigin} transformOrigin={placement?.transformOrigin} marginThreshold={margin}
             slotProps={{paper: {role: 'dialog', 'aria-label': label, sx: {visibility: samplingScreen ? 'hidden' : 'visible',
                 display: 'flex', flexDirection: 'column', width: pickerWidth, maxWidth: 'calc(100vw - 32px)', borderRadius: 2,

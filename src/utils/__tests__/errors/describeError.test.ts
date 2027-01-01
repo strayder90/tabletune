@@ -34,3 +34,10 @@ test('neither the words of the error nor anything that identifies a person is co
         'Error code', 'Reference', 'Operation', 'Result', 'Category', 'Cause', 'Time', 'Page', 'Connection', 'App version', 'Device',
     ]);
 });
+
+test('support sees that the device had no connection', () => {
+    const offline = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+
+    expect(printError(toAppError(new FirestoreServiceError('firestore/unavailable', 'x'), 'save-floor'))).toContain('Connection: Offline');
+    offline.mockRestore();
+});

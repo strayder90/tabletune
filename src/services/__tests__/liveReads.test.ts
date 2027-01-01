@@ -64,6 +64,13 @@ describe('live reads', () => {
         expect(onValue).toHaveBeenLastCalledWith([expect.objectContaining({id: 'T2'})]);
     });
 
+    test('does not take a document for missing just because the device does not remember it', () => {
+        watchFormattedDocument(() => ({}) as DocumentReference, 'Failed to follow event')(onValue, onError);
+
+        reportTo(0)({...document('party'), exists: () => false, metadata: {fromCache: true}});
+        expect(onValue).not.toHaveBeenCalled();
+    });
+
     test('reports a document that was deleted as missing', () => {
         watchFormattedDocument(() => ({}) as DocumentReference, 'Failed to follow event')(onValue, onError);
 

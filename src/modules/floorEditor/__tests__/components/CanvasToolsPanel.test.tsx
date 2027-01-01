@@ -31,4 +31,12 @@ describe('CanvasToolsPanel', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Horizontal'}));
         expect(onLayout).toHaveBeenCalledWith('horizontal');
     });
+
+    test('pressing the measuring tool again goes back to selecting', () => {
+        const onMode = vi.fn();
+
+        render(<ThemeProvider><CanvasToolsPanel mode='measure' onMode={onMode}/></ThemeProvider>);
+        fireEvent.click(screen.getByRole('button', {name: 'Measure'}));
+        expect(onMode).toHaveBeenCalledWith('select');
+    });
 });

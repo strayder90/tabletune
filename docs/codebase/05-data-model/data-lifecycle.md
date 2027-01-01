@@ -32,7 +32,7 @@ Services own transitions: `useEventsCrud` and `setActiveEvent` manage events; re
 - `deriveTableStatusMap` maps `waiting|pending|confirmed` to `reserved`, `arrived|checked_in` to `occupied`, and leaves `cancelled|no_show|completed` free, with precedence `free < reserved < occupied`.
 - `eventFloorMaps` snapshots are immutable (`update: false` in rules); `originalFloorMapVersion` uses `Date.now()`.
 - `activity_logs` are append-only (`update: false`); only super admins may delete.
-- `setActiveFloorMap` ensures one active map per venue via a batch write.
+- `setActiveFloorMap` ensures one active map per venue: a transaction reads all floors of the venue, sets the chosen one and switches the others off.
 
 ## Source Code References
 

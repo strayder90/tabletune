@@ -280,7 +280,7 @@ function EventAllTablesPage(): React.JSX.Element {
     const [cardHighlightTableId, setCardHighlightTableId] = useState<string | undefined>(undefined);
 
     // ── Floor canvas state ──
-    const {viewport, containerSize, fitToScreen} = useFloorMapViewport(roomWidth, roomHeight);
+    const {viewport, containerSize, fitToScreen, rotate} = useFloorMapViewport(roomWidth, roomHeight, floorMapId, level);
 
     // ── Reservation dialog state ──
     const [selectedReservationTable, setSelectedReservationTable] = useState<{
@@ -563,7 +563,7 @@ function EventAllTablesPage(): React.JSX.Element {
                         title={event?.name || 'Tables Management'}
                         description='View, manage and organize all your tables.'
                         onBack={handleBack}
-                        onRecenter={fitToScreen}
+                        onRotate={rotate} onRecenter={fitToScreen}
                         onOpenMenu={toggleDrawer}
                         dividerSpacing={1.25}
                     />;

@@ -1,7 +1,7 @@
 import {fireEvent, render, screen} from '@testing-library/react';
 import {describe, expect, test, vi} from 'vitest';
 
-import {FirestoreServiceError} from '@/services/errors';
+import {ChangedMeanwhileError, FirestoreServiceError} from '@/services/errors';
 import ErrorState from '@modules/app/components/ErrorState';
 import {toAppError} from '@utils/errors/appError';
 
@@ -41,5 +41,18 @@ describe('ErrorState', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Go to dashboard'}));
         fireEvent.click(screen.getByRole('button', {name: 'Go Back'}));
         expect([main, back].map(({mock}) => mock.calls.length)).toEqual([1, 1]);
+    });
+
+    test('what a colleague changed is shown as a warning, not as a failure', () => {
+        const colorOf = (error: unknown) => {
+            const {container, unmount} = render(<ErrorState error={toAppError(error, 'change-reservation')} />);
+            const color = getComputedStyle(container.querySelector('svg')!.parentElement!).color;
+
+            unmount();
+
+            return color;
+        };
+
+        expect(colorOf(new ChangedMeanwhileError({}))).not.toBe(colorOf(new FirestoreServiceError('unavailable', 'x')));
     });
 });

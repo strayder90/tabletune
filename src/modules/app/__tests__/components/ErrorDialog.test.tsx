@@ -1,7 +1,7 @@
 import {fireEvent, render, screen} from '@testing-library/react';
 import {describe, expect, test, vi} from 'vitest';
 
-import {FirestoreServiceError} from '@/services/errors';
+import {ChangedMeanwhileError, FirestoreServiceError} from '@/services/errors';
 import ErrorDialog from '@modules/app/components/ErrorDialog';
 import {toAppError} from '@utils/errors/appError';
 import {ThemeProvider} from '@utils/mui';
@@ -44,5 +44,14 @@ describe('ErrorDialog', () => {
     test('shows nothing without an error', () => {
         show({error: null});
         expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    });
+
+    test('a question about what to do next is a warning, not an error', () => {
+        const warning = toAppError(new ChangedMeanwhileError({}), 'change-reservation');
+
+        expect(warning.severity).toBe('warning');
+        show({error: warning});
+        expect(screen.getByTestId('WarningAmberRoundedIcon')).toBeInTheDocument();
+        expect(screen.queryByTestId('ErrorOutlineRoundedIcon')).not.toBeInTheDocument();
     });
 });

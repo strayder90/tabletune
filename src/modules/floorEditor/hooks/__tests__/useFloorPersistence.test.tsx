@@ -4,6 +4,7 @@ import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {useFloorPersistence} from '@modules/floorEditor/hooks/useFloorPersistence';
 import {floorMapKeys, tableKeys} from '@/hooks/queryKeys';
+import {FirestoreServiceError} from '@/services/errors';
 import type {FloorMap, Table} from '@/types/firestore';
 import {serializeFloorPlan} from '@modules/floorEditor/utils/floorPlanFile';
 
@@ -110,6 +111,26 @@ describe('importing a file', () => {
         await act(() => allowed.current.importFile(large));
         expect(allowed.current.error).toMatchObject({title: 'The floor plan can’t be used', message: expect.stringContaining('1 MB')});
         expect(large.text).not.toHaveBeenCalled();
+        expect(mocks.importPlan).not.toHaveBeenCalled();
+    });
+
+    test('reads a file once when it is chosen twice, and says when the new floor cannot be saved', async () => {
+        const onImported = vi.fn();
+        const text = JSON.stringify(serializeFloorPlan(floor, [table]));
+        const {result} = setup({onImported});
+
+        mocks.importPlan.mockRejectedValue(new FirestoreServiceError('unavailable', 'x'));
+        await act(async () => { await Promise.all([result.current.importFile(file(text)), result.current.importFile(file(text))]); });
+        expect(mocks.importPlan).toHaveBeenCalledOnce();
+        expect(result.current.error).toMatchObject({reference: expect.any(String)});
+        expect(onImported).not.toHaveBeenCalled();
+    });
+
+    test('changes nothing while the venue is not known yet', async () => {
+        const {result} = setup({venueId: '', onImported: vi.fn()});
+
+        await act(() => result.current.importFile(file(JSON.stringify(serializeFloorPlan(floor, [table])))));
+        expect(result.current.error).not.toBeNull();
         expect(mocks.importPlan).not.toHaveBeenCalled();
     });
 });

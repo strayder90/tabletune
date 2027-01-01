@@ -1,4 +1,4 @@
-import {render, screen, within} from '@testing-library/react';
+import {fireEvent, render, screen, within} from '@testing-library/react';
 import {afterEach, describe, expect, test, vi} from 'vitest';
 
 import {ThemeProvider} from '@utils/mui';
@@ -156,5 +156,16 @@ describe('AnalyticsCharts', () => {
         expect(screen.queryByTestId('mock-line-chart')).not.toBeInTheDocument();
         expect(screen.queryByTestId('mock-bar-chart')).not.toBeInTheDocument();
         expect(screen.getAllByText('No chart data for the selected filters.')).toHaveLength(3);
+    });
+
+    test('a large team is shown in pages of seven', () => {
+        const byStaff = Array.from({length: 8}, (_, index) => ({uid: `u-${index}`, label: `Person ${index + 1}`, count: 8 - index, share: 10}));
+        const names = () => screen.getAllByTestId('mock-bar-chart').map((chart) => chart.getAttribute('data-y-axis')).join();
+
+        renderCharts(model({byStaff}));
+        expect(names()).toContain('Person 7');
+        expect(names()).not.toContain('Person 8');
+        fireEvent.click(screen.getByRole('button', {name: 'Go to page 2'}));
+        expect(names()).toContain('Person 8');
     });
 });

@@ -515,4 +515,12 @@ describe('RoleFormDialog', () => {
         expect(saveButton()).toBeEnabled();
         await settled();
     });
+
+    test('stays open while the role is being saved', () => {
+        const onClose = vi.fn();
+        renderDialog({isSubmitting: true, onClose});
+
+        fireEvent.keyDown(screen.getByRole('dialog'), {key: 'Escape'});
+        expect(onClose).not.toHaveBeenCalled();
+    });
 });

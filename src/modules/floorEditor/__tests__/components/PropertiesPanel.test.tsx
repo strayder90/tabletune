@@ -973,4 +973,28 @@ describe('PropertiesPanel — inside the floor editor', () => {
         expect(refuse).toHaveBeenCalledTimes(3);
         expect(screen.getByRole('alert')).toHaveTextContent('The floor wasn’t saved');
     });
+
+    test('a rotation that is no number goes back to the one of the table', () => {
+        const onUpdateTable = vi.fn();
+        render(<PropertiesPanel {...DEFAULT_PROPS} tableId='table-1' onUpdateTable={onUpdateTable} />);
+        const rotation = screen.getByLabelText<HTMLInputElement>('Rotation');
+
+        fireEvent.change(rotation, {target: {value: '1e999'}});
+        fireEvent.blur(rotation);
+        expect(rotation.value).toBe('0');
+        expect(onUpdateTable).not.toHaveBeenCalled();
+    });
+
+    test('the size of the floor goes through the editor, so that it can be undone', () => {
+        const onUpdateFloor = vi.fn();
+        const save = vi.fn();
+        mockUseUpdateFloorMap.mockReturnValue({mutate: save});
+        render(<PropertiesPanel {...DEFAULT_PROPS} onUpdateFloor={onUpdateFloor} />);
+        const width = screen.getByLabelText(/^Width/);
+
+        fireEvent.change(width, {target: {value: '1000'}});
+        fireEvent.blur(width);
+        expect(onUpdateFloor).toHaveBeenCalledWith({canvasWidth: 1000});
+        expect(save).not.toHaveBeenCalled();
+    });
 });

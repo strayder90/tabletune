@@ -40,6 +40,7 @@ of a code never hold names, phone numbers, email addresses, ids, links or the wo
 | [TT-RES-003](#tt-res-003) | conflict | Reservation no longer available |
 | [TT-RES-004](#tt-res-004) | validation | What wasn’t done, such as “The reservation wasn’t saved” |
 | [TT-RES-005](#tt-res-005) | validation | What wasn’t done, such as “The reservation wasn’t saved” |
+| [TT-RES-006](#tt-res-006) | conflict | A colleague changed this too |
 | [TT-GST-001](#tt-gst-001) | database | Guest details weren’t saved |
 | [TT-TBL-001](#tt-tbl-001) | conflict | This table has reservations |
 | [TT-TBL-002](#tt-tbl-002) | validation | What wasn’t done, such as “The reservation wasn’t saved” |
@@ -332,6 +333,17 @@ of a code never hold names, phone numbers, email addresses, ids, links or the wo
 - **Retry by itself:** No. **Retry by hand:** With a new form. **May have been saved all the same:** No.
 - **What support looks at:** Whether the table or the event was deleted while the form was open.
 - **Code:** `src/services/reservation-transactions.ts`. **Tests:** `appError.test.ts`.
+
+### TT-RES-006
+
+> **A colleague changed this too.** A colleague saved something else in the same place. Save again to use your version instead.
+
+- **Category:** conflict. **Typical operation:** Change a reservation.
+- **Likely causes:** Two people had the same booking or guest open and changed the same field. The message says what the colleague entered.
+- **What people do:** Compare, then save again to use the own version, or close the form.
+- **Retry by itself:** No. **Retry by hand:** Yes. **May have been saved all the same:** No.
+- **What support looks at:** Recent activity: who else changed the booking.
+- **Code:** `src/services/ownChanges.ts`. **Tests:** `savedBookings.test.ts`, `colleagueChanges.test.ts`, `e2e/same-moment.spec.ts`.
 
 ## Guests
 

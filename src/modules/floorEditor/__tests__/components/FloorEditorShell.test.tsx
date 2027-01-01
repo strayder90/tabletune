@@ -146,7 +146,7 @@ vi.mock('@modules/floorEditor/components/FloorEditorTopBar', () => ({
         floorName,
         isGridVisible,
         isPreviewMode,
-        zoomPercent, onLibraryToggle,
+        zoomPercent, onLibraryToggle, onInspectorToggle,
         saveState,
         canRenameFloor, onSave, onExit, onPanMode,
         onFloorNameChange,
@@ -165,6 +165,7 @@ vi.mock('@modules/floorEditor/components/FloorEditorTopBar', () => ({
         isPreviewMode: boolean;
         zoomPercent: React.ReactNode;
         onLibraryToggle?: () => void;
+        onInspectorToggle?: () => void;
         saveState: string;
         canRenameFloor?: boolean;
         onSave?: () => void;
@@ -192,6 +193,7 @@ vi.mock('@modules/floorEditor/components/FloorEditorTopBar', () => ({
             >
                 <span data-testid='mock-zoom'>{zoomPercent}</span>
                 <button data-testid='mock-library-toggle' onClick={onLibraryToggle}>Library</button>
+                <button data-testid='mock-inspector-toggle' onClick={onInspectorToggle}>Properties</button>
                 <button data-testid='mock-save' onClick={onSave}>Save</button>
                 <button data-testid='mock-exit' onClick={onExit}>Exit</button>
                 <button data-testid='mock-pan' onClick={() => onPanMode?.(true)}>Pan</button>
@@ -479,6 +481,8 @@ describe('FloorEditorShell', () => {
         fireEvent.click(screen.getByTestId('mock-library-toggle'));
         expect(holdWidth).toHaveBeenLastCalledWith(600, 220);
         expect(holdWidth).toHaveBeenCalledTimes(2);
+        fireEvent.click(screen.getByTestId('mock-inspector-toggle'));
+        expect(holdWidth).toHaveBeenLastCalledWith(800, 220);
         widths.forEach((spy) => spy.mockRestore());
     });
 

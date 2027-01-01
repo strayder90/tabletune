@@ -319,6 +319,9 @@ All venue staff who need to monitor and manage table and event operations for th
   (`describeFoundTables`): "T5 · Djina Golubovic · Reserved · Floor 1", "3 tables found · 1 on Floor 2" or "No table or guest found".
   It covers the bookings behind the table colours, of the event and of day to day. People who may read neither reservations nor
   the schedule search by table only and see no guest names.
+- On phones and tablets, **Rotate floor clockwise** shares the [mobile floor orientation](floor-canvas.md#mobile-floor-orientation)
+  preference with operational floor views. For a 90° or 270° turn, swap the canvas width and height in the
+  scale and frame calculations below. Table numbers stay upright.
 - **Scaling:** `scale = min(MAX_ZOOM, containerSize.width / canvasWidth, PREVIEW_MAX_HEIGHT / canvasHeight)`
   (`MAX_ZOOM = 2` imported from `@modules/floorEditor/utils/gridUtils`, `PREVIEW_MAX_HEIGHT = 600` exported
   const in `EventFloorPreview.tsx`); frame `height` is explicit px (`boxHeight = canvasHeight × scale`), not CSS

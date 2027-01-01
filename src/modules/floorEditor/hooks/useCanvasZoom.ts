@@ -52,7 +52,7 @@ export function useCanvasZoom(
 
     // Before anything is drawn. The effect below also fits, but after a floor has been painted at full size, and on a phone that alone takes 0.2 s.
     if (canFit && (!fittedLayout || fittedLayout.key !== layoutKey)) {
-        const {x, y, scale} = computeFitTransform(containerSize!, {width: roomWidth!, height: roomHeight!});
+        const {x, y, scale} = computeFitTransform(containerSize!, {width: roomWidth!, height: roomHeight!}, panBoundsConfig?.fitInset);
 
         setFittedLayout({key: layoutKey});
         setFitScale(scale);
@@ -144,7 +144,7 @@ export function useCanvasZoom(
         if (canFit && !hasAutoFittedRef.current) {
             hasAutoFittedRef.current = true;
 
-            const newTransform = computeFitTransform(containerSize!, {width: roomWidth!, height: roomHeight!});
+            const newTransform = computeFitTransform(containerSize!, {width: roomWidth!, height: roomHeight!}, panBoundsConfig?.fitInset);
             autoFitScaleRef.current = newTransform.scale;
             transformRef.current = newTransform;
             commitTransform();
@@ -152,7 +152,7 @@ export function useCanvasZoom(
 
             prevContainerSizeRef.current = containerSize!;
         }
-    }, [canFit, containerSize, roomWidth, roomHeight, applyTransform, commitTransform, layoutKey]);
+    }, [canFit, containerSize, roomWidth, roomHeight, applyTransform, commitTransform, layoutKey, panBoundsConfig?.fitInset]);
 
     // Persist the new center in both React and the gesture ref. A render-only
     // adjustment disappears on the next render and makes the first wheel zoom jump.
@@ -279,7 +279,7 @@ export function useCanvasZoom(
         const target = computeFitTransform(containerSize, {
             width: roomWidth ?? panBoundsConfig?.roomWidth ?? 900,
             height: roomHeight ?? panBoundsConfig?.roomHeight ?? 1305,
-        });
+        }, panBoundsConfig?.fitInset);
         autoFitScaleRef.current = target.scale;
         setFitScale(target.scale);
         transformRef.current = target;

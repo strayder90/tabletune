@@ -81,7 +81,7 @@ function AssignTablePage(): React.JSX.Element {
     const hasFloorMap = Boolean(floorMapSnapshotId);
 
     // ── Floor canvas state ──
-    const {viewport, containerSize, fitToScreen} = useFloorMapViewport(roomWidth, roomHeight);
+    const {viewport, containerSize, fitToScreen, rotate} = useFloorMapViewport(roomWidth, roomHeight, floorMapId, level);
 
     // ── Confirmation dialog state ──
     const [selectedAssignTable, setSelectedAssignTable] = useState<{id: string; label: string} | null>(null);
@@ -191,7 +191,7 @@ function AssignTablePage(): React.JSX.Element {
                     title={event?.name || 'Assign Table'}
                     description='Select a free table to assign this reservation.'
                     onBack={handleBack}
-                    onRecenter={fitToScreen}
+                    onRotate={rotate} onRecenter={fitToScreen}
                     onOpenMenu={toggleDrawer}
                     dividerSpacing={3}
                     actions={hasSecondLevel && <FloorLevelSwitch level={level} onChange={setLevel}/>}

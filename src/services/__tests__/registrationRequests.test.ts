@@ -58,6 +58,12 @@ describe('approveRequest', () => {
         mocks.savedOrganization.mockResolvedValue({exists: () => false});
     });
 
+    test('a request from before the dates were kept can be approved as well', async () => {
+        mocks.stored.mockReturnValue({status: 'pending'});
+        await expect(approve()).resolves.toMatchObject({organizationId: 'owner-1'});
+        expect(mocks.set).toHaveBeenCalledWith('organizations/owner-1', expect.objectContaining({requestedAt: null}));
+    });
+
     test('makes the owner and an organization whose free days have not begun, closes the request and sends the email', async () => {
         await expect(approve()).resolves.toEqual({organizationId: 'owner-1', emailSent: true});
 

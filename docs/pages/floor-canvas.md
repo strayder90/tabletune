@@ -20,6 +20,23 @@ flowchart LR
 
 The venue editor composes `FloorEditorShell` with `EditorCanvas` (zoom, position and size), `FloorCanvas`, `GridLayer`, `TableLayer`, and `TableShape`. The event floor page uses the shared canvas for operational display. Gesture and snapping utilities live in `src/modules/floorEditor/utils/`. Table status is derived, not stored, through `useTableStatusMap`. Editor selection renders a static, non-red primary-blue ring (`#5B8CFF`) with no overlay or animation; the high-visibility red ring (`#F87171`) plus a body-matching red overlay pulsing from opacity 0.2 to 0.6 is reserved for the event-floor operational surfaces (`EventFloorPage`, `EventAllTablesPage`, `ReservationFloorPlanPage`, which pass `previewMode + tableClickable`). Status-body colors remain unchanged. The dashboard preview projects the shared table dimensions, seat geometry, surface colors, and floor structures into HTML. It retains its read-only layout and status strokes. On `EventFloorPage` the header includes a subtitle and an accessible `recenter floor map` control (`CenterFocusStrong` → `fitToScreen`), and the page applies the shared subtle radial background.
 
+## Mobile floor orientation
+
+The dashboard preview and operational floor views offer rotation in windows under 1200 px wide. On devices
+with a coarse primary pointer, such as a touchscreen tablet, the control remains available up to and including
+1366 px, even in landscape.
+
+On these screens the view turns the room 90° clockwise automatically
+when that lets the map fit at least 15% larger. Both orientations use the same maximum zoom and an 8 px inset
+on each side for this comparison. Operational views also use that inset when fitting the room to the screen.
+Table labels stay upright as the room turns. On the operational canvas, labels of up to four characters use
+18 px instead of 16 px before scaling when the table is at least 60 px wide and tall.
+
+Use the rotate button to turn the view clockwise in 90° steps. The device remembers your choice separately
+for each account, floor map and level. Even a manual return to 0° overrides automatic rotation.
+If browser storage is blocked, the choice lasts only in the open view. Rotation leaves the saved layout,
+wider views outside these limits and the floor editor unchanged.
+
 ## Editor sidebars and navigation
 
 On two-floor maps, choose **Floor 1** or **Floor 2** beside the zoom controls. Single-floor maps hide the switch,
@@ -43,9 +60,9 @@ Round table diameter and rotation share a row in Properties. Duplicate and Delet
 Structure properties group Rotation and Color in a row. The stacking controls are labelled Layer order.
 The sidebars scroll independently without visible scrollbars.
 
-Floor backgrounds, zones, area labels, structures and shapes use a shared color picker. On larger screens it opens
-8 px outside the right edge of the dialog when space allows. Otherwise it opens beside the swatch, preferring
-the right side. On phones or when neither side fits, it opens above or below the swatch, wherever there is more
+Floor backgrounds, zones, area labels, structures and shapes use a shared color picker. In the editor sidebar
+on larger screens, it opens 8 px beside the swatch, preferring the right side. On phones or when neither side
+fits, it opens above or below the swatch, wherever there is more
 room. Only the color controls scroll. **Apply** and **Cancel** stay visible above the phone navigation bar and keyboard.
 
 Choose a color visually, enter

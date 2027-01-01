@@ -1,5 +1,5 @@
 /** The restaurant floor when data is missing, a link is no longer valid or a save fails. */
-import {fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 import {MemoryRouter, Route, Routes, useLocation} from 'react-router-dom';
@@ -288,4 +288,47 @@ describe('going back', () => {
         press('Back');
         expect(location()).toBe('/dashboard');
     });
+});
+
+describe('assigning a table to a booking', () => {
+    const waiting = {...booking, tableId: null, status: 'waiting'};
+    const state = {restaurantExistingAssignment: assignment};
+
+    test('is refused once its day is over', () => {
+        vi.setSystemTime(Date.parse('2026-01-16T09:00:00Z'));
+        mocks.bookings = {data: [waiting]};
+        open(floorPath, state);
+        press('Select table');
+        expect(screen.getByText('The day of this reservation is over.')).toBeInTheDocument();
+        expect(screen.queryByText('Assign Table')).not.toBeInTheDocument();
+    });
+
+    test('says why it failed until somebody closes that', async () => {
+        mocks.bookings = {data: [waiting]};
+        mocks.update.mockRejectedValue(new Error('Offline'));
+        open(floorPath, state);
+        press('Select table');
+        fireEvent.click(screen.getAllByRole('button', {name: /^(Assign|Confirm|Yes)/}).at(-1)!);
+        expect(await screen.findByText('The table wasn’t assigned')).toBeInTheDocument();
+        fireEvent.click(within(screen.getByText('The table wasn’t assigned').closest('[role="alert"]') as HTMLElement).getByRole('button', {name: 'Close', hidden: true}));
+        expect(screen.queryByText('The table wasn’t assigned')).not.toBeInTheDocument();
+    });
+
+    test('goes back to the floor of the schedule it came from', () => {
+        mocks.floor = {data: {...mocks.floor.data as object, secondLevel: {canvasWidth: 800, canvasHeight: 600, gridStep: 20, backgroundColor: '#333333'}}};
+        mocks.bookings = {data: [waiting]};
+        open(floorPath, state);
+        press('Back');
+        expect(location()).toBe('/operations/schedule?level=1');
+    });
+});
+
+test('a message that something was saved goes away by itself', async () => {
+    open();
+    press('Select table');
+    vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+    press('Save form');
+    expect(screen.getByText('Reservation created.')).toBeInTheDocument();
+    act(() => { vi.advanceTimersByTime(5000); });
+    expect(screen.queryByText('Reservation created.')).not.toBeInTheDocument();
 });

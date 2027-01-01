@@ -1,5 +1,6 @@
 import {Box, Container, Divider, IconButton, Typography} from '@mui/material';
 import CenterFocusStrong from '@mui/icons-material/CenterFocusStrong';
+import RotateRight from '@mui/icons-material/RotateRight';
 import MenuOutlined from '@mui/icons-material/MenuOutlined';
 import type {ReactNode} from 'react';
 
@@ -10,13 +11,14 @@ interface FloorPlanPageHeaderProps {
     description: ReactNode;
     onBack: () => void;
     onRecenter: () => void;
+    onRotate?: () => void;
     onOpenMenu: () => void;
     actions?: ReactNode;
     dividerSpacing?: number;
 }
 
 function FloorPlanPageHeader({
-    title, description, onBack, onRecenter, onOpenMenu, actions, dividerSpacing = 2,
+    title, description, onBack, onRecenter, onRotate, onOpenMenu, actions, dividerSpacing = 2,
 }: FloorPlanPageHeaderProps) {
     return (
         <Box sx={{flexShrink: 0}}>
@@ -26,6 +28,9 @@ function FloorPlanPageHeader({
                     <Typography variant='h4' sx={{fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}, flex: 1}}>
                         {title}
                     </Typography>
+                    {onRotate && <IconButton onClick={onRotate} aria-label='Rotate floor map clockwise' sx={{color: 'text.secondary'}}>
+                        <RotateRight />
+                    </IconButton>}
                     <IconButton onClick={onRecenter} aria-label='recenter floor map' sx={{color: 'text.secondary'}}>
                         <CenterFocusStrong />
                     </IconButton>

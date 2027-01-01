@@ -90,6 +90,11 @@ describe('an answer that got lost after the booking was sent', () => {
         expect(mocks.look).toHaveBeenLastCalledWith(expect.objectContaining({path: 'reservations/new'}));
     });
 
+    test('is a failure too when the database does not let this person see it, because then it is not theirs', async () => {
+        mocks.look.mockRejectedValue(Object.assign(new Error('refused'), {code: 'permission-denied'}));
+        await expect(writeReservationAtomically({create: dinner})).rejects.toMatchObject({code: 'unavailable'});
+    });
+
     test('is a failure once the database says that the booking is not there', async () => {
         mocks.look.mockResolvedValue({exists: () => false});
         await expect(writeReservationAtomically({create: dinner})).rejects.toMatchObject({code: 'unavailable'});

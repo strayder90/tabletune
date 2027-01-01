@@ -81,3 +81,11 @@ test('the filters open in a sheet and close again, with what was typed kept', ()
     expect(screen.getByTestId('schedule-filters-open')).toHaveAttribute('aria-expanded', 'false');
     expect(onSearch).not.toHaveBeenCalled();
 });
+
+test('late in the evening says that nobody else is expected while somebody still needs a table', () => {
+    const waiting = {...booking('Waiting', '18:00', 'waiting'), tableId: null};
+
+    render(<SchedulePhoneDay date='2026-06-10' dateLabel='Wednesday' now={Date.parse('2026-06-10T22:00:00Z')} reservations={[booking('Seated', '18:30', 'checked_in'), waiting]}
+        unassignedIds={new Set(['Waiting'])} guests={[]} tables={[{id: 't', label: 'T1', capacity: 4}]} timeZone='UTC' onClearSearch={vi.fn()} onOpen={vi.fn()} onOpenUnassigned={vi.fn()} />);
+    expect(screen.getByText('Nobody else is expected.')).toBeInTheDocument();
+});

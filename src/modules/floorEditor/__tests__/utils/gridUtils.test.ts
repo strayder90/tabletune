@@ -1,4 +1,5 @@
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
+import type Konva from 'konva';
 
 import {
     GRID_SPACING,
@@ -14,6 +15,7 @@ import {
     ROOM_BORDER_DASH,
     ROOM_BORDER_STROKE_WIDTH,
     clampPanBounds,
+    drawGridCrosses,
 } from '@modules/floorEditor/utils/gridUtils';
 
 describe('gridUtils constants', () => {
@@ -272,4 +274,11 @@ describe('clampPanBounds', () => {
         expect(result.x).toBe(-1150);
         expect(result.y).toBe(-750);
     });
+});
+
+test.each([[0, 700], [900, -1], [NaN, 700], [900, Infinity]])('draws no grid for a room of %f × %f, which would never end', (width, height) => {
+    const context = {beginPath: vi.fn(), moveTo: vi.fn()};
+
+    drawGridCrosses(context as unknown as Konva.Context, width, height, 20);
+    expect(context.beginPath).not.toHaveBeenCalled();
 });

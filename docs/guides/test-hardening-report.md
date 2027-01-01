@@ -27,6 +27,9 @@ Items covered out of all items, unit and emulator tests merged as in CI. These a
 | Functions | 94.74% (4,687 of 4,947) | 99.17% (4,916 of 4,957) | +4.43 points |
 | Branches | 91.83% (12,748 of 13,882) | 96.64% (13,502 of 13,972) | +4.80 points |
 
+**Later:** with the repairs and the tests that came with them, lines are at 99.74% (13,362 of 13,397), statements at 99.29% (15,551 of 15,662),
+functions at 99.63% (5,077 of 5,096) and branches at 98.04% (14,100 of 14,382). Most of what is left are safeguards that no click can reach.
+
 ## C. Files
 
 "Brief" are the numbers the work was ordered with, "Measured" those of a fresh run on the same commit before the first change.
@@ -121,8 +124,8 @@ not line coverage. Every test has its own restaurant, real emulators, and checks
 Confirmed on the unchanged app. Each has a test named `KNOWN DEFECT: …` that describes the right behaviour and is marked as
 expected to fail, so nobody mistakes the defect for the intention.
 
-**Later:** defects 1 and 2 were repaired with the [error handling](../engineering/error-handling.md), and their tests are normal tests now. 3, 4
-and 5 are open.
+**Later:** all five are repaired, and their tests are normal tests now: 1 and 2 with the [error handling](../engineering/error-handling.md), 3 to 5
+right after it.
 
 ### 1. A refused deletion looks like a success (medium, repaired)
 
@@ -143,7 +146,7 @@ and 5 are open.
 - **Smallest repair:** a transaction that only changes a request that is still pending.
 - **Security and speed:** no access is gained. One more read for each decline.
 
-### 3. Two floors in use at once (low)
+### 3. Two floors in use at once (low, repaired)
 
 - **Where:** two people who each put another floor in use at the same moment.
 - **Reproduce:** press Activate on two floors of one venue on two devices. Both stay marked as in use.
@@ -152,7 +155,7 @@ and 5 are open.
 - **Smallest repair:** a transaction that reads and changes the floors together.
 - **Security and speed:** none. The reads are the same.
 
-### 4. Saving a booking undoes a change of a colleague (medium)
+### 4. Saving a booking undoes a change of a colleague (medium, repaired)
 
 - **Where:** the edit form of a booking, and the editor of the scheduler.
 - **Reproduce:** open a booking on two devices. One changes the number of guests from 2 to 4, the other only writes a note and
@@ -160,9 +163,11 @@ and 5 are open.
 - **Cause:** the form sends every field, also those nobody touched (`updateData` in `ReservationFormDialog.tsx`).
 - **Test:** `e2e/same-moment.spec.ts`
 - **Smallest repair:** send only the fields that were changed.
+- **Repaired like this:** only changed fields are saved, and the form asks when both changed the same one, see
+  [Two people change one booking](../pages/reservations.md#two-people-change-one-booking).
 - **Security and speed:** none.
 
-### 5. A corrected clock turns a tap into a double tap (low)
+### 5. A corrected clock turns a tap into a double tap (low, repaired)
 
 - **Where:** every floor map on a touch screen.
 - **Reproduce:** tap an empty place, let the phone set its clock back by a second, and tap the same place again. The floor jumps
