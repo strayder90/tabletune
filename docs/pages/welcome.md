@@ -6,7 +6,7 @@ The wizard introduces the app, offers device-specific installation help, then ex
 
 The welcome route uses its own centered card with three progress segments and actions at the bottom.
 The iPhone instructions illustrate Safari's toolbar with Share highlighted and use three numbered instruction cards.
-Android and computer guidance includes an app preview, while the ready screen highlights the real Table Tune logo in a Home Screen illustration.
+Android and computer guidance includes an app preview, while the ready screen highlights the real Table Tune icon in a Home Screen illustration.
 The page automatically selects the relevant guidance without a device selector. It uses the shared theme and button styles.
 
 iPhone and iPad visitors see Safari Share and Add to Home Screen instructions. Android and desktop browsers can use their saved installation prompt. A dismissed or failed prompt leaves the visitor on the installation screen with browser-menu guidance. Browsers without installation support can use the normal login page.

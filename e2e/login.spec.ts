@@ -13,13 +13,24 @@ test('only the right password lets the owner in, and a reload does not ask again
     await expect(page).toHaveURL(/\/operations\/reservations/);
 });
 
-test('the white logo can be seen on the light theme too', async ({page}) => {
-    await page.addInitScript(() => localStorage.setItem('tabletune.theme', 'light'));
-    await page.goto('/');
-    await expect(page.getByRole('img', {name: 'Logo'})).toBeVisible();
-    // The picture itself is white.
-    await expect(page.locator('.MuiAvatar-root')).toHaveCSS('filter', 'invert(1)');
-});
+for (const [theme, file] of [['dark', 'tabletune-logo.svg'], ['light', 'tabletune-logo-light.svg']]) {
+    test(`the login page has the logo for the ${theme} theme, and the browser tab its icon`, async ({page}) => {
+        await page.addInitScript((mode) => localStorage.setItem('tabletune.theme', mode), theme!);
+        await page.goto('/');
+        const logo = page.getByRole('img', {name: 'Logo'});
+
+        await expect(logo).toBeVisible();
+        await expect(logo).toHaveAttribute('src', `/${file}`);
+
+        // A missing file answers with the page of the app, so only its type tells.
+        for (const link of await page.locator('link[rel="icon"], link[rel="apple-touch-icon"]').all()) {
+            const answer = await page.request.get((await link.getAttribute('href'))!);
+
+            expect(answer.headers()['content-type']).toMatch(/^image\//);
+        }
+        expect(await logo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    });
+}
 
 test('an old saved login cannot start Firestore reads while Firebase is still checking the session', async ({page, restaurant}) => {
     await signIn(page, restaurant);

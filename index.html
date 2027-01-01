@@ -6,7 +6,9 @@
     <meta name="theme-color" content="#000000" />
     <meta name="description" content="Simple app to create table reservations" />
     <meta name="apple-mobile-web-app-status-bar-style" content="#dcb54c" />
-    <link rel="apple-touch-icon" href="/icon-72x72.png" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon-180x180.png" />
     <title>Table Tune</title>
     <!-- Shown until the app has loaded. Looks like LoadingSpinner, with the colours of theme.ts. -->
     <style>
@@ -14,9 +16,9 @@
         #start svg {animation: turn 1.4s linear infinite}
         @keyframes turn {to {transform: rotate(360deg)}}
         /* The device's own font in the size of Roboto, so that the heading does not move when Roboto arrives. */
-        @font-face {font-family: Start; src: local('Arial'), local('ArialMT'), local('Liberation Sans'); size-adjust: 97%; ascent-override: 95%; descent-override: 25%; line-gap-override: 0%}
+        @font-face {font-family: 'Start'; src: local('Arial'), local('ArialMT'), local('Liberation Sans'); size-adjust: 97%; ascent-override: 95%; descent-override: 25%}
         /* The heading of the first page on a phone, where and how PageLoader draws it a moment later. */
-        #start-heading {position: fixed; z-index: 1; top: 0; left: 0; right: 0; padding: calc(16px + env(safe-area-inset-top)) 16px 0; color: #F9F9F9; font-family: Inter, Roboto, Start, Helvetica, Arial, sans-serif}
+        #start-heading {position: fixed; z-index: 1; top: 0; left: 0; right: 0; padding: calc(16px + env(safe-area-inset-top)) 16px 0; color: #F9F9F9; font-family: Inter, Roboto, 'Start', Helvetica, Arial, sans-serif}
         #start-heading b, #start-heading span {display: block; font-size: 21.6px; line-height: 26.676px}
         #start-heading span {margin-top: 5px; font-size: 16px; line-height: 24px; color: rgba(255, 255, 255, .25)}
         #start-heading.overview {padding-top: calc(40px + env(safe-area-inset-top))}
