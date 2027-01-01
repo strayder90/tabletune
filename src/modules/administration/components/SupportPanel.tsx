@@ -1,6 +1,6 @@
 import {useState} from 'react';
-import {useNavigate, useParams} from 'react-router-dom';
-import {Box, Button, ButtonBase, Stack, Typography, useTheme} from '@mui/material';
+import {useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
+import {Box, Button, ButtonBase, Chip, Stack, Typography, useTheme} from '@mui/material';
 import PersonOutlined from '@mui/icons-material/PersonOutlined';
 import ScheduleRounded from '@mui/icons-material/ScheduleRounded';
 import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined';
@@ -55,7 +55,10 @@ function SupportPanel({isPhone, organizations, onNotice}: SupportPanelProps) {
     const {palette} = useTheme();
     const navigate = useNavigate();
     const {messageId} = useParams<{messageId: string}>();
-    const closeDetails = useCloseRouteDialog('/administration/support');
+    const {search: address} = useLocation();
+    const closeDetails = useCloseRouteDialog(`/administration/support${address}`);
+    const [params, setParams] = useSearchParams();
+    const isOnlyNew = params.get('status') === 'new';
     const change = useChangeSupportMessage();
     const [topic, setTopic] = useState<SupportTopic | null>(null);
     const [search, setSearch] = useState('');
@@ -66,7 +69,7 @@ function SupportPanel({isPhone, organizations, onNotice}: SupportPanelProps) {
     const {data: newCounts} = useNewSupportCounts();
     const [isDeleting, setDeleting] = useState(false);
 
-    const found = filterSupportMessages(data ?? [], search, organizations);
+    const found = filterSupportMessages(data ?? [], search, organizations).filter(({status}) => !isOnlyNew || status === 'new');
     const messages = found.slice(0, shownCount);
     const listed = messages.find(({id}) => id === messageId);
     const {data: unlisted} = useSupportMessage(listed ? undefined : messageId);
@@ -78,7 +81,7 @@ function SupportPanel({isPhone, organizations, onNotice}: SupportPanelProps) {
     const openDetails = ({id}: SupportMessage) => {
         change.reset();
         onNotice(undefined);
-        navigate(`/administration/support/${id}/details`);
+        navigate(`/administration/support/${id}/details${address}`);
     };
 
     const handleChange = (kind: SupportMessageChange) => {
@@ -127,6 +130,10 @@ function SupportPanel({isPhone, organizations, onNotice}: SupportPanelProps) {
                 }}
                 placeholder='Search for messages or people'
             />
+            {isOnlyNew && (
+                <Chip color='primary' variant='outlined' label='Only new messages' onDelete={() => setParams({})}
+                    sx={{alignSelf: 'flex-start', height: 36, '& .MuiChip-label': {color: 'text.primary'}}} />
+            )}
             {!data || (isSearching && isPlaceholderData && messages.length === 0) ? (
                 listError ? (
                     <ErrorState
@@ -139,9 +146,10 @@ function SupportPanel({isPhone, organizations, onNotice}: SupportPanelProps) {
                 <Box sx={{py: 8}}>
                     <EmptyListMessage
                         icon={<SupportAgentOutlined sx={{fontSize: 48, color: 'textMuted'}} />}
-                        title={isSearching ? 'No messages found' : 'No messages yet'}
+                        title={isSearching ? 'No messages found' : isOnlyNew ? 'No new messages' : 'No messages yet'}
                         description={isSearching
                             ? 'Try another search or topic.'
+                            : isOnlyNew ? 'Everything is answered.'
                             : `What people send ${topic ? `as “${SUPPORT_TOPICS[topic].label}” ` : ''}under Contact Support appears here.`}
                     />
                 </Box>

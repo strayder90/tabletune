@@ -2,9 +2,11 @@ import {BILLING_PLANS} from '@modules/settings/constants/billingPlans';
 import {formatEuros, getPrice} from '@modules/settings/utils/billing';
 import type {Customer, CustomerAction} from '@modules/administration/types';
 import {getPaymentStatus} from '@modules/administration/utils/payments';
+import type {PaidTime} from '@modules/administration/utils/payments';
 import type {AppUser, BillingPeriod, CustomerPayments, Organization, PlanId} from '@/types/firestore';
 import {countDays, getOrganizationAccess, getTrialDaysLeft, getTrialEnd} from '@/utils/organizationAccess';
 import type {OrganizationAccess} from '@/utils/organizationAccess';
+import {getPaidUntil} from '@/utils/paymentSummary';
 
 const NOTHING = '—';
 
@@ -37,34 +39,45 @@ function describeAccess(organization: Organization, access: OrganizationAccess, 
 
 /** Joins every organization with its owner and its payments as far as those are loaded, the newest customer first. */
 export function toCustomers(
-    organizations: readonly Organization[], owners: readonly AppUser[], payments: readonly CustomerPayments[], now: Date = new Date()
+    organizations: readonly Organization[], owners: readonly AppUser[], payments: readonly (CustomerPayments | PaidTime)[], now: Date = new Date()
 ): Customer[] {
     // People write their own profile, so its email can be anything. It must not break the page for everybody.
     const ownersById = new Map(owners.map((owner) => [owner.id, typeof owner.email === 'string' ? owner : {...owner, email: ''}]));
-    const paymentsById = new Map(payments.map(({id, entries}) => [id, entries]));
+    const paymentsById = new Map(payments.map((known) => [known.id, known]));
 
     return organizations.toSorted((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '')).map((organization) => {
         const owner = ownersById.get(organization.ownerId);
         const access = getOrganizationAccess(organization, now);
         const {plan, requestedPlan} = organization;
-        const ownPayments = paymentsById.get(organization.id);
+        const known = paymentsById.get(organization.id);
+        const entries = known && 'entries' in known ? known.entries : undefined;
+        const paidUntil = known && ('entries' in known ? getPaidUntil(known.entries) : known.paidUntil);
 
         return {
             organization, owner, access,
             ownerName: owner ? `${owner.firstName} ${owner.lastName}`.trim() : NOTHING,
             accessLabel: describeAccess(organization, access, now),
             planLabel: requestedPlan ? `${getPlan(requestedPlan).name} requested` : plan ? getPlan(plan).name : NOTHING,
-            payments: ownPayments,
-            paymentStatus: getPaymentStatus({organization, payments: ownPayments}, now),
+            payments: entries,
+            paidUntil,
+            paymentStatus: getPaymentStatus({organization, paidUntil}, now),
         };
     });
 }
 
-export function filterCustomers(customers: readonly Customer[], search: string, access: OrganizationAccess | null): Customer[] {
+/** By everything that is known without asking for the owners. */
+export function findCustomersByName(customers: readonly Customer[], search: string): Customer[] {
     const text = search.trim().toLowerCase();
 
-    return customers.filter((customer) => (!access || customer.access === access)
-        && [customer.organization.name, customer.ownerName, customer.owner?.email ?? ''].some((value) => value.toLowerCase().includes(text)));
+    return customers.filter(({organization: {name, slug}}) => [name, slug].some((value) => value.toLowerCase().includes(text)));
+}
+
+/** Also by the owner, as far as those are loaded. */
+export function filterCustomers(customers: readonly Customer[], search: string): Customer[] {
+    const text = search.trim().toLowerCase();
+
+    return customers.filter(({organization: {name, slug}, ownerName, owner}) =>
+        [name, slug, ownerName, owner?.email ?? ''].some((value) => value.toLowerCase().includes(text)));
 }
 
 /** Whoever asked first is answered first. */

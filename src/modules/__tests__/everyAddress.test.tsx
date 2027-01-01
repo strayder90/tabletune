@@ -51,7 +51,7 @@ const PAGES: [path: string, shows: RegExp, right: {permissions?: Record<string, 
 const ALONE: [path: string, as: string | null, shows: RegExp][] = [['/welcome', null, /Welcome to Table Tune/], ['/nowhere', 'olga', /Night Club/], ['/nowhere', null, /Log In|Sign In/i]];
 
 /** Addresses of the admin of TableTune, and of owners only. */
-const RESTRICTED = ['/administration/requests', '/administration/customers', '/administration/support', '/admin/roles', '/admin/roles/add'];
+const RESTRICTED = ['/administration/overview', '/administration/requests', '/administration/customers', '/administration/support', '/admin/roles', '/admin/roles/add'];
 const OWN_ACCOUNT: [string, RegExp][] = [
     ['/admin/settings', /Settings/], ['/admin/settings/account', /Account/], ['/admin/settings/security', /Security|Password/], ['/admin/settings/general', /General/],
     ['/support', /Support/],

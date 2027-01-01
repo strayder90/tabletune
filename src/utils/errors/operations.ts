@@ -60,6 +60,7 @@ export const OPERATIONS = {
     'decline-request': 'The request wasn’t declined',
     'change-customer': 'The change wasn’t saved',
     'delete-customer': 'The customer wasn’t deleted',
+    'load-payments': 'Unable to load the payments',
     'load-support': 'Unable to load the support messages',
     'change-support': 'The change wasn’t saved',
     'create-support': 'Your message wasn’t sent',

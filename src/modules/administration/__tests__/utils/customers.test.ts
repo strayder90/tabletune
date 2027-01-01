@@ -43,7 +43,7 @@ test('an owner with a broken profile does not break the search for everybody', (
         {...makeOwner('Retro', 'Mila'), email: 5 as unknown as string}, makeOwner('Skyline', 'Sara'),
     ], []);
 
-    expect(filterCustomers(customers, 'sara@', null).map(({organization}) => organization.id)).toEqual(['Skyline']);
+    expect(filterCustomers(customers, 'sara@').map(({organization}) => organization.id)).toEqual(['Skyline']);
 });
 
 describe('getCustomerActions', () => {

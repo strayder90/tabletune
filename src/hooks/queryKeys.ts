@@ -24,7 +24,10 @@ export const userKeys = {
 
 export const paymentKeys = {
     all: ['payments'] as const,
-    ofCustomer: (organizationId: string) => [...paymentKeys.all, organizationId] as const,
+    /** What every customer paid, in one answer. */
+    list: ['payments', 'list'] as const,
+    summary: ['payments', 'summary'] as const,
+    ofCustomer: (organizationId: string) => [...paymentKeys.all, 'customer', organizationId] as const,
 };
 
 export const supportMessageKeys = {

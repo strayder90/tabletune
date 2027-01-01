@@ -1,3 +1,4 @@
+import {useEffect, useRef} from 'react';
 import type {ReactNode} from 'react';
 import {Box, Button, Stack, Typography, useTheme} from '@mui/material';
 import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
@@ -8,9 +9,11 @@ import InboxOutlined from '@mui/icons-material/InboxOutlined';
 import PersonOutlined from '@mui/icons-material/PersonOutlined';
 import ScheduleRounded from '@mui/icons-material/ScheduleRounded';
 import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
+import {useSearchParams} from 'react-router-dom';
 
 import AnswerButtons from '@modules/administration/components/AnswerButtons';
 import type {AskForAction, Customer} from '@modules/administration/types';
+import type {RequestSection} from '@modules/administration/utils/attention';
 import {formatPlanPrice, getPlan} from '@modules/administration/utils/customers';
 import {formatSent} from '@modules/administration/utils/formatSent';
 import CardFrame from '@modules/app/components/CardFrame';
@@ -34,10 +37,20 @@ interface RequestsPanelProps {
     onAction: AskForAction;
 }
 
-function Section({title, children}: {title: string; children: ReactNode}) {
+/** `name` is how a link from the Overview asks for this part: it then stands on top and has the focus. */
+function Section({name, title, children}: {name: RequestSection; title: string; children: ReactNode}) {
+    const heading = useRef<HTMLHeadingElement>(null);
+    const isAsked = useSearchParams()[0].get('show') === name;
+
+    useEffect(() => {
+        if (!isAsked) return;
+        heading.current?.focus({preventScroll: true});
+        heading.current?.scrollIntoView({block: 'start'});
+    }, [isAsked]);
+
     return (
         <Box component='section'>
-            <Typography component='h2' sx={{fontSize: '1rem', fontWeight: 700, mb: 1.25}}>{title}</Typography>
+            <Typography ref={heading} tabIndex={-1} component='h2' sx={{outline: 'none', color: isAsked ? 'primary.light' : undefined, scrollMarginTop: 8, fontSize: '1rem', fontWeight: 700, mb: 1.25}}>{title}</Typography>
             {children}
         </Box>
     );
@@ -221,17 +234,17 @@ function RequestsPanel({isPhone, requests, planRequests, deletionRequests, onApp
     return (
         <Stack spacing={3.5}>
             {requests.length > 0 && (
-                <Section title='New organizations'>
+                <Section name='registrations' title='New organizations'>
                     <NewOrganizations isPhone={isPhone} requests={requests} onApprove={onApprove} onDecline={onDecline} />
                 </Section>
             )}
             {planRequests.length > 0 && (
-                <Section title='Chosen plans'>
+                <Section name='plans' title='Chosen plans'>
                     <ChosenPlans isPhone={isPhone} planRequests={planRequests} onOpenPlan={onOpenPlan} onAction={onAction} />
                 </Section>
             )}
             {deletionRequests.length > 0 && (
-                <Section title='Deletion requests'>
+                <Section name='deletions' title='Deletion requests'>
                     <Deletions isPhone={isPhone} deletionRequests={deletionRequests} onAction={onAction} />
                 </Section>
             )}

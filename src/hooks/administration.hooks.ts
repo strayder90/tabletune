@@ -18,11 +18,13 @@ import {
     watchOrganizations,
 } from '@/services/organizations';
 import type {OrganizationUsage} from '@/services/organizations';
-import {getPayments, recordPayment, removePayment, watchPayments} from '@/services/payments';
+import {
+    getAllPayments, getPayments, getPaymentSummary, recordPayment, removePayment, watchAllPayments, watchPayments, watchPaymentSummary,
+} from '@/services/payments';
 import {approveRequest, declineRequest, getPendingRequests, watchPendingRequests} from '@/services/registrationRequests';
 import type {ApprovedRequest} from '@/services/registrationRequests';
 import {getOwners, getUser} from '@/services/users';
-import type {AppUser, ApproveRequestInput, BillingPeriod, CustomerPayments, Organization, Payment, PlanId, RegistrationRequest} from '@/types/firestore';
+import type {AppUser, ApproveRequestInput, BillingPeriod, CustomerPayments, Organization, Payment, PaymentSummary, PlanId, RegistrationRequest} from '@/types/firestore';
 
 /** Requests from the website that nobody has answered yet. */
 export function usePendingRequests(): UseQueryResult<RegistrationRequest[], FirestoreServiceError> {
@@ -57,6 +59,22 @@ export function useCustomerAccounts(organizations: readonly Organization[]) {
     });
 
     return {owners: owners.data, payments: payments.data, paymentsFailed: payments.isError};
+}
+
+/**
+ * What every customer paid. It costs one read for each of them, so the page decides when it is worth that. Afterwards it follows the changes.
+ */
+export function useAllPayments(enabled: boolean): UseQueryResult<CustomerPayments[], FirestoreServiceError> {
+    return useLiveQuery({
+        queryKey: paymentKeys.list, read: getAllPayments, watch: watchAllPayments, enabled, meta: {showsRefusalItself: true},
+    });
+}
+
+/** What all payments come to, for one read however many customers there are. `null` when only all payments together can tell. */
+export function usePaymentSummary(): UseQueryResult<PaymentSummary | null, FirestoreServiceError> {
+    return useLiveQuery({
+        queryKey: paymentKeys.summary, read: getPaymentSummary, watch: watchPaymentSummary, enabled: true, meta: {showsRefusalItself: true},
+    });
 }
 
 export function useOrganizationUsage(organizationId: string): UseQueryResult<OrganizationUsage, FirestoreServiceError> {

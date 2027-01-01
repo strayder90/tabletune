@@ -1,5 +1,6 @@
 import type {Page} from '@playwright/test';
 
+import {openAdministration, tab} from './overview';
 import {expect, openMenu, signIn, signInMember, submitLogin, test} from './restaurant';
 
 test('the free days begin with the first login of the owner, and a later login does not start them again', async ({page, secondDevice, newcomer}) => {
@@ -69,6 +70,7 @@ test('after the trial the owner requests a plan, and the team works again as soo
     await page.getByRole('button', {name: 'Log Out'}).click();
 
     await submitLogin(page, admin.email, admin.password);
+    await tab(page, 'Requests').click();
     await page.getByRole('row').filter({hasText: restaurant.groupName}).click();
     const details = page.getByRole('dialog', {name: restaurant.groupName}).filter({hasText: 'They use'});
 
@@ -89,10 +91,7 @@ test('a pause stops a team in the middle of its work, and turning on again bring
     await signInMember(theirs, await restaurant.addMember({kind: 'hostess'}));
     await expect(theirs.getByRole('heading', {name: 'Overview'})).toBeVisible();
 
-    await page.goto('/');
-    await submitLogin(page, admin.email, admin.password);
-    await page.waitForURL('**/administration/requests');
-    await page.getByRole('button', {name: 'Customers'}).click();
+    await openAdministration(page, admin, 'Customers');
     await page.getByPlaceholder('Search for organizations or owners').fill(restaurant.groupName);
     await page.getByRole('row', {name: new RegExp(restaurant.groupName)}).click();
     const details = page.getByRole('dialog', {name: restaurant.groupName});
@@ -110,9 +109,7 @@ test('a pause stops a team in the middle of its work, and turning on again bring
 test('a paused owner can reach account and pricing but reservations stay locked when the admin cancels Turn on', async ({page, secondDevice: owner, restaurant, admin}) => {
     await signIn(owner, restaurant);
     await owner.setViewportSize({width: 360, height: 780});
-    await page.goto('/');
-    await submitLogin(page, admin.email, admin.password);
-    await page.getByRole('button', {name: 'Customers'}).click();
+    await openAdministration(page, admin, 'Customers');
     await page.getByPlaceholder('Search for organizations or owners').fill(restaurant.groupName);
     await page.getByRole('row', {name: new RegExp(restaurant.groupName)}).click();
     const details = page.getByRole('dialog', {name: restaurant.groupName});
@@ -152,10 +149,7 @@ test('a paused owner writes to us from the page itself, and the admin reads it a
     const text = `Why are we paused? ${restaurant.organizationId}`;
 
     await restaurant.pause();
-    await office.goto('/');
-    await submitLogin(office, admin.email, admin.password);
-    await office.waitForURL('**/administration/requests');
-    await office.getByRole('button', {name: /^Support/}).click();
+    await openAdministration(office, admin, 'Support');
 
     await owner.setViewportSize({width: 360, height: 780});
     await owner.goto('/');
@@ -210,14 +204,13 @@ test('the admin declines a plan and gives more days instead, and the owner is ba
     await form.getByRole('button', {name: 'Send request'}).click();
     await expect(theirs.getByRole('button', {name: 'Pro requested'})).toBeVisible();
 
-    await page.goto('/');
-    await submitLogin(page, admin.email, admin.password);
+    await openAdministration(page, admin, 'Requests');
     await page.getByRole('button', {name: `Decline ${restaurant.groupName}`}).click();
     await page.getByRole('dialog', {name: `Decline the plan of ${restaurant.groupName}?`}).getByRole('button', {name: 'Decline'}).click();
     await expect(theirs.getByRole('button', {name: 'Choose Pro'})).toBeEnabled();
     await expect(theirs.getByRole('heading', {name: 'Your free trial has ended'})).toBeVisible();
 
-    await page.getByRole('button', {name: 'Customers'}).click();
+    await tab(page, 'Customers').click();
     await page.getByPlaceholder('Search for organizations or owners').fill(restaurant.groupName);
     await page.getByRole('row', {name: new RegExp(restaurant.groupName)}).click();
     await page.getByRole('dialog', {name: restaurant.groupName}).getByRole('button', {name: 'Extend trial'}).click();

@@ -1,13 +1,11 @@
-import {expect, signInMember, submitLogin, test} from './restaurant';
+import {openAdministration} from './overview';
+import {expect, signInMember, test} from './restaurant';
 
 test('what a hostess writes on a phone reaches the admin at once, who answers and closes it', async ({page, secondDevice: office, restaurant, admin}) => {
     const hostess = await restaurant.addMember({kind: 'hostess'});
     const text = `A sound for new reservations ${hostess.id}`;
 
-    await office.goto('/');
-    await submitLogin(office, admin.email, admin.password);
-    await office.waitForURL('**/administration/requests');
-    await office.getByRole('button', {name: /^Support/}).click();
+    await openAdministration(office, admin, 'Support');
     await expect(office).toHaveURL(/\/administration\/support$/);
 
     await page.setViewportSize({width: 390, height: 844});

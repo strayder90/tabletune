@@ -22,7 +22,7 @@ const mocks = vi.hoisted(() => {
 vi.mock('@redux/hooks', () => ({useAppSelector: () => ({uid: 'admin-1'})}));
 vi.mock('@/hooks/support.hooks', () => ({useNewSupportCounts: () => ({data: undefined})}));
 vi.mock('@/hooks/administration.hooks', () => ({
-    usePendingRequests: mocks.requests, useOrganizations: mocks.organizations,
+    usePendingRequests: mocks.requests, useOrganizations: mocks.organizations, useAllPayments: () => mocks.payments(), usePaymentSummary: () => ({data: null}),
     useOwners: (enabled: boolean) => enabled ? mocks.owners() : {data: undefined, isError: false},
     useCustomerAccounts: (organizations: Organization[]) => {
         const owners: AppUser[] | undefined = mocks.owners().data;
