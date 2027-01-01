@@ -14,7 +14,7 @@ import {useCloseRouteDialog, usePageBefore} from '@modules/app/components/RouteH
 import type {Notice} from '@modules/app/types';
 import SettingsPageLayout from '@modules/settings/components/SettingsPageLayout';
 import SupportMessageDialog from '@modules/settings/components/SupportMessageDialog';
-import {SUPPORT_EMAIL} from '@modules/settings/constants/support';
+import {MESSAGE_SENT, SUPPORT_DOMAIN, SUPPORT_EMAIL, SUPPORT_MAILBOX} from '@modules/settings/constants/support';
 import {findPlan} from '@modules/settings/utils/billing';
 import {gradientPanelSx, panelArcSx, panelIconTileSx, panelSideLinesSx, tintedTextSx} from '@modules/settings/styles/GradientPanel.styles';
 import {formButtonSx, formSubmitButtonSx} from '@utils/mui/formButtonSx';
@@ -24,8 +24,6 @@ const HELPFUL_DETAILS = [
     {Icon: EditNoteOutlined, title: 'What went wrong', text: 'What you did, what you expected and what happened instead.'},
     {Icon: ImageOutlined, title: 'A screenshot', text: 'It often shows the problem at once. Send it by email, without private guest details.'},
 ];
-
-const [mailbox, domain] = SUPPORT_EMAIL.split('@');
 
 function SupportPage(): React.JSX.Element {
     const isWriting = Boolean(useMatch('/support/message'));
@@ -59,7 +57,7 @@ function SupportPage(): React.JSX.Element {
                     >
                         {/* On a narrow phone the address takes two lines, and the second one starts with the @. */}
                         <Typography sx={{fontWeight: 600, minWidth: 0, overflowWrap: 'anywhere', fontSize: {xs: '0.9rem', sm: '1rem'}}}>
-                            {mailbox}<wbr />@{domain}
+                            {SUPPORT_MAILBOX}<wbr />@{SUPPORT_DOMAIN}
                         </Typography>
                         <CopyButton value={SUPPORT_EMAIL} label='Copy email' color='primary.main' />
                     </Stack>
@@ -108,7 +106,7 @@ function SupportPage(): React.JSX.Element {
                 onClose={closeForm}
                 onSent={() => {
                     closeForm();
-                    setNotice({severity: 'success', text: 'Your message was sent. We will get back to you.'});
+                    setNotice(MESSAGE_SENT);
                 }}
             />
             <NoticeSnackbar notice={notice} onClose={() => setNotice(undefined)} />

@@ -105,6 +105,8 @@ export interface Restaurant extends Account {
     organization: () => Promise<DocumentData | undefined>;
     /** Puts the organization on a free trial with this many days to go. Below zero it is over. */
     onTrial: (daysLeft: number) => Promise<void>;
+    /** What the admin does with Pause. */
+    pause: () => Promise<void>;
     /** Moves the approval into the past, for an owner who logs in late. */
     approvedDaysAgo: (days: number) => Promise<void>;
     addMember: (options?: MemberOptions) => Promise<Account & {roleId: string}>;
@@ -194,6 +196,8 @@ export async function openRestaurant({isNew = false} = {}): Promise<Restaurant> 
             await db.doc(`organizations/${organizationId}`).update({status: 'trial', plan: null, trialDays: 30,
                 trialStartedAt: Timestamp.fromMillis(Date.now() - (30.5 - daysLeft) * 24 * HOUR)});
         },
+
+        pause: async () => { await db.doc(`organizations/${organizationId}`).update({pausedAt: Timestamp.now()}); },
 
         approvedDaysAgo: async (days) => {
             await db.doc(`organizations/${organizationId}`).update({createdAt: Timestamp.fromMillis(Date.now() - days * 24 * HOUR)});

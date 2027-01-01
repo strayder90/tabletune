@@ -3,13 +3,18 @@ import HelpOutlineRounded from '@mui/icons-material/HelpOutlineRounded';
 import LightbulbOutlined from '@mui/icons-material/LightbulbOutlined';
 import type {SvgIconComponent} from '@mui/icons-material';
 
+import type {Notice} from '@modules/app/types';
 import type {SupportTopic} from '@/types/firestore';
 
 export const SUPPORT_EMAIL = 'tabletuneio.customercare@outlook.com';
+/** In two parts, so that a narrow screen can break the address before the @. */
+export const [SUPPORT_MAILBOX, SUPPORT_DOMAIN] = SUPPORT_EMAIL.split('@');
 
 export function supportMailto(subject: string): string {
     return `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}`;
 }
+
+export const MESSAGE_SENT: Notice = {severity: 'success', text: 'Your message was sent. We will get back to you.'};
 
 /** The limit of `supportMessages` in `firestore.rules`. */
 export const MAX_SUPPORT_TEXT_LENGTH = 2000;
