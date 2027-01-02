@@ -12,14 +12,11 @@ import {
     ListItemButton,
     ListItemIcon,
     ListItemText,
-    Stack,
-    Typography,
 } from '@mui/material';
 import ApartmentRounded from '@mui/icons-material/ApartmentRounded';
 import BarChartIcon from '@mui/icons-material/BarChart';
 import BookOnlineIcon from '@mui/icons-material/BookOnline';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
-import CloseRounded from '@mui/icons-material/CloseRounded';
 import CreditCardOutlined from '@mui/icons-material/CreditCardOutlined';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import EventIcon from '@mui/icons-material/Event';
@@ -38,14 +35,14 @@ import LightModeRounded from '@mui/icons-material/LightModeRounded';
 import DarkModeRounded from '@mui/icons-material/DarkModeRounded';
 
 import DrawerPageLink from '@modules/dashboard/components/DrawerPageLink';
+import DrawerPerson from '@modules/dashboard/components/DrawerPerson';
 import LanguageSelect from '@modules/dashboard/components/LanguageSelect';
 import TrialStatus from '@modules/dashboard/components/TrialStatus';
-import {DrawerFooterBox, DrawerHeaderBox, DrawerSection, DrawerSectionHeader} from '@modules/dashboard/styles/NavigationDrawer.styles';
+import {DrawerFooterBox, DrawerSection, DrawerSectionHeader} from '@modules/dashboard/styles/NavigationDrawer.styles';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions';
 import {crudReadGate, isNavItemVisible} from '@modules/dashboard/utils/navGating';
-import {formatOperationsDate, getGreeting} from '@modules/dashboard/utils/dashboardEvents';
 import type {NavItem, NavSection, NavigationDrawerProps} from '@modules/dashboard/types';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {useReservationMode} from '@/hooks/useReservationMode';
@@ -179,7 +176,6 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
     const navigate = useNavigate();
     const user = useAppSelector(selectUser);
     const {handleLogout, isLoggingOut} = useDashboardActions();
-    const now = useMemo(() => new Date(), []);
     const [openSections, setOpenSections] = useState<string[]>([]);
     const [shownFor, setShownFor] = useState<string | null>(null);
     const permissions = usePermissionGate();
@@ -200,9 +196,6 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
             .filter((section) => section.items.length > 0),
         [sections, permissions, canOpenSchedule]
     );
-
-    const displayName = (user?.name?.trim() || user?.email?.split('@')[0] || 'Operator')
-        .replace(/^(\w)/, (c) => c.toUpperCase());
 
     // Reset while rendering, not in an effect, so the drawer slides in with the right section already open.
     const openedOn = open ? location.pathname : null;
@@ -253,33 +246,7 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                 },
             ]}
         >
-            {/* Header area */}
-            <DrawerHeaderBox>
-                <Stack direction='row' sx={{justifyContent: 'space-between', alignItems: 'flex-start'}}>
-                    <Box sx={{minWidth: 0}}>
-                        <Typography variant='subtitle2' sx={{color: 'text.secondary'}}>
-                            {getGreeting(now)}
-                        </Typography>
-                        <Typography variant='h5' sx={{color: 'text.primary', fontWeight: 700, overflowWrap: 'anywhere', mb: 0.75}}>
-                            {displayName}
-                        </Typography>
-                            <Chip
-                                size='small'
-                                icon={<CalendarMonthOutlined />}
-                                label={formatOperationsDate(now)}
-                                sx={{
-                                    color: 'text.secondary',
-                                    backgroundColor: 'glassBackground',
-                                    border: '1px solid',
-                                    borderColor: 'glassBorder',
-                                }}
-                            />
-                    </Box>
-                    <IconButton aria-label='Close menu' onClick={onClose} sx={{color: 'text.secondary', bgcolor: 'action.hover'}}>
-                        <CloseRounded />
-                    </IconButton>
-                </Stack>
-            </DrawerHeaderBox>
+            <DrawerPerson onClose={onClose} />
 
             {/* Navigation sections — scrollable */}
             <Box sx={{flex: 1, minHeight: 0, overflowY: 'auto', px: 2, pb: 2, display: 'flex', flexDirection: 'column', gap: 1.5}}>

@@ -186,7 +186,7 @@ write to us. The whole team can read the organization document, so the reason is
 | Styles | `src/modules/settings/styles/Settings.styles.ts` | Shared card tokens + generic settings action-bar/button/row primitives |
 | Styles | `src/modules/settings/styles/GradientPanel.styles.ts` | Gradient panel surface, icon tile, tinted text and `panelFormSx` |
 | Schema | `src/modules/settings/forms/accountSchema.ts` | `accountFormSchema` (Zod 4, required names only) + `AccountFormValues`; optional phone never blocks submit |
-| Constants | `src/modules/settings/constants/accountLabels.ts` | `USER_ROLE_LABELS` display map |
+| Utils | `src/utils/roleUtils.ts` | `USER_ROLE_LABELS` display map, shared with the navigation drawer |
 | Utils | `src/modules/settings/utils/profileDisplay.ts` | `displayText` / `displayVenueList` em-dash helpers |
 | Shared | `src/utils/errors/appError.ts` | Turns a rejected mutation into what the banner shows |
 | Types | `src/modules/settings/types.ts` | `AccountProfileFormProps`, `AccountOverviewCardProps` (`divided`), `AccountFormState` (`resetForm`) |

@@ -1,5 +1,5 @@
 import {openAdministration} from './overview';
-import {expect, openMenu, signIn, signInMember, submitLogin, test} from './restaurant';
+import {chooseVenue, expect, openMenu, signIn, signInMember, submitLogin, test} from './restaurant';
 
 const NEW_PASSWORD = 'another-long-one-2';
 
@@ -15,10 +15,40 @@ test('a changed name is what colleagues see from then on', async ({page, restaur
     await profile.getByRole('textbox', {name: 'First name'}).fill('Maria');
     await profile.getByRole('button', {name: 'Save'}).click();
     await expect(page.getByText('Profile updated.')).toBeVisible();
+    await openMenu(page);
+    await expect(page.getByRole('region', {name: 'Signed in as'}).getByText('Maria Member')).toBeVisible();
 
     await page.goto('/admin/staff');
     await expect(page.getByRole('row', {name: /Maria Member/})).toBeVisible();
     await expect(page.getByRole('row', {name: /Mia Member/})).toHaveCount(0);
+});
+
+test('the dashboard and the menu greet people by their name, and the menu adds email, venue and role', async ({page, secondDevice, restaurant}) => {
+    await restaurant.addVenue('Second bistro');
+    await signIn(page, restaurant, 'Second bistro');
+    await expect(page.getByTestId('dashboard-sticky-header').getByText('Olga Owner')).toBeVisible();
+    await openMenu(page);
+    const owner = page.getByRole('region', {name: 'Signed in as'});
+
+    for (const text of ['Olga Owner', restaurant.email, 'Second bistro', 'Venue Owner']) await expect(owner.getByText(text, {exact: true})).toBeVisible();
+    await page.goto('/venues');
+    await chooseVenue(page);
+    await openMenu(page);
+    await expect(owner.getByText('Test restaurant', {exact: true})).toBeVisible();
+    await expect(owner.getByText('Second bistro')).toHaveCount(0);
+
+    const member = await restaurant.addMember({custom: {}});
+
+    await secondDevice.setViewportSize({width: 320, height: 568});
+    await secondDevice.goto('/');
+    await submitLogin(secondDevice, member.email, member.password);
+    await secondDevice.getByRole('button', {name: 'Menu', exact: true}).click();
+    const colleague = secondDevice.getByRole('region', {name: 'Signed in as'});
+
+    // The name of the custom role, not the level behind it.
+    for (const text of ['Mia Member', member.email, 'Custom role']) await expect(colleague.getByText(text, {exact: true})).toBeVisible();
+    await expect(secondDevice.getByRole('button', {name: 'Toggle Dashboard section'})).toBeInViewport();
+    expect(await secondDevice.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
 test('a new password needs the old one, and only the new one opens the door afterwards', async ({page, secondDevice, restaurant}) => {

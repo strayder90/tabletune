@@ -19,7 +19,7 @@ import DetailSection from '@modules/app/components/DetailSection';
 import DetailsDialog from '@modules/app/components/DetailsDialog';
 import ErrorBanner from '@modules/app/components/ErrorBanner';
 import GradientAvatar from '@modules/app/components/GradientAvatar';
-import {resolveRoleLabel} from '@modules/settings/constants/accountLabels';
+import {resolveRoleLabel} from '@utils/roleUtils';
 import type {SupportMessage} from '@/types/firestore';
 import {toShownLogin} from '@/utils/teamLogin';
 import {formButtonSx, wordsOnlyWhenTightSx} from '@utils/mui/formButtonSx';

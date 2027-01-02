@@ -4,7 +4,7 @@ import CalendarTodayOutlined from '@mui/icons-material/CalendarTodayOutlined';
 import EmailOutlined from '@mui/icons-material/EmailOutlined';
 import GppGoodOutlined from '@mui/icons-material/GppGoodOutlined';
 
-import {resolveRoleLabel} from '@modules/settings/constants/accountLabels';
+import {resolveRoleLabel} from '@utils/roleUtils';
 import {tintedTextSx} from '@modules/settings/styles/GradientPanel.styles';
 import {settingsDividedRowSx} from '@modules/settings/styles/Settings.styles';
 import {displayText, displayVenueList} from '@modules/settings/utils/profileDisplay';

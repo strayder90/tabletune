@@ -77,6 +77,8 @@ vi.mock('@/hooks/reservations.hooks', () => ({
 
 vi.mock('@/hooks/organizations.hooks', () => ({useTrialDaysLeft: mockUseTrialDaysLeft, useOwnedOrganization: mockUseOwnedOrganization}));
 
+vi.mock('@/hooks/useSignedInPerson', () => ({useSignedInPerson: () => ({name: 'Ada Lovelace'})}));
+
 vi.mock('@/hooks/permissions.hooks', () => ({
     usePermissionGate: mockUsePermissionGate,
 }));
@@ -1078,40 +1080,10 @@ describe('Dashboard', () => {
         expect(screen.getAllByRole('alert')).toHaveLength(1);
     });
 
-    test('display name uses user name when available', () => {
-        mockUseAppSelector.mockReturnValue({
-            uid: '1',
-            name: 'John',
-            email: 'john@example.com',
-        });
-
+    test('greets the person by their name', () => {
         renderDashboard();
 
-        expect(screen.getByText('John')).toBeInTheDocument();
-    });
-
-    test('display name falls back to email when name is empty', () => {
-        mockUseAppSelector.mockReturnValue({
-            uid: '1',
-            name: '',
-            email: 'john@example.com',
-        });
-
-        renderDashboard();
-
-        expect(screen.getByText('John')).toBeInTheDocument();
-    });
-
-    test('display name falls back to default when no name or email', () => {
-        mockUseAppSelector.mockReturnValue({
-            uid: '1',
-            name: null,
-            email: null,
-        });
-
-        renderDashboard();
-
-        expect(screen.getByText('Operator')).toBeInTheDocument();
+        expect(screen.getByText('Ada Lovelace')).toBeInTheDocument();
     });
 
     test('refreshes feed relative times on the 30s tick', () => {

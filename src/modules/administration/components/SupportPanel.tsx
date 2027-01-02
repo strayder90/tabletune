@@ -22,7 +22,7 @@ import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider'
 import SearchInput from '@modules/app/components/SearchInput';
 import StatusPill from '@modules/app/components/StatusPill';
 import type {Notice} from '@modules/app/types';
-import {resolveRoleLabel} from '@modules/settings/constants/accountLabels';
+import {resolveRoleLabel} from '@utils/roleUtils';
 import {SUPPORT_TOPICS} from '@modules/settings/constants/support';
 import {useChangeSupportMessage, useNewSupportCounts, useSupportMessage, useSupportMessages} from '@/hooks/support.hooks';
 import type {SupportMessageChange} from '@/hooks/support.hooks';
