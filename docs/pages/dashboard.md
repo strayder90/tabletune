@@ -64,7 +64,7 @@ All venue staff who need to monitor and manage table and event operations for th
 
 ### Inputs
 
-- **Redux selector:** `selectUser` — displays operator's name and greeting
+- **Hook:** `useSignedInPerson` — first and last name from the profile, for the greeting
 - **URL params:** none (dashboard has no params)
 - **Data source:** Firestore, composed by `useDashboardOverview` — every query is unconditional and self-disables on
   null ids (TanStack v5 disabled queries report `isLoading: false`, so OR-ing loading flags stays safe while ids
@@ -130,7 +130,7 @@ All venue staff who need to monitor and manage table and event operations for th
   on notched phones the sticky header drops below the inset; `md: 12` is re-declared so the calc never leaks to `md`+.
   Desktop is unaffected (`env()` = 0 → plain 12px)
 - The header mounts at `sm` and above. On phones the sticky wrapper stays empty and hidden, and `MobileBottomNav` provides navigation.
-- **Left:** Time-based greeting ("Good morning/afternoon/evening" via `getGreeting`) + operator display name
+- **Left:** Time-based greeting ("Good morning/afternoon/evening" via `getGreeting`) + first and last name (`useSignedInPerson`)
 - **Middle:** Venue name as static text (beige, `1.75rem`, semibold) — venue switching happens on `/venues`, not the header
 - **Right:** Date chip with current operation date (`formatOperationsDate`) + "Log Out" button
 

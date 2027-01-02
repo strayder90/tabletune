@@ -178,7 +178,7 @@ src/
 │   │   ├── forms/              # floorMapSchema
 │   │   └── types.ts
 │   ├── settings/               # Settings hub + self-service sub-pages (routes: /admin/settings{,/account,/security,/general}; 3-card catalogue + 8 parked entries)
-│   │   ├── constants/          # settingsCategories (3 active + 8 commented/parked), preferencesOptions, accountLabels
+│   │   ├── constants/          # settingsCategories (3 active + 8 commented/parked), preferencesOptions
 │   │   ├── components/         # SettingsCard, SecurityCard (kept, not rendered), SettingsPanel, AccountProfileForm, AccountOverviewCard, ChangePasswordForm, GeneralPreferencesForm, PreferenceSelect, TimezonePreference
 │   │   ├── forms/              # account / changePassword / generalPreferences (Zod 4)
 │   │   ├── hooks/              # useAccountForm, useChangePasswordForm, useGeneralPreferencesForm

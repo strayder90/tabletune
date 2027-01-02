@@ -141,7 +141,7 @@ NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-map
 - components: `SettingsCard` (navigable / coming-soon / wide), `SettingsPanel`, `AccountProfileForm`, `AccountOverviewCard`, `ChangePasswordForm`, `ChangeEmailForm`, `PasswordResetSection`, `GeneralPreferencesForm`, `PreferenceSelect`, `TimezonePreference`; `SecurityCard` (static) kept but no longer rendered
 - hooks: `useAccountForm`, `useChangePasswordForm`, `useChangeEmailForm`, `useSendPasswordReset`, `useGeneralPreferencesForm`
 - schemas/utils: `accountSchema`, `changePasswordSchema`, `changeEmailSchema`, `generalPreferencesSchema`; `resolveUserPreferences` (defaults), `profileDisplay`, `authErrorMapping`
-- constants: `settingsCategories`, `settingsGates` (`isSettingsGateSatisfied`, fail-closed), `preferencesOptions`, `accountLabels`
+- constants: `settingsCategories`, `settingsGates` (`isSettingsGateSatisfied`, fail-closed), `preferencesOptions`
 - data: `useUser` gates each sub-page and `useUpdateUser` writes the profile; credentials go only through the sanctioned `@/hooks/account.hooks` bridge to `authService` (`.ai/rules/module-rules.md`, 8th exception)
 
 ## TanStack Query Configuration

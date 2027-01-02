@@ -21,8 +21,11 @@ across mobile and desktop.
 ```
 ┌──────────────────────────────┐
 │  Good evening                │  ← fixed header
-│  Alex                        │
-│  [Calendar · Date]    [X]    │
+│  Alex Ash             [X]    │
+│  [Email · alex@venue.com]    │
+│  [Calendar · Date]           │
+│  [Shield · Manager]          │
+│  [Shop · Bella Vista]        │
 ├──────────────────────────────┤
 │  ▾ Dashboard                │  ← scrollable section cards
 │  • Dashboard                 │
@@ -146,6 +149,8 @@ after it opens.
 - **Scrollable nav**: On small screens, the navigation section scrolls independently while header and footer remain
   fixed (wrapped in `<Box sx={{flex: 1, overflowY: 'auto'}}>`)
 - **Greeting**: Dynamic greeting (Good morning/afternoon/evening) based on time of day
+- **Person** (`DrawerPerson`): first and last name, email, date, role and current venue (`useActiveVenue`), with a line below.
+  `useSignedInPerson` takes the rest from the profile. A custom role shows its own name. Without a name in the profile, the part of the email before the `@` stands in
 
 ## Technical Implementation
 
@@ -155,6 +160,7 @@ after it opens.
 |--------------------|---------------------------------------------------------|-----------------------------------------------------------------|
 | `DashboardLayout`  | `src/modules/dashboard/layout/DashboardLayout.tsx`      | Route layout wrapper; owns DrawerContext + DashboardViewContext |
 | `NavigationDrawer` | `src/modules/dashboard/components/NavigationDrawer.tsx` | The drawer UI with sections                                     |
+| `DrawerPerson`     | `src/modules/dashboard/components/DrawerPerson.tsx`     | The fixed header: greeting, name, email, date, role, venue, close |
 | `PlaceholderPage`  | `src/modules/dashboard/pages/PlaceholderPage.tsx`       | Reusable placeholder for future features                        |
 
 ### Context

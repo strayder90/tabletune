@@ -21,7 +21,7 @@ import FormField from '@modules/app/components/FormField';
 import GradientAvatar from '@modules/app/components/GradientAvatar';
 import CountedHelperText from '@modules/settings/components/CountedHelperText';
 import SupportTopicPicker from '@modules/settings/components/SupportTopicPicker';
-import {resolveRoleLabel} from '@modules/settings/constants/accountLabels';
+import {resolveRoleLabel} from '@utils/roleUtils';
 import {MAX_SUPPORT_TEXT_LENGTH, SUPPORT_DOMAIN, SUPPORT_EMAIL, SUPPORT_MAILBOX, supportMailto, SUPPORT_TOPICS} from '@modules/settings/constants/support';
 import {supportMessageSchema} from '@modules/settings/forms/supportMessageSchema';
 import type {SupportMessageFormValues} from '@modules/settings/forms/supportMessageSchema';

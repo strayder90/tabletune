@@ -3,7 +3,7 @@ import {render, screen} from '@testing-library/react';
 
 import {ThemeProvider} from '@utils/mui';
 import AccountOverviewCard from '@modules/settings/components/AccountOverviewCard';
-import {USER_ROLE_LABELS} from '@modules/settings/constants/accountLabels';
+import {USER_ROLE_LABELS} from '@utils/roleUtils';
 import type {AppUser} from '@/types/firestore';
 
 const baseUser: AppUser = {

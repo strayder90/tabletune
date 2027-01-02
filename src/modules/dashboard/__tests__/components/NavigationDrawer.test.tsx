@@ -1,6 +1,6 @@
 import React from 'react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
-import {render, screen, fireEvent} from '@testing-library/react';
+import {render, screen, fireEvent, within} from '@testing-library/react';
 import {MemoryRouter, useNavigate} from 'react-router-dom';
 
 // eslint-disable-next-line import/order
@@ -15,6 +15,8 @@ const mockUseTrialDaysLeft = vi.hoisted(() => vi.fn<() => number | null>(() => n
 const mockUseDashboardActions = vi.hoisted(() => vi.fn());
 const mockUsePermissionGate = vi.hoisted(() => vi.fn());
 const mockUseReservationMode = vi.hoisted(() => vi.fn());
+const mockUseSignedInPerson = vi.hoisted(() => vi.fn());
+const mockUseActiveVenue = vi.hoisted(() => vi.fn());
 
 vi.mock('@redux/hooks', () => ({
     useAppSelector: mockUseAppSelector,
@@ -29,6 +31,10 @@ vi.mock('@modules/dashboard/hooks/useDashboardActions', () => ({
     useDashboardActions: mockUseDashboardActions,
 }));
 
+vi.mock('@/hooks/useSignedInPerson', () => ({useSignedInPerson: mockUseSignedInPerson}));
+
+vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: mockUseActiveVenue}));
+
 vi.mock('@/hooks/useReservationMode', () => ({useReservationMode: mockUseReservationMode}));
 
 vi.mock('@/hooks/organizations.hooks', () => ({useTrialDaysLeft: mockUseTrialDaysLeft}));
@@ -37,7 +43,8 @@ vi.mock('@/hooks/permissions.hooks', () => ({
     usePermissionGate: mockUsePermissionGate,
 }));
 
-const defaultUser = {uid: '1', name: 'Alex', email: 'alex@venue.com'};
+const defaultUser = {uid: '1'};
+const alex = {name: 'Alex Ash', email: 'alex@venue.com', role: 'Manager'};
 const defaultActions = {
     handleLogout: vi.fn(),
     handleOpenEventFloor: vi.fn(),
@@ -67,6 +74,8 @@ describe('NavigationDrawer', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mockUseAppSelector.mockReturnValue(defaultUser);
+        mockUseSignedInPerson.mockReturnValue(alex);
+        mockUseActiveVenue.mockReturnValue({name: 'Bella Vista'});
         mockUseDashboardActions.mockReturnValue({...defaultActions, handleLogout: vi.fn()});
         // Default: a fully permitted role, so existing assertions about the full
         // menu keep their meaning. Suites that assert hiding override this.
@@ -136,7 +145,7 @@ describe('NavigationDrawer', () => {
 
         // Greeting and user name should be visible
         expect(screen.getByText(/Good/i)).toBeInTheDocument();
-        expect(screen.getByText('Alex')).toBeInTheDocument();
+        expect(screen.getByText('Alex Ash')).toBeInTheDocument();
     });
 
     test('hidden when closed', () => {
@@ -144,20 +153,22 @@ describe('NavigationDrawer', () => {
 
         // Content inside the drawer should NOT be rendered when closed
         expect(screen.queryByText(/Good/i)).not.toBeInTheDocument();
-        expect(screen.queryByText('Alex')).not.toBeInTheDocument();
+        expect(screen.queryByText('Alex Ash')).not.toBeInTheDocument();
         expect(screen.queryByText('Events')).not.toBeInTheDocument();
     });
 
-    test('shows greeting and user name', () => {
-        mockUseAppSelector.mockReturnValue({
-            uid: '1',
-            name: 'Serena',
-            email: 'serena@venue.com',
-        });
-        renderDrawer(true, vi.fn());
+    test('shows who is signed in, and leaves out what is not known', () => {
+        const drawer = renderDrawer();
+        const person = within(screen.getByRole('region', {name: 'Signed in as'}));
 
-        expect(screen.getByText(/Good/i)).toBeInTheDocument();
-        expect(screen.getByText('Serena')).toBeInTheDocument();
+        for (const text of ['Alex Ash', 'alex@venue.com', 'Bella Vista', 'Manager']) expect(person.getByText(text)).toBeInTheDocument();
+        drawer.unmount();
+        mockUseSignedInPerson.mockReturnValue({name: 'Operator', email: null, role: null});
+        mockUseActiveVenue.mockReturnValue({name: undefined});
+        renderDrawer();
+
+        // Only the date is left.
+        expect(screen.getByRole('region', {name: 'Signed in as'}).querySelectorAll('.MuiChip-root')).toHaveLength(1);
     });
 
     test('shows date chip', () => {
@@ -402,29 +413,6 @@ describe('NavigationDrawer', () => {
         fireEvent.click(dashboardNavItem);
 
         expect(onClose).toHaveBeenCalledTimes(1);
-    });
-
-    test('display name falls back to email prefix when name is empty', () => {
-        mockUseAppSelector.mockReturnValue({
-            uid: '1',
-            name: '',
-            email: 'john@venue.com',
-        });
-        renderDrawer(true, vi.fn());
-
-        // Should display "John" (capitalized email prefix)
-        expect(screen.getByText('John')).toBeInTheDocument();
-    });
-
-    test('display name falls back to Operator when name and email are null', () => {
-        mockUseAppSelector.mockReturnValue({
-            uid: '1',
-            name: null,
-            email: null,
-        });
-        renderDrawer(true, vi.fn());
-
-        expect(screen.getByText('Operator')).toBeInTheDocument();
     });
 
     test('drawer paper reserves mobile bottom nav clearance (safe-area max with 92px fallback)', () => {

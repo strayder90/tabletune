@@ -28,6 +28,7 @@ import {computeLiveStatusRows, DASHBOARD_TICK_MS, hideUnknown} from '@modules/da
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
+import {useSignedInPerson} from '@/hooks/useSignedInPerson';
 import {formatDateMedium} from '@/utils/date-utils';
 import {PermissionAction} from '@/utils/permission';
 import {DashboardRoot} from '@modules/dashboard/styles/Dashboard.styles';
@@ -45,6 +46,7 @@ const DASHBOARD_COLUMNS_SX = {
 function Dashboard(): React.JSX.Element {
     const mobile = useMediaQuery(useTheme().breakpoints.down('sm'));
     const user = useAppSelector(selectUser);
+    const {name} = useSignedInPerson();
     const {handleLogout, handleOpenEventFloor, isLoggingOut, logoutError} = useDashboardActions();
     const {can, hasCapability} = usePermissionGate();
     const {
@@ -112,9 +114,6 @@ function Dashboard(): React.JSX.Element {
         return () => clearInterval(id);
     }, [hasActiveEvent]);
 
-    const displayName = (user?.name?.trim() || user?.email?.split('@')[0] || 'Operator')
-        .replace(/^(\w)/, (c) => c.toUpperCase());
-
     return (
         <DashboardRoot>
             <Stack spacing={3} sx={{maxWidth: 1200, mx: 'auto'}}>
@@ -134,7 +133,7 @@ function Dashboard(): React.JSX.Element {
                     {!mobile && (
                         <DashboardHeader
                             welcomeMessage={getGreeting(now)}
-                            userName={displayName}
+                            userName={name}
                             dateLabel={formatOperationsDate(now)}
                             onLogout={handleLogout}
                             isLoggingOut={isLoggingOut}
