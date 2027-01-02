@@ -11,7 +11,7 @@ const mockStaff: StaffMember[] = [
         id: 'staff-1',
         firstName: 'Maria',
         lastName: 'Schmidt',
-        email: 'maria@luminus.org',
+        email: 'maria@gmail.com',
         phoneNumber: null,
         role: 'manager',
         organizationId: 'org-1',
@@ -27,7 +27,7 @@ const mockStaff: StaffMember[] = [
         id: 'staff-2',
         firstName: 'John',
         lastName: 'Weber',
-        email: 'john@luminus.org',
+        email: 'john@gmail.com',
         phoneNumber: null,
         role: 'hostess',
         organizationId: 'org-1',
@@ -43,7 +43,7 @@ const mockStaff: StaffMember[] = [
         id: 'staff-3',
         firstName: 'Sarah',
         lastName: 'Chen',
-        email: 'sarah@luminus.org',
+        email: 'sarah@gmail.com',
         phoneNumber: null,
         role: 'staff',
         organizationId: 'org-1',
@@ -86,8 +86,8 @@ describe('StaffTable', () => {
         const onViewDetails = vi.fn();
         renderComponent({onViewDetails});
 
-        expect(screen.getByText('john@luminus.org')).toBeInTheDocument();
-        fireEvent.click(screen.getByText('maria@luminus.org'));
+        expect(screen.getByText('john@gmail.com')).toBeInTheDocument();
+        fireEvent.click(screen.getByText('maria@gmail.com'));
         expect(onViewDetails).not.toHaveBeenCalled();
     });
 
@@ -136,7 +136,7 @@ describe('StaffTable', () => {
                 id: 'staff-4',
                 firstName: 'No',
                 lastName: 'Venue',
-                email: 'no@luminus.org',
+                email: 'no@gmail.com',
                 phoneNumber: null,
                 role: 'manager',
                 organizationId: 'org-1',
@@ -161,7 +161,7 @@ describe('StaffTable', () => {
                 id: 'staff-5',
                 firstName: 'Multi',
                 lastName: 'Venue',
-                email: 'multi@luminus.org',
+                email: 'multi@gmail.com',
                 phoneNumber: null,
                 role: 'manager',
                 organizationId: 'org-1',

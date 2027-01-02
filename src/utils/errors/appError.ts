@@ -51,7 +51,6 @@ const CODES: Record<string, ErrorCode> = {
     'floor-map-reserved': 'TT-FLR-002',
     'floor-too-large': 'TT-FLR-003',
     'guest/not-saved': 'TT-GST-001',
-    'organizations/slug-taken': 'TT-ORG-001',
     'requests/already-answered': 'TT-ORG-002',
     'reservation/capacity': 'TT-RES-002',
     'reservation/invalid-guests': 'TT-RES-004',

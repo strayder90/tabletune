@@ -51,7 +51,6 @@ of a code never hold names, phone numbers, email addresses, ids, links or the wo
 | [TT-FLR-005](#tt-flr-005) | conflict | This floor has changed |
 | [TT-FLR-006](#tt-flr-006) | application | What wasn’t done, such as “The reservation wasn’t saved” |
 | [TT-EVT-001](#tt-evt-001) | missing data | Event not available |
-| [TT-ORG-001](#tt-org-001) | conflict | This ending is taken |
 | [TT-ORG-002](#tt-org-002) | conflict | Already answered |
 | [TT-USR-001](#tt-usr-001) | conflict | This email is already in use |
 | [TT-USR-002](#tt-usr-002) | validation | What wasn’t done, such as “The reservation wasn’t saved” |
@@ -464,17 +463,6 @@ of a code never hold names, phone numbers, email addresses, ids, links or the wo
 - **Code:** `src/utils/errors/appError.ts` (`MISSING`). **Tests:** `appError.test.ts`, `e2e/tenants.spec.ts`.
 
 ## Customers of TableTune
-
-### TT-ORG-001
-
-> **This ending is taken.** Another customer already uses this ending. Choose another one.
-
-- **Category:** conflict. **Typical operation:** Approve request.
-- **Likely causes:** Another customer has the same ending of the logins.
-- **What people do:** Choose another ending.
-- **Retry by itself:** No. **Retry by hand:** After that. **May have been saved all the same:** No.
-- **What support looks at:** Nothing.
-- **Code:** `src/services/registrationRequests.ts`. **Tests:** `registrationRequests.test.ts`.
 
 ### TT-ORG-002
 

@@ -50,7 +50,6 @@ export const CATALOG = {
     'TT-FLR-005': entry('conflict', 'Somebody else has changed this floor. Discard your changes to load the latest floor.', {...WARNING, title: 'This floor has changed'}),
     'TT-FLR-006': entry('application', 'The picture of the floor could not be made. Try again or use another format.'),
     'TT-EVT-001': entry('missing data', 'This event no longer exists, or you can’t see it.', {title: 'Event not available'}),
-    'TT-ORG-001': entry('conflict', 'Another customer already uses this ending. Choose another one.', {...WARNING, title: 'This ending is taken'}),
     'TT-ORG-002': entry('conflict', 'Somebody has already answered this request. Refresh to see what was decided.', {...WARNING, title: 'Already answered'}),
     'TT-USR-001': entry('conflict', 'An account with this email already exists. Use another email.', {...WARNING, title: 'This email is already in use'}),
     'TT-USR-002': entry('validation', 'The email address is not valid. Please check it and try again.', WARNING),

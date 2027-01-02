@@ -5,8 +5,7 @@ import {db} from '@/firebase/firebase';
 import {readFormattedDocument, readFormattedDocuments, readFormattedDocumentsByIds} from '@/services/formattedReads';
 import {isUnconfirmedError, mapToFirestoreServiceError} from '@/services/errors';
 import {confirmWrite} from '@/services/timedReads';
-import {deleteAuthAccount, emailInUseError, signUpWithIdentityToolkit} from '@/services/identityToolkit';
-import {toStoredLogin} from '@/utils/teamLogin';
+import {deleteAuthAccount, sendPasswordEmail, signUpWithIdentityToolkit} from '@/services/identityToolkit';
 import type {AppUser, CreateAppUserInput, UpdateAppUserInput} from '@/types/firestore';
 
 const COLLECTION_NAME = 'users' as const;
@@ -71,31 +70,25 @@ export async function createUser(userId: string, data: CreateAppUserInput): Prom
     }
 }
 
+export interface CreatedAccount {
+    userId: string;
+    emailSent: boolean;
+}
+
 /**
- * Creates a Firebase Auth account AND the matching user document.
+ * Creates a Firebase Auth account AND the matching user document, and sends the email with which the person chooses a password.
  *
  * The user document is written at `users/<authUid>` so the document ID always
  * matches the Auth UID (`getUser` reads by UID and the security rules assume
- * this). The password is a separate argument and is NEVER written to
- * Firestore.
+ * this).
  *
  * Failure ordering: the Auth account is created first, then the user
  * document. If the document write fails the new Auth account is deleted
- * (best-effort) so no orphaned credentials are left behind.
- *
- * Returns the new Auth UID (which equals the user document ID).
+ * (best-effort) so no orphaned credentials are left behind. Reports whether the email was sent, because without it the
+ * account exists all the same.
  */
-export async function createUserAccount(data: CreateAppUserInput, password: string): Promise<string> {
-    const login = toStoredLogin(data.email);
-
-    // Firebase sees two different addresses here, but an owner who really is maria@retro.org could no longer log in for sure.
-    if (login !== data.email) {
-        const colleagues = await getUsersByOrganization(data.organizationId);
-
-        if (colleagues.some(({email}) => email?.toLowerCase() === data.email.toLowerCase())) throw emailInUseError();
-    }
-
-    const {localId, idToken} = await signUpWithIdentityToolkit(login, password);
+export async function createUserAccount(data: CreateAppUserInput): Promise<CreatedAccount> {
+    const {localId, idToken} = await signUpWithIdentityToolkit(data.email);
 
     try {
         await createUser(localId, data);
@@ -106,7 +99,13 @@ export async function createUserAccount(data: CreateAppUserInput, password: stri
         throw error;
     }
 
-    return localId;
+    try {
+        await sendPasswordEmail(data.email);
+
+        return {userId: localId, emailSent: true};
+    } catch {
+        return {userId: localId, emailSent: false};
+    }
 }
 
 /**

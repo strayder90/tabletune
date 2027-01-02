@@ -24,7 +24,12 @@ interface StaffDetailsModalProps {
     open: boolean;
     onClose: () => void;
     staff: StaffMember | null;
+    /** Left out when the viewer may not do that, or the email could not reach this person. */
+    onSendPasswordEmail?: () => void;
+    isSending?: boolean;
 }
+
+const BUTTON_SX = {minHeight: 44, textTransform: 'none'} as const;
 
 const dateWithDot = (date: string | null) => formatDateTime(date).replace(' - ', ' · ');
 
@@ -64,7 +69,7 @@ function StaffDetails({staff}: {staff: StaffMember}) {
     );
 }
 
-function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): React.JSX.Element {
+function StaffDetailsModal({open, onClose, staff, onSendPasswordEmail, isSending = false}: StaffDetailsModalProps): React.JSX.Element {
     return (
         <DetailsDialog
             open={open}
@@ -72,7 +77,16 @@ function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): Reac
             detail={staff && <StaffRoleLabel role={staff.role} customRole={staff.customRole} iconColor='primary.main' />}
             avatar={staff && <StaffAvatar firstName={staff.firstName} lastName={staff.lastName} />}
             onClose={onClose}
-            actions={<Button size='small' onClick={onClose} variant='outlined'>Close</Button>}
+            actions={(
+                <>
+                    {onSendPasswordEmail && (
+                        <Button size='small' variant='outlined' disabled={isSending} onClick={onSendPasswordEmail} sx={{...BUTTON_SX, mr: 'auto'}}>
+                            {isSending ? 'Sending…' : 'Resend password setup email'}
+                        </Button>
+                    )}
+                    <Button size='small' onClick={onClose} variant='outlined' sx={BUTTON_SX}>Close</Button>
+                </>
+            )}
         >
             {staff ? <StaffDetails staff={staff} /> : (
                 <Typography variant='body2' color='text.secondary'>No staff member selected.</Typography>

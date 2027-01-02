@@ -110,11 +110,12 @@ Fourth sanctioned exception: **dialog-sharing between the `events` and `venues` 
 Fifth sanctioned exception: **dialog-sharing between the `staff` and `venues` modules**:
 
 - `@modules/staff/components/CreateStaffDialog` (+ its input type `CreateStaffInput` from `@modules/staff/types`)
+  and `@modules/staff/hooks/useStaffInvitation` (the message about the password email)
   imported by `venues`' `VenuesOnboardingPage` for onboarding step 3 — "Add your team members" opens the same
   staff-creation dialog as `/admin/staff`.
 - **Rationale:** mirrors the third/fourth exceptions; one-directional edge (`venues` → `staff`), no file-level import
   cycle; the mutation itself comes from the shared hook `@/hooks/users.hooks` (`useCreateUserAccount`), so only the
-  presentational dialog and its input type cross the boundary.
+  presentational dialog, its input type and that message cross the boundary.
 
 **Plan data from `settings` in `administration`:** `administration` imports `BILLING_PLANS` from
 `@modules/settings/constants/billingPlans`, so plan names and prices have one home, and `SUPPORT_TOPICS`

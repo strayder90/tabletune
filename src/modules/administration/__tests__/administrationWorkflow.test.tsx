@@ -45,7 +45,7 @@ describe('a request from the website', () => {
         await press('Approve', topDialog());
 
         expect(await screen.findByText(/Cafe Roma is approved\. The password email is on its way\./)).toBeInTheDocument();
-        expect(db().read('organizations/elena')).toMatchObject({name: 'Cafe Roma', slug: 'cafe-roma', status: 'trial', trialDays: 30, trialStartedAt: null, ownerId: 'elena', createdBy: 'sam'});
+        expect(db().read('organizations/elena')).toMatchObject({name: 'Cafe Roma', status: 'trial', trialDays: 30, trialStartedAt: null, ownerId: 'elena', createdBy: 'sam'});
         expect(db().read('users/elena')).toMatchObject({organizationId: 'elena', role: 'venue_owner', email: 'elena@example.com', isActive: true});
         expect(db().read('registrationRequests/roma')?.status).toBe('approved');
         expect(world.email).toHaveBeenCalledWith('elena@example.com');
@@ -72,30 +72,13 @@ describe('a request from the website', () => {
         expect(world.email).not.toHaveBeenCalled();
     });
 
-    test('with an ending that an organization already has is refused before a login is made', async () => {
+    test('of a second customer with the same name is approved too, for the name decides nothing about logins', async () => {
+        save('organizations/other', makeOrganization('Cafe Roma'));
         await openAs('/administration/requests/roma/approve');
-        type(/Ending of team logins/, 'group');
         await press('Approve', topDialog());
 
-        expect(await screen.findByText('Another organization already uses this ending')).toBeInTheDocument();
-        expect(world.signUp).not.toHaveBeenCalled();
-    });
-
-    test('with an ending that another admin gave away a moment ago is refused too', async () => {
-        await openAs('/administration/requests/roma/approve');
-        db().hold();
-        save('organizations/other', makeOrganization('Roma', {slug: 'cafe-roma'}));
-        await press('Approve', topDialog());
-
-        expect(await screen.findByText('Roma already uses this ending. Please choose another one.')).toBeInTheDocument();
-        expect(world.signUp).not.toHaveBeenCalled();
-    });
-
-    test('says nothing about the logins while there is no ending to show', async () => {
-        await openAs('/administration/requests/roma/approve');
-        expect(screen.getByText('Team members log in like maria@cafe-roma.org')).toBeInTheDocument();
-        type(/Ending of team logins/, '');
-        expect(screen.queryByText(/Team members log in like/)).not.toBeInTheDocument();
+        expect(await screen.findByText(/Cafe Roma is approved/)).toBeInTheDocument();
+        expect(db().list('organizations').filter(({name}) => name === 'Cafe Roma')).toHaveLength(2);
     });
 
     test('is declined after a question', async () => {

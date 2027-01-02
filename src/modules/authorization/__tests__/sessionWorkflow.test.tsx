@@ -32,7 +32,7 @@ async function logIn(email: string, password = 'right-one') {
 function seedRival() {
     const {save} = db().colleague;
 
-    save('organizations/rival', {name: 'Rival', slug: 'rival', status: 'active', ownerId: 'rita', plan: 'enterprise'});
+    save('organizations/rival', {name: 'Rival', status: 'active', ownerId: 'rita', plan: 'enterprise'});
     save('venues/den', {...db().read('venues/bar'), name: 'Rival Den', organizationId: 'rival', ownerId: 'rita'});
     save('users/rita', {...db().read('users/olga'), uid: 'rita', firstName: 'Rita', email: 'rita@example.com', organizationId: 'rival', venueIds: ['den']});
 }
@@ -76,20 +76,19 @@ describe('somebody who is not signed in', () => {
         expect(screen.queryByRole('button', {name: 'Log In'})).not.toBeInTheDocument();
     });
 
-    test('with a login of a team gets in with the address as people know it', async () => {
+    test.each(['sam@red-cross.org', 'sam@group.org.invalid'])('gets in with exactly the address of the login: %s', async (email) => {
         savePerson(db(), 'sam', 'staff', {permissions: {reservations: 1}});
-        logins().addLogin('sam@group.org.invalid', {uid: 'sam', password: 'right-one'});
+        logins().addLogin(email, {uid: 'sam', password: 'right-one'});
         app = await open('/');
-        await logIn('sam@group.org');
+        await logIn(email);
         expect(app.location().pathname).toBe('/dashboard');
     });
 });
 
 describe('an account that may not work', () => {
     test.each([
-        ['was removed by the owner', 'gone@group.org.invalid', undefined, 'Your account was removed'],
-        ['never belonged to an organization', 'new@example.com', undefined, 'Your account is not ready yet'],
-        ['was turned off', 'sam@group.org.invalid', {isActive: false}, 'Your account is turned off'],
+        ['was removed by the owner or never belonged to an organization', 'gone@example.com', undefined, 'Your account has no access'],
+        ['was turned off', 'sam@example.com', {isActive: false}, 'Your account is turned off'],
     ])('that %s reads why, sees nothing of the venue and can log out', async (_name, email, profile, title) => {
         if (profile) {
             savePerson(db(), 'x', 'manager', {permissions: {venues: 15, reservations: 15}});
@@ -191,12 +190,12 @@ describe('the next person on the same device', () => {
 
     test('with fewer rights cannot open the page that is still in the address', async () => {
         savePerson(db(), 'sam', 'staff', {permissions: {reservations: 1}});
-        logins().addLogin('sam@group.org.invalid', {uid: 'sam', password: 'right-one'});
+        logins().addLogin('sam@example.com', {uid: 'sam', password: 'right-one'});
         logins().remember('olga@example.com');
         app = await open('/admin/staff');
         expect(screen.getByText(/Olga Member/)).toBeInTheDocument();
         act(() => logins().remember(null));
-        await logIn('sam@group.org');
+        await logIn('sam@example.com');
         expect(await screen.findByText(/No access/i)).toBeInTheDocument();
         expect(screen.queryByText(/Olga Member/)).not.toBeInTheDocument();
     });

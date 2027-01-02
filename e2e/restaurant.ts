@@ -1,6 +1,6 @@
 import {test as base, expect, type BrowserContext, type Locator, type Page} from '@playwright/test';
 
-import {openAdmin, openRestaurant, VENUE, type Account, type Admin, type Restaurant} from './organization';
+import {getPasswordResetCode, openAdmin, openRestaurant, VENUE, type Account, type Admin, type Restaurant} from './organization';
 
 /** Fonts from the internet can hold up a page for minutes, and nothing here may ever reach a live service. */
 const stayOnThisMachine = (context: BrowserContext) =>
@@ -92,6 +92,33 @@ export async function signInMember(page: Page, {email, password}: Account): Prom
     await page.goto('/');
     await submitLogin(page, email, password);
     await arriveAtWork(page);
+}
+
+/** Opens the link of the last email to this address, and chooses a password there. `flow` is what the email was for. */
+export async function choosePasswordFromEmail(page: Page, email: string, password: string, flow: 'onboarding' | 'recovery' = 'onboarding'): Promise<void> {
+    const isFirst = flow === 'onboarding';
+
+    await page.goto('/');
+    const continueUrl = new URL(isFirst ? '/welcome?flow=onboarding' : '/?flow=recovery', page.url()).href;
+
+    await page.goto('/auth/action?' + new URLSearchParams({mode: 'resetPassword', oobCode: await getPasswordResetCode(email), continueUrl}));
+    await expect(page.getByRole('heading', {name: isFirst ? 'Create your password' : 'Reset your password'})).toBeVisible();
+    await page.getByLabel(/^New password/i).fill(password);
+    await page.getByLabel(/^Confirm password/i).fill(password);
+    await page.getByRole('button', {name: isFirst ? 'Create password' : 'Reset password', exact: true}).click();
+    await expect(page.getByText(isFirst ? 'Your password is ready!' : 'Password successfully reset!')).toBeVisible();
+    await page.getByText('Continue to login', {exact: true}).click();
+}
+
+/** Fills in the form for a new colleague, called Nora Newcomer. */
+export async function fillInColleague(form: Locator, email: string, {role = 'Hostess', venue = VENUE} = {}): Promise<void> {
+    await form.getByRole('textbox', {name: 'First Name'}).fill('Nora');
+    await form.getByRole('textbox', {name: 'Last Name'}).fill('Newcomer');
+    await form.getByRole('textbox', {name: 'Email address'}).fill(email);
+    await form.getByRole('combobox', {name: 'Role'}).click();
+    await form.page().getByRole('option', {name: role, exact: true}).click();
+    await form.getByRole('button', {name: /^Venues/}).click();
+    await form.getByRole('checkbox', {name: venue}).click();
 }
 
 export async function openMenu(page: Page): Promise<void> {

@@ -5,7 +5,6 @@ import {connectAuthEmulator, getAuth, signInWithEmailAndPassword} from 'firebase
 import {connectFirestoreEmulator, disableNetwork, enableNetwork, initializeFirestore, terminate, type Firestore, type Transaction} from 'firebase/firestore';
 
 import type {Account} from '../e2e/organization';
-import {toStoredLogin} from '@/utils/teamLogin';
 
 import {chooseTarget} from './target';
 
@@ -35,7 +34,7 @@ export async function connect({email, password}: Pick<Account, 'email' | 'passwo
     const db = initializeFirestore(app, {});
 
     if (isLocal) connectFirestoreEmulator(db, '127.0.0.1', 8080);
-    await signInWithEmailAndPassword(auth, toStoredLogin(email), password);
+    await signInWithEmailAndPassword(auth, email, password);
     const client: Client = {
         db, work: {attempts: 0, reads: 0},
         as: (action) => signedIn.run(client, action),

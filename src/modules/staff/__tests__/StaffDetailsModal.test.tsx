@@ -9,7 +9,7 @@ const mockStaff: StaffMember = {
     id: 'staff-1',
     firstName: 'Maria',
     lastName: 'Schmidt',
-    email: 'maria@luminus.org',
+    email: 'maria@gmail.com',
     phoneNumber: null,
     role: 'manager',
     organizationId: 'org-1',
@@ -105,7 +105,7 @@ describe('StaffDetailsModal', () => {
         renderModal();
 
         expect(screen.getByText('Contact & Role')).toBeInTheDocument();
-        expect(screen.getByText('maria@luminus.org')).toBeInTheDocument();
+        expect(screen.getByText('maria@gmail.com')).toBeInTheDocument();
         // Role appears in both title and content — verify at least once
         expect(screen.getAllByText('Manager').length).toBeGreaterThanOrEqual(1);
         expect(screen.getByText('Luminus Vienna')).toBeInTheDocument();

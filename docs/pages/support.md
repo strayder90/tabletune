@@ -15,7 +15,7 @@ A form that sends a message to TableTune. The page also shows the support addres
 
 - Topic (Problem, Question or Idea), the message (at most 2000 characters) and an email address for the
   answer. The labels and colours are in `SUPPORT_TOPICS` (`constants/support.ts`), which the admin's page uses too.
-- Nothing is filled in for the answer: people choose the address themselves. A team login is no real mailbox anyway.
+- Nothing is filled in for the answer: people choose the address themselves.
 - From Pricing it opens as a Question that names the chosen plan and its price. Everything can still be changed.
 - The form shows what is sent along: account, venue, role, the page before, device and app version.
 - An example in the empty text field shows how much detail helps; it changes with the topic.

@@ -1,7 +1,7 @@
 import {readFile} from 'node:fs/promises';
 
 import {getPasswordResetCode} from './organization';
-import {chooseVenue, expect, submitLogin, test} from './restaurant';
+import {arriveAtWork, choosePasswordFromEmail, chooseVenue, expect, submitLogin, test} from './restaurant';
 
 const emailBackground = 'https://tabletuneio.web.app/tabletune-email-background.jpg';
 
@@ -43,6 +43,23 @@ test('a forgotten password can be replaced via the emulator email and the old pa
     await expect(page.getByRole('alert')).toContainText('Invalid email or password');
     await submitLogin(page, restaurant.email, password);
     await chooseVenue(page);
+});
+
+test('a team member gets back in alone, without asking the owner or losing the role', async ({page, restaurant}) => {
+    const member = await restaurant.addMember({kind: 'hostess'});
+    const password = 'TableTune!2027Pa';
+
+    await page.goto('/?forgot=1');
+    await expect(page.getByText('Enter your account email and we\'ll send you a secure password reset link.')).toBeVisible();
+    await page.getByRole('textbox', {name: 'Email Address'}).fill(member.email);
+    await page.getByRole('button', {name: 'Send reset link'}).click();
+    await expect(page.getByRole('status')).toContainText('If this email is eligible');
+    await choosePasswordFromEmail(page, member.email, password, 'recovery');
+    await submitLogin(page, member.email, member.password);
+    await expect(page.getByRole('alert')).toContainText('Invalid email or password');
+    await submitLogin(page, member.email, password);
+    await arriveAtWork(page);
+    expect((await restaurant.stored('users')).find(({id}) => id === member.id)).toMatchObject({role: 'hostess', roleId: member.roleId, isActive: true});
 });
 
 test('a new customer with an expired link gets another one and still creates the first password', async ({page, restaurant}) => {

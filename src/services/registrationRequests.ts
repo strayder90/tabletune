@@ -2,12 +2,12 @@ import {collection, doc, limit, query, runTransaction, serverTimestamp, where} f
 
 import {db} from '@/firebase/firebase';
 import {FirestoreServiceError, mapToFirestoreServiceError, RefusedError, UNCONFIRMED_CODE} from '@/services/errors';
-import {readFirstFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
+import {readFormattedDocuments} from '@/services/formattedReads';
 import {deleteAuthAccount, sendPasswordEmail, signUpWithIdentityToolkit} from '@/services/identityToolkit';
 import {watchFormattedDocuments} from '@/services/liveReads';
 import {confirmWrite, getDoc} from '@/services/timedReads';
 import {TRIAL_DAYS} from '@/utils/organizationAccess';
-import type {ApproveRequestInput, Organization, RegistrationRequest} from '@/types/firestore';
+import type {ApproveRequestInput, RegistrationRequest} from '@/types/firestore';
 
 const COLLECTION_NAME = 'registrationRequests' as const;
 const LIST_FAILED = 'Failed to get the requests';
@@ -22,11 +22,6 @@ export async function getPendingRequests(): Promise<RegistrationRequest[]> {
 }
 
 export const watchPendingRequests = watchFormattedDocuments<RegistrationRequest>(pendingRequests, LIST_FAILED);
-
-/** Nobody ever sees or types it: the owner chooses a password with the link in the email. */
-function makeUnknownPassword(): string {
-    return `Aa1!${crypto.randomUUID()}${crypto.randomUUID()}`;
-}
 
 const alreadyAnswered = () => new FirestoreServiceError('requests/already-answered', 'This request was already answered.');
 
@@ -47,7 +42,6 @@ async function writeCustomer(request: RegistrationRequest, input: ApproveRequest
 
         transaction.set(organizationRef, {
             name: input.organizationName,
-            slug: input.slug,
             status: 'trial',
             ownerId,
             trialDays: TRIAL_DAYS,
@@ -79,7 +73,7 @@ async function writeCustomer(request: RegistrationRequest, input: ApproveRequest
 
 async function makeLogin(email: string): Promise<{localId: string; idToken: string}> {
     try {
-        return await signUpWithIdentityToolkit(email, makeUnknownPassword());
+        return await signUpWithIdentityToolkit(email);
     } catch (error: unknown) {
         // Never take over that login: whoever made it knows its password, and may not be the one who asked.
         if (error instanceof FirestoreServiceError && error.code === 'auth/email-already-in-use') {
@@ -111,14 +105,6 @@ export interface ApprovedRequest {
  * owner chooses a password. Reports whether that email was sent, because without it the customer exists all the same.
  */
 export async function approveRequest(request: RegistrationRequest, input: ApproveRequestInput, adminId: string): Promise<ApprovedRequest> {
-    const sameSlug = await readFirstFormattedDocument<Organization>(
-        () => query(collection(db, 'organizations'), where('slug', '==', input.slug)), 'Failed to check the team login ending'
-    );
-
-    if (sameSlug) {
-        throw new RefusedError('organizations/slug-taken', `${sameSlug.name} already uses this ending. Please choose another one.`);
-    }
-
     const {localId, idToken} = await makeLogin(input.ownerEmail);
 
     try {

@@ -1,4 +1,4 @@
-import {Snackbar} from '@mui/material';
+import {Button, Snackbar} from '@mui/material';
 
 import AppBanner from '@modules/app/components/AppBanner';
 import type {Notice} from '@modules/app/types';
@@ -23,7 +23,14 @@ function NoticeSnackbar({notice, onClose}: NoticeSnackbarProps) {
             anchorOrigin={{vertical: 'top', horizontal: 'center'}}
             sx={{maxWidth: 560}}
         >
-            <AppBanner severity={lastNotice?.severity ?? 'success'} onClose={onClose} sx={{width: '100%'}}>{lastNotice?.text}</AppBanner>
+            <AppBanner severity={lastNotice?.severity ?? 'success'} onClose={onClose} sx={{width: '100%', '& .MuiAlert-message': {minWidth: 0, overflowWrap: 'anywhere'}}}>
+                {lastNotice?.text}
+                {lastNotice?.action && (
+                    <Button variant='outlined' size='small' onClick={lastNotice.action.onClick} sx={{display: 'flex', minHeight: 44, mt: 1, textTransform: 'none'}}>
+                        {lastNotice.action.label}
+                    </Button>
+                )}
+            </AppBanner>
         </Snackbar>
     );
 }

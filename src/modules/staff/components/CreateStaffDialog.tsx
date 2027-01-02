@@ -10,14 +10,12 @@ import EntityFormActions from '@modules/app/components/EntityFormActions';
 import FormDialog from '@modules/app/components/FormDialog';
 import FormField from '@modules/app/components/FormField';
 import FormSwitch from '@modules/app/components/FormSwitch';
-import PasswordField from '@modules/app/components/PasswordField';
 import StaffAvatar from '@modules/staff/components/StaffAvatar';
 import StaffRoleLabel from '@modules/staff/components/StaffRoleLabel';
 import StaffVenuesField from '@modules/staff/components/StaffVenuesField';
 import {useStaffForm} from '@modules/staff/hooks/useStaffForm';
 import type {CreateStaffDialogProps, StaffRole} from '@modules/staff/types';
 import {STAFF_ROLE_LABELS} from '@modules/staff/types';
-import {toLoginAddress} from '@modules/staff/utils/staffForm';
 import {getRoleKey} from '@modules/staff/utils/staffRole';
 import {useConfirmation} from '@/hooks/useConfirmation';
 
@@ -31,8 +29,6 @@ function CreateStaffDialog({
     submitError,
     venues,
     venuesError,
-    loginDomain,
-    loginDomainError = false,
     customRoles = [],
     unavailableRoles = [],
     staff,
@@ -41,7 +37,7 @@ function CreateStaffDialog({
     onDelete,
     isDeleting = false,
 }: CreateStaffDialogProps): React.JSX.Element {
-    const {form, errors, isEditMode, shownStaff, canSubmit, setField, toggleVenue, reset, submit} = useStaffForm({open, staff, loginDomain, onSubmit});
+    const {form, errors, isEditMode, shownStaff, canSubmit, setField, toggleVenue, reset, submit} = useStaffForm({open, staff, onSubmit});
     const deleteConfirmation = useConfirmation(open);
     const fullName = shownStaff ? `${shownStaff.firstName} ${shownStaff.lastName}` : '';
 
@@ -54,19 +50,11 @@ function CreateStaffDialog({
         ...(currentCustomRole && !customRoles.some(({id}) => id === currentCustomRole.id) ? [currentCustomRole] : []),
     ];
 
-    const describeLogin = () => {
-        if (isEditMode) return 'This is the login address. It can\'t be changed here.';
-
-        if (loginDomainError) return 'The ending of the login could not be loaded. Check your connection.';
-
-        return errors.email ?? (loginDomain && `Logs in as ${toLoginAddress(form.email || 'name', loginDomain)}`);
-    };
-
     const handleClose = () => {
         if (!isSubmitting) onClose();
     };
 
-    const textField = (field: 'firstName' | 'lastName' | 'email' | 'password' | 'phoneNumber' | 'role') => ({
+    const textField = (field: 'firstName' | 'lastName' | 'email' | 'phoneNumber' | 'role') => ({
         value: form[field],
         onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setField(field, e.target.value),
         disabled: isSubmitting,
@@ -108,20 +96,17 @@ function CreateStaffDialog({
                 </Grid>
 
                 <FormField
-                    label='Email'
+                    label='Email address'
                     Icon={EmailOutlined}
+                    type='email'
+                    autoComplete='email'
+                    placeholder='name@gmail.com'
                     required
                     {...textField('email')}
                     disabled={isEditMode || isSubmitting}
-                    error={Boolean(errors.email) || (loginDomainError && !isEditMode)}
-                    helperText={describeLogin()}
-                    slotProps={{htmlInput: {autoCapitalize: 'none', spellCheck: false}, formHelperText: {sx: {overflowWrap: 'anywhere'}}}}
+                    helperText={errors.email ?? (isEditMode ? 'This is the login address. It can\'t be changed here.'
+                        : 'An email will be sent to this address so the employee can set their password and access TableTune.')}
                 />
-
-                {!isEditMode && (
-                    // Inside a form, browsers would otherwise offer the signed-in user's own password.
-                    <PasswordField label='Password' autoComplete='new-password' required {...textField('password')} />
-                )}
 
                 <Grid container spacing={1.5}>
                     <Grid size={{xs: 6}}>

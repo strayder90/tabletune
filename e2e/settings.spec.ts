@@ -77,6 +77,14 @@ test('a new password needs the old one, and only the new one opens the door afte
     await secondDevice.waitForURL('**/dashboard');
 });
 
+for (const [who, role] of [['a manager', {kind: 'manager'}], ['staff', {kind: 'staff'}], ['a role without any right', {custom: {}}]] as const) {
+    test(`${who} can change the own password`, async ({page, restaurant}) => {
+        await signInMember(page, await restaurant.addMember(role));
+        await page.goto('/admin/settings/security');
+        await expect(page.getByRole('button', {name: 'Update password'})).toBeVisible();
+    });
+}
+
 test('preferences are still there after a reload', async ({page, restaurant}) => {
     await signIn(page, restaurant);
     await page.goto('/admin/settings/general');

@@ -4,7 +4,7 @@ export const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 
 
 export function makeOrganization(id: string, changes: Partial<Organization> = {}): Organization {
     return {
-        id, name: id, slug: id.toLowerCase(), status: 'trial', ownerId: id, trialDays: 30, trialStartedAt: daysAgo(6), pausedAt: null, plan: null,
+        id, name: id, status: 'trial', ownerId: id, trialDays: 30, trialStartedAt: daysAgo(6), pausedAt: null, plan: null,
         requestedPlan: null, planRequestedAt: null, requestedAt: daysAgo(9), createdBy: 'admin', createdAt: daysAgo(8), updatedAt: daysAgo(8), ...changes,
     };
 }
@@ -29,7 +29,7 @@ export function makePayment(id: string, changes: Partial<Payment> = {}): Payment
 
 export function makeSupportMessage(id: string, changes: Partial<SupportMessage> = {}): SupportMessage {
     return {
-        id, topic: 'problem', text: id, contact: 'mia.private@example.com', senderId: 'mia', senderName: 'Mia Member', account: 'mia@retro.org.invalid',
+        id, topic: 'problem', text: id, contact: 'mia.private@example.com', senderId: 'mia', senderName: 'Mia Member', account: 'mia@example.com',
         role: 'hostess', organizationId: null, venueName: 'Retro Bar', page: '/dashboard', device: 'iPhone · Safari', appVersion: null, status: 'new',
         createdAt: daysAgo(1), ...changes,
     };

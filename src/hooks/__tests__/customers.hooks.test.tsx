@@ -90,7 +90,7 @@ describe('requests from the website', () => {
 
 describe('approving a request', () => {
     const rossi = makeRequest('rossi', 'Rossi');
-    const input = {organizationName: 'Rossi Group', slug: 'rossi', ownerEmail: 'elena@example.com'};
+    const input = {organizationName: 'Rossi Group', ownerEmail: 'elena@example.com'};
     const approve = () => {
         const approval = show(useApproveRequest);
 
@@ -102,7 +102,7 @@ describe('approving a request', () => {
     test('makes an organization with a free trial and its owner, who is no member of any other', async () => {
         await expect(approve()).resolves.toEqual({organizationId: 'elena', emailSent: true});
 
-        expect(db().read('organizations/elena')).toMatchObject({name: 'Rossi Group', slug: 'rossi', status: 'trial', ownerId: 'elena', trialStartedAt: null, plan: null});
+        expect(db().read('organizations/elena')).toMatchObject({name: 'Rossi Group', status: 'trial', ownerId: 'elena', trialStartedAt: null, plan: null});
         expect(db().read('users/elena')).toMatchObject({organizationId: 'elena', role: 'venue_owner', email: 'elena@example.com', venueIds: [], isActive: true});
         expect(db().read('registrationRequests/rossi')).toMatchObject({status: 'approved'});
     });

@@ -50,6 +50,7 @@ export const OPERATIONS = {
     'create-employee': 'The employee wasn’t added',
     'save-employee': 'The employee wasn’t saved',
     'delete-employee': 'The employee wasn’t deleted',
+    'send-password-email': 'The password setup email wasn’t sent',
     'load-roles': 'Unable to load the roles',
     'create-role': 'The role wasn’t created',
     'save-role': 'The role wasn’t saved',

@@ -76,9 +76,10 @@ collection with their roles, assigned venues, and active/disabled status. Full C
 
 ### Outputs
 
-- `useCreateUserAccount()` — creates a Firebase Auth account AND the matching user document at `users/<authUid>`
-  (password travels via Identity Toolkit REST, never persisted). The create payload writes the **resolved**
+- `useCreateUserAccount()` — creates a Firebase Auth account AND the matching user document at `users/<authUid>`, and has
+  Firebase send the email to choose a password (rule 6). The create payload writes the **resolved**
   `organizationId`, and the submit is a **no-op when no org has resolved** — see Business Rule 4
+- `useResendPasswordEmail()` — sends that email once more, at most once a minute for one address. It changes nothing else
 - `useUpdateUser()` — updates user fields (firstName, lastName, phoneNumber, role, venueIds, isActive)
 - `useDeleteUser()` — deletes user document by ID; the login itself stays (rule 11)
 
@@ -200,6 +201,8 @@ organization is unknown, there is no line. It only informs: nothing stops them f
 - Built from the shared `DetailsDialog`, `DetailSection` and `DetailRow` in `src/modules/app/components/`, like the
   reservation details. Each section is a bordered panel; the role and status values are pills. On phones the dialog stays clear of the bottom bar
   and its content scrolls
+- **Resend password setup email** is offered to whoever may change this person, except for an owner, for somebody who is turned off,
+  for the own account and for an address that can't get email (`isPlaceholderEmail()`)
 
 **CreateStaffDialog** (`src/modules/staff/components/CreateStaffDialog.tsx`):
 
@@ -211,9 +214,9 @@ organization is unknown, there is no line. It only informs: nothing stops them f
   the venue list in `components/StaffVenuesField.tsx`
 - **Layout:** each label and icon is above its input; Venues and Active are panels. Venue Owner appears in the Role list
   only when editing an owner. Enter submits the form when the main button is enabled
-- **Fields (create mode):** First Name, Last Name, Email (only the name; the text below shows the whole login), Password (min 8 chars), Phone Number
+- **Fields (create mode):** First Name, Last Name, Email address (the real one of the employee; the text below says what the email is for), Phone Number
   (optional, left of Role in the same two-column Grid row), Role, Venues (stacked multi-select rows), Active toggle
-- **Fields (edit mode):** Same minus Password. Email shows the full login address and can't be changed (rule 6). Phone Number pre-fills from
+- **Fields (edit mode):** The same. The email is the login address and can't be changed (rule 6). Phone Number pre-fills from
   `staff.phoneNumber ?? ''`; clearing it writes `null`. Neither a `null` nor a missing legacy value renders the text
   "null".
 - **Phone Number contract:** label `Phone Number`, placeholder `Enter number...`, `type='tel'`, `size='small'`,
@@ -230,13 +233,12 @@ organization is unknown, there is no line. It only informs: nothing stops them f
   `aria-checked` + venue name as `aria-label`, keyboard-toggleable via Enter/Space. The focused row has a
   visible outline and the checkbox indicates selection.
 - **Active toggle:** MUI `Switch` at bottom — default ON for create, pre-filled for edit
-- **Validation:** Manual state-based — all required, email format, password length, at least one venue
-- **Actions (create):** \[Cancel\] \[Reset\] \[Create\] (house action-row pattern) — disabled until firstName, lastName, email, password, role, and at least one venueId are non-empty (venueIds array gated via `venueIds.length > 0`); format errors (email regex, password ≥8) surface on submit once enabled
+- **Validation:** Manual state-based — all required, a complete email address (`@utils/emailAddress`), at least one venue
+- **Actions (create):** \[Cancel\] \[Reset\] \[Create\] (house action-row pattern) — disabled until firstName, lastName, email, role, and at least one venueId are non-empty (venueIds array gated via `venueIds.length > 0`); a wrong email address surfaces on submit once enabled
 - **Actions (edit):** \[Delete\] \[Cancel\] \[Save\]. `EntityFormActions`: 44px buttons with icons and a gradient main
   action; equal widths on phones, right-aligned from `sm` up
 - **Save dirty-gating (edit):** Save disabled until a field changes — manual snapshot dirty-gate (`computeEditDirty`,
-  snapshot captured on open vs current form). Password and Email are left out: an edit can change
-  neither. `EDIT_DIRTY_FIELDS` includes Phone Number: a phone-only change enables Save, reverting it re-disables
+  snapshot captured on open vs current form). Email is left out: an edit can't change it. `EDIT_DIRTY_FIELDS` includes Phone Number: a phone-only change enables Save, reverting it re-disables
   Save, and clearing a stored number is a real change. A refetch producing a new `staff` object with the same id does not
   repopulate or reset the in-progress phone edit. Reverting a change back to the original re-disables Save.
   Validation still runs on submit (format errors surface once Save is enabled). There is no Edit Reset control;
@@ -253,7 +255,7 @@ organization is unknown, there is no line. It only informs: nothing stops them f
 - **Filtered (no match):** "No users found." text
 - **Empty (no users):** `PeopleOutlined` icon + "No users yet" + "Add your first user"
 - **Error:** `ErrorState` "Unable to load the team" with Retry
-- **Edit mode:** Dialog pre-filled with user data (Phone Number from `staff.phoneNumber ?? ''`), password hidden, Active switch set; Save starts disabled until a tracked field changes
+- **Edit mode:** Dialog pre-filled with user data (Phone Number from `staff.phoneNumber ?? ''`), email read-only, Active switch set; Save starts disabled until a tracked field changes
 - **Venue list failed to load (`venuesError`):** inside `CreateStaffDialog`'s Venues section, "Couldn't load venues —
   try again." replaces the venue cards. This is deliberately distinct from the empty case ("No venues yet — create a
   venue first."): a failed read must not read as "this account has no venues" and push an operator to create one
@@ -278,14 +280,25 @@ organization is unknown, there is no line. It only informs: nothing stops them f
      `/floor-maps` and `/operations/events` (see [Floor Maps](floor-maps.md) and [Events](events.md)); the rule here is
      why `StaffPage` was never affected.
 5. `venue_owner` role excluded from staff creation — system-level, assigned via onboarding
-6. **The login ends with the short name of the organization:** `maria` becomes `maria@retro.org` when `organizations.slug` is
-   `retro` (`useTeamLoginDomain()`). Without an organization record it is `maria@luminus.org`, as for everybody added before.
-   While the ending is unknown, Create stays disabled. Only a server could change a login, so an edit shows it read-only
-   - It is a login name, not a mailbox: team members never get an email. Somebody may really own `retro.org`, so Firebase
-     stores `maria@retro.org.invalid`, an ending nobody can own. `users.email` and every page show it without that ending
-   - `createUserAccount()` refuses a login that somebody in the organization already uses as their real email
-   - All of this lives in `@utils/teamLogin`: `toStoredLogin()`, `toShownLogin()` and `isTeamLogin()`. An address from
-     Firebase Auth (`selectUser`, `auth.currentUser`) goes through `toShownLogin()` before anybody sees it
+6. **People log in with their own real email address, and choose their own password.** Nobody else ever sees or types it:
+   - `createUserAccount()` makes the login with a random password that is not kept, writes the profile, and has Firebase send the
+     [password email](../../email-templates/README.md). Its link opens "Create your password" on the
+     [email action page](AuthorizationPage.md#email-actions). The profile alone gives access, not the link
+   - The address is taken as typed, trimmed and in small letters, and nothing is added to it. `emailAddress` refuses an incomplete
+     one and the endings of `isPlaceholderEmail()`, `.invalid` and `luminus.org`, where no email arrives
+   - If the profile is refused, the new login is deleted again. If only the email fails, the person is there and a message with
+     **Send again** says so (`useStaffInvitation()`). "Has been sent" means that Firebase accepted it, not that it arrived
+   - One address is one account in all of TableTune. An address that has one is refused, also when two people add it in the same
+     moment, and the existing account stays as it is
+   - Who forgets the password uses [Forgot password](AuthorizationPage.md#password-recovery) alone, and changes it under
+     [Security](settings-security.md)
+   - Only a server could change the address of a login, so an edit shows it read-only. Logins made before this rule still work with
+     the exact address in Firebase, but get no email: `maria@luminus.org`, or `maria@retro.org.invalid`, which the profile shows as
+     `maria@retro.org`. The app can't tell such a profile from a real `.org` address, so **Resend** is offered there and would
+     write to whoever owns that address. Replace these logins before real use, by adding the person again with a real address
+   - A lost connection can leave a login without a profile, or a person whose email was never sent. The form says that it can't
+     confirm the save. Look in the list first: if the person is there, use **Resend password setup email**. If not, and the address is
+     refused as taken, delete its login in Firebase under Authentication and add the person again
 7. Users created via onboarding (Step 3, on `/onboarding`) do NOT navigate away — stay on the wizard
 8. Edit/delete available from `/admin/staff` page only
 9. **Org-scoped role resolution follows the same org:** `useRoles(resolvedOrgId)` supplies the default-role doc written
@@ -295,10 +308,9 @@ organization is unknown, there is no line. It only informs: nothing stops them f
    notation keeps its trimmed original formatting. No field error, no extra permission, and no staff
    table/card/details display is added.
 11. **Deleting removes the profile, not the login:** only a server or the Firebase console can delete the login itself. Somebody
-   who still signs in with a team login (`isTeamLogin()`) but has no profile sees "Your account was removed" with a Log Out button on
-   every page (`RemovedAccountGuard`). Any other login without a
-   profile sees "Your account is not ready yet". Adding a deleted person again needs a new address, because the
-   old login still exists; turning somebody off instead can be undone
+   who still signs in has no profile and sees "Your account has no access" with a Log Out button on every page (`RemovedAccountGuard`),
+   also after choosing a new password. A login that never had a profile sees the same. Adding a deleted person again needs another
+   address, or somebody deletes the old login in Firebase under Authentication first; turning somebody off instead can be undone
 
 ## Edge Cases
 
@@ -316,7 +328,7 @@ organization is unknown, there is no line. It only informs: nothing stops them f
 - **Search empty after filter:** Message shown instead of empty table
 - **Page + filters:** search, clear search, role, and venue changes reset to page 1; dialog open/close leaves the page untouched.
 - **Delete while editing:** Confirmation dialog; dialog closes + editing state clears on success
-- **Duplicate email:** Not prevented yet — should be added
+- **Duplicate email:** refused by Firebase with [TT-USR-001](../engineering/error-catalog.md#tt-usr-001); the form keeps what was typed
 - **Blank / invalid Phone Number (create or edit):** Normalized to `null`; the mutation proceeds with no inline error and
   no change to Create gating. Letters, a misplaced `+`, and fewer than 7 or more than 15 digits are all treated as blank.
 - **Legacy user with `phoneNumber: null` or no field:** Edit pre-fills an empty input (never the literal text "null");
@@ -332,6 +344,8 @@ organization is unknown, there is no line. It only informs: nothing stops them f
 | Dialog     | `src/modules/staff/components/CreateStaffDialog.tsx` | Create/edit user + delete confirm                    |
 | Utility    | `src/modules/staff/utils/phoneNumber.ts`             | Silent `string → string \| null` normalization       |
 | Modal      | `src/modules/staff/components/StaffDetailsModal.tsx` | Read-only staff details                              |
+| Hook       | `src/modules/staff/hooks/useStaffInvitation.ts`      | Messages about the password email, and sending it again |
+| Utility    | `src/utils/emailAddress.ts`                          | Which email addresses a login may have               |
 | Table      | `src/modules/staff/components/StaffTable.tsx`        | Data table with status indicators                    |
 | Card       | `src/modules/staff/components/StaffCard.tsx`         | Mobile card (replaces table)                         |
 | Filters    | `src/modules/staff/components/StaffFilters.tsx`      | Shared search + role/venue controls (sm+ bar / mobile sheet) |

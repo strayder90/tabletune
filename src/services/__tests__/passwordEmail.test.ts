@@ -1,7 +1,7 @@
 import {afterEach, beforeEach, expect, test, vi} from 'vitest';
 
 import {WELCOME_URL} from '@/constants/welcome';
-import {sendPasswordEmail} from '@/services/identityToolkit';
+import {sendPasswordEmail, signUpWithIdentityToolkit} from '@/services/identityToolkit';
 
 vi.mock('@/firebase/config', () => ({firebaseConfig: {apiKey: 'test-key'}}));
 vi.mock('@/firebase/emulator-config', () => ({useFirebaseEmulators: true}));
@@ -41,6 +41,7 @@ test.each([
     ['RESET_PASSWORD_EXCEED_LIMIT', 'auth/too-many-requests'],
     ['QUOTA_EXCEEDED : Exceeded daily quota for email sending', 'auth/too-many-requests'],
     ['TOO_MANY_ATTEMPTS_TRY_LATER : Try again later', 'auth/too-many-requests'],
+    ['EMAIL_NOT_FOUND', 'auth/user-not-found'],
     ['SOMETHING_NEW : Nobody knows it', 'auth/unknown'],
 ])('reads the code of %s', async (message, code) => {
     request.mockResolvedValueOnce(failure(message));
@@ -54,4 +55,16 @@ test('does not retry a network failure and surfaces an unsuccessful fallback', a
     request.mockReset().mockResolvedValueOnce(failure('UNAUTHORIZED_DOMAIN')).mockResolvedValueOnce(failure('TOO_MANY_ATTEMPTS_TRY_LATER'));
     await expect(sendPasswordEmail('alex@example.test')).rejects.toMatchObject({code: 'auth/too-many-requests'});
     expect(request).toHaveBeenCalledTimes(2);
+});
+
+test('every new login starts with another password that nobody can guess', async () => {
+    request.mockImplementation(async () => new Response(JSON.stringify({localId: 'mia', idToken: 'token'}), {status: 200}));
+    await signUpWithIdentityToolkit('mia@example.test');
+    await signUpWithIdentityToolkit('ivo@example.test');
+
+    const [first, second] = [body(0), body(1)];
+
+    expect([first.email, second.email]).toEqual(['mia@example.test', 'ivo@example.test']);
+    expect(first.password.length).toBeGreaterThan(60);
+    expect(first.password).not.toBe(second.password);
 });

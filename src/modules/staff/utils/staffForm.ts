@@ -1,6 +1,4 @@
-import {z} from 'zod';
-
-import {MIN_PASSWORD_LENGTH} from '@/constants/password';
+import {emailAddress} from '@/utils/emailAddress';
 import type {CreateStaffInput, StaffMember} from '@modules/staff/types';
 import {normalizePhoneNumber} from '@modules/staff/utils/phoneNumber';
 import {getRoleKey, toRoleAssignment} from '@modules/staff/utils/staffRole';
@@ -9,20 +7,11 @@ export interface StaffFormState {
     firstName: string;
     lastName: string;
     email: string;
-    password: string;
     phoneNumber: string;
     /** See `getRoleKey`. */
     role: string;
     venueIds: string[];
     isActive: boolean;
-}
-
-/** The whole address for what was typed: usually only the name, but somebody may type the ending too. */
-export function toLoginAddress(typed: string, loginDomain: string): string {
-    const text = typed.trim().toLowerCase();
-    const ending = `@${loginDomain}`;
-
-    return `${text.endsWith(ending) ? text.slice(0, -ending.length) : text}${ending}`;
 }
 
 export type StaffFormErrors = Partial<Record<keyof StaffFormState, string>>;
@@ -31,7 +20,6 @@ export const INITIAL_STAFF_FORM: StaffFormState = {
     firstName: '',
     lastName: '',
     email: '',
-    password: '',
     phoneNumber: '',
     role: '',
     venueIds: [],
@@ -39,7 +27,7 @@ export const INITIAL_STAFF_FORM: StaffFormState = {
 };
 
 // Fields compared for edit-mode dirty detection.
-// Password and email intentionally excluded: an edit can change neither.
+// Email intentionally excluded: an edit cannot change it.
 export const EDIT_DIRTY_FIELDS: ReadonlyArray<keyof StaffFormState> = [
     'firstName',
     'lastName',
@@ -78,7 +66,7 @@ export function computeEditDirty(
     });
 }
 
-export function validateForm(state: StaffFormState, isEditMode: boolean, loginDomain: string): StaffFormErrors {
+export function validateForm(state: StaffFormState, isEditMode: boolean): StaffFormErrors {
     const errors: StaffFormErrors = {};
 
     if (!state.firstName.trim()) {
@@ -90,18 +78,10 @@ export function validateForm(state: StaffFormState, isEditMode: boolean, loginDo
     }
 
     if (!isEditMode) {
-        if (!state.email.trim()) {
-            errors.email = 'Email is required';
-        } else if (!z.email().safeParse(toLoginAddress(state.email, loginDomain)).success) {
-            // The login page checks an address the same way, so what passes here can also log in.
-            errors.email = 'Use letters, numbers, dots and dashes only, such as maria or maria.k';
-        }
+        const email = emailAddress.safeParse(state.email);
 
-        if (!state.password) {
-            errors.password = 'Password is required';
-        } else if (state.password.length < MIN_PASSWORD_LENGTH) {
-            errors.password = `Password must be at least ${MIN_PASSWORD_LENGTH} characters`;
-        }
+        if (!state.email.trim()) errors.email = 'Email is required';
+        else if (!email.success) errors.email = email.error.issues[0]!.message;
     }
 
     if (!state.role) {
@@ -120,7 +100,6 @@ export function toStaffFormState(staff: StaffMember): StaffFormState {
         firstName: staff.firstName,
         lastName: staff.lastName,
         email: staff.email,
-        password: '',
         phoneNumber: staff.phoneNumber ?? '',
         role: getRoleKey(staff),
         venueIds: staff.venueIds ?? [],
@@ -129,12 +108,11 @@ export function toStaffFormState(staff: StaffMember): StaffFormState {
 }
 
 /** Builds the payload from a form that passed `validateForm`. An edit keeps the address it has. */
-export function toCreateStaffInput(form: StaffFormState, isEditMode: boolean, loginDomain: string): CreateStaffInput {
+export function toCreateStaffInput(form: StaffFormState, isEditMode: boolean): CreateStaffInput {
     return {
         firstName: form.firstName.trim(),
         lastName: form.lastName.trim(),
-        email: isEditMode ? form.email : toLoginAddress(form.email, loginDomain),
-        password: form.password,
+        email: isEditMode ? form.email : emailAddress.parse(form.email),
         phoneNumber: normalizePhoneNumber(form.phoneNumber),
         ...toRoleAssignment(form.role),
         // Sorted like the comparison in `computeEditDirty`, so a different click order never counts as a change.
@@ -149,7 +127,6 @@ export function isCreateFormComplete(form: StaffFormState): boolean {
         form.firstName.trim() &&
         form.lastName.trim() &&
         form.email.trim() &&
-        form.password &&
         form.role &&
         form.venueIds.length > 0
     );

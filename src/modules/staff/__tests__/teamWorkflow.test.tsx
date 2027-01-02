@@ -2,16 +2,18 @@
 import {act, fireEvent, screen, waitFor, within} from '@testing-library/react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
+import {FirestoreServiceError} from '@/services/errors';
 import {createFakeFirestore, type FakeFirestore} from '@/testing/fakeFirestore';
 import {openApp, savePerson, seedOrganization, type OpenApp} from '@/testing/openApp';
 
-const world = vi.hoisted(() => ({db: undefined as unknown, signUp: vi.fn(), removeLogin: vi.fn()}));
+const world = vi.hoisted(() => ({db: undefined as unknown, signUp: vi.fn(), removeLogin: vi.fn(), email: vi.fn()}));
 const db = () => world.db as FakeFirestore;
 let app: OpenApp;
 
 vi.mock('firebase/firestore', async (original) => (await import('@/testing/firestoreStandIn')).standIn(original, world));
 vi.mock('@/services/identityToolkit', async (original) => ({
     ...await original<typeof import('@/services/identityToolkit')>(), signUpWithIdentityToolkit: world.signUp, deleteAuthAccount: world.removeLogin,
+    sendPasswordEmail: world.email,
 }));
 
 const [READ, UPDATE, ALL] = [1, 4, 15];
@@ -27,8 +29,7 @@ async function press(name: string | RegExp, within_ = within(document.body)) {
 async function fillIn() {
     type(/First Name/, 'Nina');
     type(/Last Name/, 'Novak');
-    type(/Email/, 'nina');
-    fireEvent.change(screen.getByLabelText(/^Password/, {selector: 'input'}), {target: {value: 'Sunny-Harbour-42'}});
+    type(/Email/, 'nina@gmail.com');
     fireEvent.mouseDown(screen.getByRole('combobox', {name: /^Role \*|^Role$/}));
     fireEvent.click(screen.getByRole('option', {name: /Hostess/}));
     await press(/^Venues/);
@@ -39,6 +40,7 @@ beforeEach(() => {
     world.db = createFakeFirestore();
     world.signUp.mockReset().mockResolvedValue({localId: 'nina', idToken: 'token'});
     world.removeLogin.mockReset().mockResolvedValue(undefined);
+    world.email.mockReset().mockResolvedValue(undefined);
     seedOrganization(db());
 });
 
@@ -49,10 +51,48 @@ describe('a new team member', () => {
         await press('Create');
         await noDialog();
 
-        expect(world.signUp).toHaveBeenCalledWith(expect.stringMatching(/^nina@/), 'Sunny-Harbour-42');
-        expect(db().read('users/nina')).toMatchObject({organizationId: 'org', firstName: 'Nina', role: 'hostess', venueIds: ['club'], isActive: true, createdBy: 'olga'});
-        // The password goes to the login service alone.
-        expect(JSON.stringify(db().read('users/nina'))).not.toContain('Sunny-Harbour-42');
+        expect(world.signUp).toHaveBeenCalledExactlyOnceWith('nina@gmail.com');
+        expect(db().read('users/nina')).toMatchObject({organizationId: 'org', firstName: 'Nina', email: 'nina@gmail.com', role: 'hostess', venueIds: ['club'], isActive: true, createdBy: 'olga'});
+        expect(world.email).toHaveBeenCalledExactlyOnceWith('nina@gmail.com');
+        expect(screen.getByText('Staff member added. A password setup email has been sent to nina@gmail.com.')).toBeInTheDocument();
+    });
+
+    test('is there although the email failed, and gets it with another try that makes nothing twice', async () => {
+        world.email.mockRejectedValue(new FirestoreServiceError('auth/too-many-requests', 'private'));
+        app = await openApp('/admin/staff/add');
+        await fillIn();
+        await press('Create');
+        await noDialog();
+
+        expect(screen.getByText(/^The staff account was created, but we couldn.t send the password setup email/)).toBeInTheDocument();
+        expect(db().read('users/nina')).toMatchObject({role: 'hostess'});
+        expect(world.removeLogin).not.toHaveBeenCalled();
+
+        await press('Send again');
+        expect(screen.getByText(/^The password setup email wasn.t sent/)).toBeInTheDocument();
+        expect(screen.queryByText(/private/)).not.toBeInTheDocument();
+
+        world.email.mockResolvedValue(undefined);
+        await press('Send again');
+        expect(screen.getByText('A password setup email has been sent to nina@gmail.com.')).toBeInTheDocument();
+        expect(world.signUp).toHaveBeenCalledOnce();
+        expect(db().list('users').filter(({email}) => email === 'nina@gmail.com')).toHaveLength(1);
+    });
+
+    test('with an address that has an account already is refused, and that account is left alone', async () => {
+        world.signUp.mockRejectedValue(new FirestoreServiceError('auth/email-already-in-use', 'EMAIL_EXISTS'));
+        db().colleague.save('users/rita', {organizationId: 'rival', email: 'nina@gmail.com', role: 'venue_owner', firstName: 'Rita'});
+        app = await openApp('/admin/staff/add');
+        await fillIn();
+        await press('Create');
+
+        expect(screen.getByRole('alert')).toHaveTextContent(/already/);
+        expect(screen.queryByText(/rival|Rita/)).not.toBeInTheDocument();
+        expect(screen.getByRole('textbox', {name: /Email/})).toHaveValue('nina@gmail.com');
+        expect(db().read('users/rita')).toEqual(expect.objectContaining({organizationId: 'rival', role: 'venue_owner', firstName: 'Rita'}));
+        expect(db().read('users/nina')).toBeUndefined();
+        expect(world.email).not.toHaveBeenCalled();
+        expect(world.removeLogin).not.toHaveBeenCalled();
     });
 
     test('can be given venues with the keyboard', async () => {
@@ -73,6 +113,7 @@ describe('a new team member', () => {
         await press('Create');
 
         expect(world.removeLogin).toHaveBeenCalledWith('token');
+        expect(world.email).not.toHaveBeenCalled();
         expect(db().read('users/nina')).toBeUndefined();
         expect(screen.getAllByRole('dialog').length).toBeGreaterThan(0);
     });
@@ -159,6 +200,59 @@ describe('somebody of the team', () => {
         await app.go('/admin/staff/olga/edit');
         await waitFor(() => expect(app.location().pathname).toBe('/admin/staff'));
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+});
+
+describe('sending the password email once more', () => {
+    const RESEND = 'Resend password setup email';
+
+    beforeEach(() => {
+        savePerson(db(), 'mia', 'hostess', {permissions: {reservations: READ}});
+        db().colleague.save('users/mia', {email: 'mia@gmail.com'});
+    });
+
+    test('works from the details of a colleague, but not twice within a minute', async () => {
+        app = await openApp('/admin/staff/mia/details');
+        const before = db().read('users/mia');
+
+        await press(RESEND);
+        expect(screen.getByText('A password setup email has been sent to mia@gmail.com.')).toBeInTheDocument();
+        await press(RESEND);
+        expect(screen.getByText(/An email was sent less than a minute ago/)).toBeInTheDocument();
+        expect(world.email).toHaveBeenCalledExactlyOnceWith('mia@gmail.com');
+        expect(db().read('users/mia')).toEqual(before);
+
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61_000);
+        await press(RESEND);
+        clock.mockRestore();
+        expect(world.email).toHaveBeenCalledTimes(2);
+    });
+
+    test.each([
+        ['the owner', 'olga', {}],
+        ['somebody who is turned off', 'mia', {isActive: false}],
+        ['a login from before everybody had a real email', 'mia', {email: 'mia@luminus.org'}],
+    ])('is not offered for %s', async (_who, id, changes) => {
+        db().colleague.save(`users/${id}`, changes);
+        app = await openApp(`/admin/staff/${id}/details`);
+
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: RESEND})).not.toBeInTheDocument();
+    });
+
+    test('is offered only with the right to change the team, and never for the own account', async () => {
+        savePerson(db(), 'sam', 'staff', {permissions: {staff: READ}});
+        app = await openApp('/admin/staff/mia/details', {as: 'sam'});
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: RESEND})).not.toBeInTheDocument();
+        await app.close();
+
+        db().colleague.save('roles/of-sam', {permissions: {staff: READ | UPDATE}});
+        app = await openApp('/admin/staff/sam/details', {as: 'sam'});
+        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: RESEND})).not.toBeInTheDocument();
+        await app.go('/admin/staff/mia/details');
+        expect(await screen.findByRole('button', {name: RESEND})).toBeInTheDocument();
     });
 });
 

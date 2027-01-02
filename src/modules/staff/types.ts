@@ -34,7 +34,6 @@ export interface CreateStaffInput {
     firstName: string;
     lastName: string;
     email: string;
-    password: string;
     phoneNumber: string | null;
     role: StaffRole;
     /** Set for a custom role. */
@@ -65,9 +64,6 @@ export interface CreateStaffDialogProps {
     submitError?: ShownError | null;
     venues?: Array<{id: string; name: string}>;
     venuesError?: boolean;
-    /** What comes after the @ in a new login. Undefined until it is known. */
-    loginDomain: string | undefined;
-    loginDomainError?: boolean;
     customRoles?: CustomRole[];
     /** Roles (see `getRoleKey`) that the signed-in person may not give to anybody. */
     unavailableRoles?: readonly string[];

@@ -9,10 +9,13 @@ import {collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, up
 import {setActiveFloorMap} from '@/services/floorMaps';
 import {approveRequest, declineRequest} from '@/services/registrationRequests';
 import {createServiceReservation, deleteReservation, freeTable, updateServiceReservation, watchServiceReservations} from '@/services/reservations';
-import type {CreateServiceReservationInput, RegistrationRequest} from '@/types/firestore';
+import {createUserAccount} from '@/services/users';
+import type {CreateAppUserInput, CreateServiceReservationInput, RegistrationRequest} from '@/types/firestore';
 
 /** Each person has a connection of their own, and keeps it through everything one call waits for. */
 const connections = new AsyncLocalStorage<Firestore>();
+/** Who has a login now. Firebase Auth itself takes part in the browser tests. */
+const logins = vi.hoisted(() => new Set<string>());
 /** Lets a save wait until the same save of another person is ready too. */
 const meeting = vi.hoisted(() => ({expected: 0, arrived: [] as (() => void)[]}));
 
@@ -39,11 +42,17 @@ vi.mock('firebase/firestore', async (importOriginal) => {
     };
 });
 vi.mock('@/services/identityToolkit', () => {
-    let logins = 0;
+    let count = 0;
 
     return {
-        signUpWithIdentityToolkit: async () => ({localId: `owner-${logins += 1}`, idToken: 'token'}),
-        deleteAuthAccount: async () => undefined,
+        signUpWithIdentityToolkit: async () => {
+            const localId = `login-${count += 1}`;
+
+            logins.add(localId);
+
+            return {localId, idToken: localId};
+        },
+        deleteAuthAccount: async (idToken: string) => { logins.delete(idToken); },
         sendPasswordEmail: async () => undefined,
     };
 });
@@ -98,6 +107,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('colleagues who work in th
         vi.setSystemTime(Date.parse(at(10)));
         meeting.expected = 0;
         meeting.arrived = [];
+        logins.clear();
         await env.clearFirestore();
         await env.withSecurityRulesDisabled(async (context) => {
             const db = context.firestore();
@@ -242,9 +252,48 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('colleagues who work in th
         expect(await stored('reservations')).toHaveLength(1);
     });
 
+    describe('a new colleague', () => {
+        const nora = (changes: Partial<CreateAppUserInput> = {}): CreateAppUserInput =>
+            ({organizationId: 'org', firstName: 'Nora', lastName: 'Newcomer', email: 'nora@example.com', role: 'hostess', venueIds: ['venue'], createdBy: 'mia', ...changes});
+
+        beforeEach(() => env.withSecurityRulesDisabled(async (context) => {
+            const db = context.firestore();
+
+            await setDoc(doc(db, 'roles/deputy'), {organizationId: 'org', permissions: {staff: 15}});
+            await setDoc(doc(db, 'roles/boss'), {organizationId: 'org', kind: 'manager', permissions: {staff: 15, venues: 15}});
+            await setDoc(doc(db, 'roles/foreign'), {organizationId: 'rival', permissions: {}});
+            await updateDoc(doc(db, 'users/mia'), {role: 'staff', roleId: 'deputy'});
+        }));
+
+        test('gets a profile at the id of the login, with the role and venues that were chosen', async () => {
+            const {userId} = await as('mia', () => createUserAccount(nora({roleId: 'desk'})));
+
+            expect([...logins]).toEqual([userId]);
+            expect((await stored('users')).find(({id}) => id === userId))
+                .toMatchObject({organizationId: 'org', email: 'nora@example.com', role: 'hostess', roleId: 'desk', venueIds: ['venue'], isActive: true});
+        });
+
+        test.each<[string, Person, Partial<CreateAppUserInput>]>([
+            ['somebody without the right to add people', 'hana', {}],
+            ['somebody of another organization', 'stranger', {}],
+            ['a deputy who makes an owner', 'mia', {role: 'venue_owner'}],
+            ['a deputy who makes an admin of TableTune', 'mia', {role: 'super_admin'}],
+            ['a deputy who makes a manager', 'mia', {role: 'manager'}],
+            ['a deputy who gives away a role with more rights than they have', 'mia', {roleId: 'boss'}],
+            ['a deputy who takes a role of another organization', 'mia', {roleId: 'foreign'}],
+            ['a deputy who adds people elsewhere', 'mia', {organizationId: 'rival'}],
+        ])('is refused to %s, and no login stays behind', async (_who, person, changes) => {
+            const before = await stored('users');
+
+            expect(await outcomes(as(person, () => createUserAccount(nora(changes))))).toEqual(['permission-denied']);
+            expect(await stored('users')).toEqual(before);
+            expect(logins.size).toBe(0);
+        });
+    });
+
     describe('two admins with one request', () => {
         const request = {id: 'r1', firstName: 'Ann', lastName: 'Lee', email: 'ann@example.com', organization: 'Juniper'} as RegistrationRequest;
-        const input = {organizationName: 'Juniper', slug: 'juniper', ownerEmail: 'ann@example.com'} as Parameters<typeof approveRequest>[1];
+        const input = {organizationName: 'Juniper', ownerEmail: 'ann@example.com'} as Parameters<typeof approveRequest>[1];
 
         beforeEach(() => env.withSecurityRulesDisabled(async (context) => {
             const {id, ...data} = request;
@@ -259,7 +308,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('colleagues who work in th
             );
 
             expect(results.sort()).toEqual(['done', 'requests/already-answered']);
-            expect((await stored('organizations')).filter(({slug}) => slug === 'juniper')).toHaveLength(1);
+            expect((await stored('organizations')).filter(({name}) => name === 'Juniper')).toHaveLength(1);
             expect((await stored('users')).filter(({email}) => email === 'ann@example.com')).toHaveLength(1);
         });
 

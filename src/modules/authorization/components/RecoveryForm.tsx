@@ -15,7 +15,7 @@ export default function RecoveryForm() {
         <Typography component='h1' variant='h5' align='center'>
             {setup ? 'Get a new password link' : 'Forgot your password?'}
         </Typography>
-        <Typography color='text.secondary'>Enter your account email. If you use a team login, ask your manager to reset your password.</Typography>
+        <Typography color='text.secondary'>Enter your account email and we&apos;ll send you a secure password reset link.</Typography>
         {failure && <ErrorBanner error={failure}/>}
         {sent && <AppBanner role='status' severity='info'>If this email is eligible, you’ll receive a reset link. Check your spam folder too.</AppBanner>}
         <FormField label='Email Address' Icon={EmailOutlined} required type='email' autoComplete='email'

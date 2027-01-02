@@ -92,7 +92,6 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
     const requests = useMemo(
         () => (requestsQuery.data ?? []).toSorted((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '')), [requestsQuery.data]
     );
-    const takenSlugs = useMemo(() => customers.map(({organization}) => organization.slug), [customers]);
     const unwelcomed = useMemo(() => customers.filter(needsWelcome), [customers]);
     const planRequests = getPlanRequests(customers);
     const deletionRequests = getDeletionRequests(customers);
@@ -317,7 +316,6 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
                     key={lastApproving.id}
                     open={Boolean(approving) || (Boolean(requestId) && approve.isPending)}
                     request={lastApproving}
-                    takenSlugs={takenSlugs}
                     busy={approve.isPending}
                     error={toShownError(approve.error, 'approve-request')}
                     onClose={closeRouteDialog}

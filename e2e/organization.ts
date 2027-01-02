@@ -7,7 +7,6 @@ import {getFirestore, Timestamp, type DocumentData, type DocumentReference, type
 import type {CrudPermissionMap, CapabilityMap, EventStatus, Payment, PlanId, ReservationStatus, RoleKind, SupportTopic, TableShape} from '@/types/firestore';
 import {DEFAULT_ROLE_KIND_LABELS, DEFAULT_ROLE_KINDS, DEFAULT_ROLE_MASK_BY_KIND, defaultRoleDocId} from '@modules/permissions/constants/roleCatalog';
 import {summarizePayments} from '@/utils/paymentSummary';
-import {toStoredLogin} from '@/utils/teamLogin';
 
 const PROJECT = 'demo-tabletune';
 const PASSWORD = 'Only-for-the-emulator-1';
@@ -38,6 +37,13 @@ export async function getPasswordResetCode(email: string): Promise<string> {
     return code;
 }
 
+/** The login of an address as Firebase holds it, or nothing. */
+export async function findLogin(email: string): Promise<{id: string} | undefined> {
+    const {users: [found]} = await auth.getUsers([{email}]);
+
+    return found && {id: found.uid};
+}
+
 /** Not with a `bulkWriter()`: that one throws when the clock of the computer is set back, which WSL does all the time. */
 async function deleteAll(refs: DocumentReference[]): Promise<void> {
     for (let from = 0; from < refs.length; from += 400) {
@@ -65,8 +71,9 @@ interface MemberOptions {
     custom?: {permissions?: CrudPermissionMap; capabilities?: CapabilityMap};
     venueIds?: string[];
     isActive?: boolean;
-    /** Made before organizations had a short name, so it ends in @luminus.org. */
-    hasOldLogin?: boolean;
+    /** What the email ends with. Logins from before everybody had a real email end in `luminus.org` or `.invalid`, and the
+     * profile has the address without `.invalid`. */
+    emailEnding?: string;
 }
 
 interface EventOptions {
@@ -106,8 +113,6 @@ export interface Restaurant extends Account {
     organizationId: string;
     /** The name of the organization, as the admin of TableTune sees it. */
     groupName: string;
-    /** The short name in the logins of its team: maria@slug.org. */
-    slug: string;
     venueId: string;
     floorId: string;
     tableId: string;
@@ -179,7 +184,7 @@ export async function openRestaurant({isNew = false} = {}): Promise<Restaurant> 
 
     const batch = db.batch();
 
-    batch.set(db.doc(`organizations/${organizationId}`), {name: groupName, slug: id, status: isNew ? 'trial' : 'active', ownerId: organizationId, trialDays: 30,
+    batch.set(db.doc(`organizations/${organizationId}`), {name: groupName, status: isNew ? 'trial' : 'active', ownerId: organizationId, trialDays: 30,
         trialStartedAt: null, pausedAt: null, plan: isNew ? null : 'pro', requestedPlan: null, planRequestedAt: null, requestedAt: null,
         createdBy: organizationId, ...dates()});
     batch.set(db.doc(`users/${organizationId}`), {uid: organizationId, organizationId, firstName: 'Olga', lastName: 'Owner', email, phoneNumber: null,
@@ -199,7 +204,7 @@ export async function openRestaurant({isNew = false} = {}): Promise<Restaurant> 
     const tables = async () => (await Promise.all((await venueIds()).map(async (venue) => (await db.collection('tables').where('venueId', '==', venue).get()).docs))).flat();
 
     return {
-        id: organizationId, email, password: PASSWORD, organizationId, groupName, slug: id, venueId, floorId, tableId, today, addVenue,
+        id: organizationId, email, password: PASSWORD, organizationId, groupName, venueId, floorId, tableId, today, addVenue,
 
         stored: async (collection) => (collection === 'tables' ? await tables() : (await scoped(collection).get()).docs).map((doc) => ({id: doc.id, ...doc.data()})),
 
@@ -217,19 +222,19 @@ export async function openRestaurant({isNew = false} = {}): Promise<Restaurant> 
             await db.doc(`organizations/${organizationId}`).update({createdAt: Timestamp.fromMillis(Date.now() - days * 24 * HOUR)});
         },
 
-        addMember: async ({firstName = 'Mia', lastName = 'Member', kind = 'staff', custom, venueIds: assigned = [venueId], isActive = true, hasOldLogin = false} = {}) => {
+        addMember: async ({firstName = 'Mia', lastName = 'Member', kind = 'staff', custom, venueIds: assigned = [venueId], isActive = true, emailEnding = 'tabletune.test'} = {}) => {
             const memberId = `member-${randomUUID()}`;
-            const member = {id: memberId, email: `${memberId}@${hasOldLogin ? 'luminus' : id}.org`, password: PASSWORD};
+            const member = {id: memberId, email: `${memberId}@${emailEnding}`, password: PASSWORD};
             const roleId = custom ? `role-${memberId}` : defaultRoleDocId(organizationId, kind);
 
-            await auth.createUser({uid: memberId, email: toStoredLogin(member.email), password: PASSWORD, emailVerified: true});
+            await auth.createUser({uid: memberId, email: member.email, password: PASSWORD, emailVerified: true});
             accounts.push(memberId);
 
             if (custom) {
                 await db.doc(`roles/${roleId}`).set({organizationId, name: 'Custom role', description: '', permissions: custom.permissions ?? {},
                     capabilities: {'dashboard.view': true, ...custom.capabilities}, createdBy: organizationId, updatedBy: null, ...dates()});
             }
-            await db.doc(`users/${memberId}`).set({uid: memberId, organizationId, firstName, lastName, email: member.email, phoneNumber: null,
+            await db.doc(`users/${memberId}`).set({uid: memberId, organizationId, firstName, lastName, email: member.email.replace(/\.invalid$/, ''), phoneNumber: null,
                 role: custom ? 'staff' : kind, roleId, venueIds: assigned, isActive, createdBy: organizationId, updatedBy: null, ...dates()});
 
             return {...member, roleId};
@@ -395,7 +400,7 @@ export async function openAdmin(): Promise<Admin> {
             const customerId = `customer-${randomUUID()}`;
             const batch = db.batch();
 
-            batch.set(db.doc(`organizations/${customerId}`), {name, slug: `${name.toLowerCase().replaceAll(' ', '-')}-${customerId.slice(-6)}`, ownerId: customerId,
+            batch.set(db.doc(`organizations/${customerId}`), {name, ownerId: customerId,
                 status: plan ? 'active' : 'trial', plan: plan ?? null, trialDays: 30, trialStartedAt: trialStartedIn === undefined ? null : inDays(trialStartedIn),
                 pausedAt: pausedIn === undefined ? null : inDays(pausedIn), requestedPlan: asksForPlan ?? null, planRequestedAt: asksForPlan ? Timestamp.now() : null,
                 deletionRequestedAt: asksForDeletion ? Timestamp.now() : null, requestedAt: null, welcomeSentAt: isWelcomed ? inDays(createdIn) : null,

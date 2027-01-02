@@ -12,7 +12,6 @@ import type {FirestoreError} from 'firebase/firestore';
 import {auth} from '@/firebase/firebase';
 import {UNCONFIRMED_CODE} from '@/services/errors';
 import type {User as AuthUser} from '@redux/authentication/types';
-import {toStoredLogin} from '@utils/teamLogin';
 
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
     'auth/email-already-in-use': 'This email is already registered. Please use another email or sign in.',
@@ -33,9 +32,6 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
 
 const DEFAULT_AUTH_ERROR_MESSAGE: string = 'Authentication failed. Please try again.';
 const NO_CONNECTION = 'auth/network-request-failed';
-const NO_ACCOUNT_CODES = ['auth/user-not-found', 'auth/invalid-email'];
-/** What Firebase answers when an address and a password don't belong together. Which one depends on the project's settings. */
-const WRONG_LOGIN_CODES = [...NO_ACCOUNT_CODES, 'auth/wrong-password', 'auth/invalid-credential'];
 
 type AuthStateCallback = NonNullable<Parameters<typeof onAuthStateChanged>[1]>;
 
@@ -52,41 +48,14 @@ export class AuthorizationServiceError extends Error {
     }
 }
 
-function getErrorCode(error: unknown): string {
-    return error instanceof AuthorizationServiceError ? error.code : '';
-}
-
-async function signInAs(email: string, password: string): Promise<UserCredential> {
+/**
+ * Logs in an existing user with email and password.
+ */
+export async function loginUser(email: string, password: string): Promise<UserCredential> {
     try {
         return await signInWithEmailAndPassword(auth, email, password);
     } catch (error: unknown) {
         throw mapToAuthorizationServiceError(error);
-    }
-}
-
-/**
- * Logs in an existing user with email and password.
- *
- * An address such as maria@retro.org can be a team login or the real email of an owner, and only trying tells which.
- */
-export async function loginUser(email: string, password: string): Promise<UserCredential> {
-    const teamLogin = toStoredLogin(email);
-
-    if (teamLogin === email) return signInAs(email, password);
-
-    try {
-        return await signInAs(teamLogin, password);
-    } catch (teamError: unknown) {
-        const teamCode = getErrorCode(teamError);
-
-        if (teamCode === NO_CONNECTION) throw teamError;
-
-        try {
-            return await signInAs(email, password);
-        } catch (error: unknown) {
-            // With a team login there, why that one failed helps more than "wrong password" for an address nobody uses.
-            throw WRONG_LOGIN_CODES.includes(getErrorCode(error)) && !NO_ACCOUNT_CODES.includes(teamCode) ? teamError : error;
-        }
     }
 }
 

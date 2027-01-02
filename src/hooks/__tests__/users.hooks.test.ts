@@ -1,8 +1,9 @@
-import {vi, describe, test, expect, beforeEach} from 'vitest';
+import {vi, describe, test, expect, beforeEach, afterEach} from 'vitest';
 import {renderHook, waitFor, act} from '@testing-library/react';
 
 import * as userService from '@/services/users';
 import {FirestoreServiceError} from '@/services/errors';
+import {sendPasswordEmail} from '@/services/identityToolkit';
 import type {AppUser, CreateAppUserInput, UpdateAppUserInput} from '@/types/firestore';
 
 import {createWrapper, createTestContext} from './testUtils';
@@ -12,10 +13,12 @@ import {
     useUsersByIds,
     useCreateUser,
     useCreateUserAccount,
+    useResendPasswordEmail,
     useUpdateUser,
     useDeleteUser,
 } from '../users.hooks';
 
+vi.mock('@/services/identityToolkit', () => ({sendPasswordEmail: vi.fn()}));
 vi.mock('@/services/users', () => ({
     getUser: vi.fn(),
     getUsersByOrganization: vi.fn(),
@@ -34,7 +37,7 @@ const mockUser: AppUser = {
     organizationId: 'org-1',
     firstName: 'Maria',
     lastName: 'Schmidt',
-    email: 'maria@luminus.org',
+    email: 'maria@gmail.com',
     phoneNumber: null,
     role: 'manager',
     venueIds: ['venue-1'],
@@ -52,7 +55,7 @@ const mockUsers: AppUser[] = [
         id: 'user-2',
         firstName: 'John',
         lastName: 'Weber',
-        email: 'john@luminus.org',
+        email: 'john@gmail.com',
     },
 ];
 
@@ -60,7 +63,7 @@ const createInput: CreateAppUserInput = {
     organizationId: 'org-1',
     firstName: 'Jane',
     lastName: 'Doe',
-    email: 'jane@luminus.org',
+    email: 'jane@gmail.com',
     role: 'hostess',
     venueIds: ['venue-1'],
     isActive: true,
@@ -262,24 +265,66 @@ describe('useCreateUser', () => {
     });
 });
 
+describe('useResendPasswordEmail', () => {
+    const {email} = createInput;
+    const show = () => renderHook(() => ({create: useCreateUserAccount(), resend: useResendPasswordEmail()}), {wrapper: createWrapper()}).result;
+
+    beforeEach(() => { vi.resetAllMocks(); });
+    afterEach(() => { vi.useRealTimers(); });
+
+    test('sends nothing in the minute after an email, and something again after it', async () => {
+        vi.useFakeTimers({toFake: ['Date']});
+        vi.mocked(userService.createUserAccount).mockResolvedValue({userId: 'auth-uid-1', emailSent: true});
+        const hooks = show();
+
+        await act(() => hooks.current.create.mutateAsync(createInput));
+        await act(() => expect(hooks.current.resend.mutateAsync(email)).rejects.toMatchObject({code: 'invalid-input'}));
+        expect(sendPasswordEmail).not.toHaveBeenCalled();
+
+        vi.setSystemTime(Date.now() + 60_000);
+        await act(() => hooks.current.resend.mutateAsync(email));
+        await act(() => expect(hooks.current.resend.mutateAsync(email)).rejects.toMatchObject({code: 'invalid-input'}));
+        expect(sendPasswordEmail).toHaveBeenCalledExactlyOnceWith(email);
+        // Somebody else does not have to wait for it.
+        await act(() => hooks.current.resend.mutateAsync('other@example.com'));
+        expect(sendPasswordEmail).toHaveBeenCalledTimes(2);
+    });
+
+    test('sends one email for two taps before the first answer', async () => {
+        const hooks = show();
+
+        await act(async () => {
+            const taps = await Promise.allSettled([hooks.current.resend.mutateAsync(email), hooks.current.resend.mutateAsync(email)]);
+
+            expect(taps.map(({status}) => status)).toEqual(['fulfilled', 'rejected']);
+        });
+        expect(sendPasswordEmail).toHaveBeenCalledOnce();
+    });
+
+    test('can be tried again at once after an email that failed', async () => {
+        vi.mocked(userService.createUserAccount).mockResolvedValue({userId: 'auth-uid-1', emailSent: false});
+        vi.mocked(sendPasswordEmail).mockRejectedValueOnce(new FirestoreServiceError('auth/network-request-failed', 'Offline'));
+        const hooks = show();
+
+        await act(() => hooks.current.create.mutateAsync(createInput));
+        await act(() => expect(hooks.current.resend.mutateAsync(email)).rejects.toMatchObject({code: 'auth/network-request-failed'}));
+        await act(() => hooks.current.resend.mutateAsync(email));
+        expect(sendPasswordEmail).toHaveBeenCalledTimes(2);
+        expect(userService.createUserAccount).toHaveBeenCalledOnce();
+    });
+});
+
 describe('useCreateUserAccount', () => {
     beforeEach(() => {
         vi.clearAllMocks();
     });
 
-    test('calls createUserAccount with data and password and resolves the new UID', async () => {
-        vi.mocked(userService.createUserAccount).mockResolvedValue('auth-uid-1');
-
+    test('tells the page whether the new person got an email', async () => {
+        vi.mocked(userService.createUserAccount).mockResolvedValue({userId: 'auth-uid-1', emailSent: false});
         const {result} = renderHook(() => useCreateUserAccount(), {wrapper: createWrapper()});
 
-        let uid: string | undefined;
-
-        await act(async () => {
-            uid = await result.current.mutateAsync({data: createInput, password: 'password123'});
-        });
-
-        expect(userService.createUserAccount).toHaveBeenCalledWith(createInput, 'password123');
-        expect(uid).toBe('auth-uid-1');
+        await act(() => expect(result.current.mutateAsync(createInput)).resolves.toEqual({userId: 'auth-uid-1', emailSent: false}));
+        expect(userService.createUserAccount).toHaveBeenCalledExactlyOnceWith(createInput);
     });
 
     test('propagates service errors', async () => {
@@ -290,7 +335,7 @@ describe('useCreateUserAccount', () => {
 
         await act(async () => {
             try {
-                await result.current.mutateAsync({data: createInput, password: 'password123'});
+                await result.current.mutateAsync(createInput);
             } catch {
                 // Expected
             }
@@ -301,7 +346,7 @@ describe('useCreateUserAccount', () => {
     });
 
     test('invalidates the organization users query and all users on success', async () => {
-        vi.mocked(userService.createUserAccount).mockResolvedValue('auth-uid-1');
+        vi.mocked(userService.createUserAccount).mockResolvedValue({userId: 'auth-uid-1', emailSent: true});
         vi.mocked(userService.getUsersByOrganization).mockResolvedValue(mockUsers);
 
         const {queryClient, Wrapper} = createTestContext();
@@ -318,7 +363,7 @@ describe('useCreateUserAccount', () => {
         const {result} = renderHook(() => useCreateUserAccount(), {wrapper: Wrapper});
 
         await act(async () => {
-            await result.current.mutateAsync({data: createInput, password: 'password123'});
+            await result.current.mutateAsync(createInput);
         });
 
         expect(queryClient.getQueryState(['users', 'organization', 'org-1'])?.isInvalidated).toBe(true);
@@ -335,7 +380,7 @@ describe('useCreateUserAccount', () => {
 
         await act(async () => {
             try {
-                await result.current.mutateAsync({data: createInput, password: 'password123'});
+                await result.current.mutateAsync(createInput);
             } catch {
                 // Expected
             }

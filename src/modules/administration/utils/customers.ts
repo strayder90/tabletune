@@ -69,15 +69,15 @@ export function toCustomers(
 export function findCustomersByName(customers: readonly Customer[], search: string): Customer[] {
     const text = search.trim().toLowerCase();
 
-    return customers.filter(({organization: {name, slug}}) => [name, slug].some((value) => value.toLowerCase().includes(text)));
+    return customers.filter(({organization: {name}}) => name.toLowerCase().includes(text));
 }
 
 /** Also by the owner, as far as those are loaded. */
 export function filterCustomers(customers: readonly Customer[], search: string): Customer[] {
     const text = search.trim().toLowerCase();
 
-    return customers.filter(({organization: {name, slug}, ownerName, owner}) =>
-        [name, slug, ownerName, owner?.email ?? ''].some((value) => value.toLowerCase().includes(text)));
+    return customers.filter(({organization: {name}, ownerName, owner}) =>
+        [name, ownerName, owner?.email ?? ''].some((value) => value.toLowerCase().includes(text)));
 }
 
 /** Whoever asked first is answered first. */

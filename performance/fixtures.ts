@@ -240,7 +240,7 @@ export async function seedCustomers(admin: Admin, count: number): Promise<void> 
     const dates = {createdAt: now, updatedAt: now};
     const isOnTrial = (i: number) => i % 3 === 0;
 
-    await writeAll(count, (i) => [db.doc('organizations/org' + i), {...dates, ownerId: 'org' + i, slug: 'org' + i, name: 'Bench ' + i,
+    await writeAll(count, (i) => [db.doc('organizations/org' + i), {...dates, ownerId: 'org' + i, name: 'Bench ' + i,
         status: isOnTrial(i) ? 'trial' : 'active', trialDays: 30, trialStartedAt: isOnTrial(i) ? now : null, pausedAt: i % 7 === 1 ? now : null,
         plan: isOnTrial(i) ? null : 'basic', requestedPlan: i % 60 === 0 ? 'pro' : null, planRequestedAt: i % 60 === 0 ? now : null, billingPeriod: 'monthly',
         createdBy: admin.id, requestedAt: null}]);

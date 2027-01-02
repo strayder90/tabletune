@@ -75,72 +75,11 @@ describe('authService', () => {
         );
     });
 
-    describe('an address that can be a team login or the real email of an owner', () => {
-        const signIn = authModuleMocks.signInWithEmailAndPasswordMock;
-        /** Which of the two accounts exist, with their passwords. */
-        const given = (accounts: Record<string, string>) => signIn.mockImplementation(async (_auth: unknown, email: string, password: string) => {
-            if (!(email in accounts)) throw {code: 'auth/user-not-found'};
+    test.each(['mia@red-cross.org', 'mia@gmail.com', 'mia@retro.org.invalid'])('tries %s once and exactly as it is', async (email) => {
+        authModuleMocks.signInWithEmailAndPasswordMock.mockRejectedValue({code: 'auth/user-not-found'});
 
-            if (accounts[email] !== password) throw {code: 'auth/wrong-password'};
-
-            return {user: {email}};
-        });
-        const TEAM = 'maria@retro.org.invalid';
-        const REAL = 'maria@retro.org';
-
-        test.each([
-            ['the team member', {[TEAM]: 'password-1'}, TEAM],
-            ['the owner', {[REAL]: 'password-1'}, REAL],
-            ['the owner, although a team member has the same address', {[TEAM]: 'password-2', [REAL]: 'password-1'}, REAL],
-            ['the team member, although an owner has the same address', {[TEAM]: 'password-1', [REAL]: 'password-2'}, TEAM],
-        ])('logs in %s', async (_who, accounts, email) => {
-            given(accounts);
-
-            await expect(loginUser(REAL, 'password-1')).resolves.toMatchObject({user: {email}});
-        });
-
-        test('says that the password is wrong, not that the account is missing', async () => {
-            given({[TEAM]: 'password-1'});
-
-            await expect(loginUser(REAL, 'nonsense')).rejects.toMatchObject({code: 'auth/wrong-password'});
-        });
-
-        test.each(['auth/too-many-requests', 'auth/user-disabled'])('lets the owner in although the team login answers %s', async (code) => {
-            signIn.mockImplementation(async (_auth: unknown, email: string) => {
-                if (email === TEAM) throw {code};
-
-                return {user: {email}};
-            });
-
-            await expect(loginUser(REAL, 'password-1')).resolves.toMatchObject({user: {email: REAL}});
-        });
-
-        test('tells a team member who tried too often why, not that the account is missing', async () => {
-            signIn.mockImplementation(async (_auth: unknown, email: string) => {
-                throw {code: email === TEAM ? 'auth/too-many-requests' : 'auth/user-not-found'};
-            });
-
-            await expect(loginUser(REAL, 'password-1')).rejects.toMatchObject({code: 'auth/too-many-requests'});
-        });
-
-        test('tells an owner that the password is wrong, although there is no such team login', async () => {
-            given({[REAL]: 'password-1'});
-
-            await expect(loginUser(REAL, 'nonsense')).rejects.toMatchObject({code: 'auth/wrong-password'});
-        });
-
-        test('says that there is no account when neither exists', async () => {
-            given({});
-
-            await expect(loginUser(REAL, 'password-1')).rejects.toMatchObject({code: 'auth/user-not-found'});
-        });
-
-        test('does not try a second time without a connection', async () => {
-            signIn.mockRejectedValue({code: 'auth/network-request-failed'});
-
-            await expect(loginUser(REAL, 'password-1')).rejects.toMatchObject({code: 'auth/network-request-failed'});
-            expect(signIn).toHaveBeenCalledTimes(1);
-        });
+        await expect(loginUser(email, 'password-1')).rejects.toMatchObject({code: 'auth/user-not-found'});
+        expect(authModuleMocks.signInWithEmailAndPasswordMock.mock.calls.map(([, address]) => address as string)).toEqual([email]);
     });
 
     test('logoutUser signs out active user', async () => {

@@ -114,20 +114,18 @@ describe('AdministrationPage', () => {
         });
     });
 
-    test('approves a request with a free ending for the team logins', async () => {
+    test('approves a request and prepares the welcome message', async () => {
         finish(mocks.approve.mutate, {emailSent: true});
-        mocks.organizations.mockReturnValue(loaded([trial, makeOrganization('bella-vista')]));
         open();
         fireEvent.click(screen.getByRole('button', {name: 'Approve Bella Vista'}));
 
         const dialog = within(await screen.findByRole('dialog', {name: /Approve Bella Vista/}));
 
-        expect(dialog.getByText('Team members log in like maria@bella-vista-2.org')).toBeInTheDocument();
         fireEvent.click(dialog.getByRole('button', {name: 'Approve'}));
 
         await waitFor(() => expect(mocks.approve.mutate).toHaveBeenCalledWith({
             request: expect.objectContaining({id: 'r1'}),
-            input: {organizationName: 'Bella Vista', slug: 'bella-vista-2', ownerEmail: 'elena@example.com'},
+            input: {organizationName: 'Bella Vista', ownerEmail: 'elena@example.com'},
             adminId: 'admin-1',
         }, expect.anything()));
         const welcome = within(await screen.findByRole('dialog', {name: /Send Elena a welcome message/}));
@@ -143,16 +141,15 @@ describe('AdministrationPage', () => {
         expect(await screen.findByText(/the email was not sent/)).toBeInTheDocument();
     });
 
-    test.each([['retro', /already uses this ending/], ['Bella Vista!', /small letters, numbers and dashes/]])(
-        'does not approve with "%s" as the ending', async (ending, message) => {
-            open('/administration/requests/r1/approve');
-            fireEvent.change(screen.getByLabelText(/Ending of team logins/), {target: {value: ending}});
-            fireEvent.click(screen.getByRole('button', {name: 'Approve'}));
+    test.each([['', /./], ['elena@', /valid email/]])('does not approve with "%s" as the address of the owner', async (address, message) => {
+        open('/administration/requests/r1/approve');
+        fireEvent.change(screen.getByLabelText(/email/i), {target: {value: address}});
+        fireEvent.click(screen.getByRole('button', {name: 'Approve'}));
 
-            expect(await screen.findByText(message)).toBeInTheDocument();
-            expect(mocks.approve.mutate).not.toHaveBeenCalled();
-        }
-    );
+        await waitFor(() => expect(screen.getByLabelText(/email/i)).toBeInvalid());
+        expect(screen.getByLabelText(/email/i)).toHaveAccessibleDescription(message);
+        expect(mocks.approve.mutate).not.toHaveBeenCalled();
+    });
 
     test('keeps the window open with the reason when approving fails', () => {
         mocks.approve.error = new FirestoreServiceError('auth/email-already-in-use', 'EMAIL_EXISTS');

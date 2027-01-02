@@ -6,7 +6,7 @@ import CreateStaffDialog from '@modules/staff/components/CreateStaffDialog';
 import type {CreateStaffDialogProps, StaffMember} from '@modules/staff/types';
 import {computeEditDirty, validateForm} from '@modules/staff/utils/staffForm';
 
-const INVALID_LOGIN = 'Use letters, numbers, dots and dashes only, such as maria or maria.k';
+const INVALID_EMAIL = 'Enter a valid email address';
 
 const defaultProps = {
     open: true,
@@ -18,14 +18,13 @@ const defaultProps = {
         {id: 'venue-2', name: 'Luminus Downtown'},
         {id: 'venue-3', name: 'Luminus Rooftop'},
     ],
-    loginDomain: 'luminus.org',
 };
 
 const editStaff: StaffMember = {
     id: 'user-1',
     firstName: 'Maria',
     lastName: 'Schmidt',
-    email: 'maria@luminus.org',
+    email: 'maria@gmail.com',
     phoneNumber: '+1 (555) 000-0000',
     role: 'manager',
     organizationId: 'org-1',
@@ -53,11 +52,6 @@ function getLastNameInput(): HTMLInputElement {
     return screen.getByRole('textbox', {name: /last name/i}) as HTMLInputElement;
 }
 
-function getPasswordInput(): HTMLInputElement {
-    // Password inputs don't have role="textbox", use getByLabelText
-    return screen.getByLabelText(/^password/i) as HTMLInputElement;
-}
-
 function getPhoneInput(): HTMLInputElement {
     return screen.getByRole('textbox', {name: 'Phone Number'}) as HTMLInputElement;
 }
@@ -77,8 +71,7 @@ async function fillAllFields(): Promise<void> {
     fireEvent.change(getFirstNameInput(), {target: {value: 'John'}});
     fireEvent.change(getLastNameInput(), {target: {value: 'Doe'}});
     const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
-    fireEvent.change(emailInput, {target: {value: 'john.doe'}});
-    fireEvent.change(getPasswordInput(), {target: {value: 'password123'}});
+    fireEvent.change(emailInput, {target: {value: 'john.doe@gmail.com'}});
     // Select role
     const roleSelect = screen.getByLabelText(/^role/i);
     fireEvent.mouseDown(roleSelect);
@@ -119,8 +112,7 @@ describe('CreateStaffDialog', () => {
         fireEvent.change(getFirstNameInput(), {target: {value: 'John'}});
         fireEvent.change(getLastNameInput(), {target: {value: 'Doe'}});
         const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
-        fireEvent.change(emailInput, {target: {value: 'john.doe'}});
-        fireEvent.change(getPasswordInput(), {target: {value: 'password123'}});
+        fireEvent.change(emailInput, {target: {value: 'john.doe@gmail.com'}});
         fireEvent.mouseDown(screen.getByLabelText(/^role/i));
         const roleListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(roleListbox).getByText('Manager'));
@@ -206,7 +198,7 @@ describe('CreateStaffDialog', () => {
             expect.objectContaining({
                 firstName: 'Maria',
                 lastName: 'Schmidt-X',
-                email: 'maria@luminus.org',
+                email: 'maria@gmail.com',
                 role: 'manager',
                 venueIds: ['venue-1'],
                 isActive: true,
@@ -387,9 +379,8 @@ describe('CreateStaffDialog', () => {
 
         // Email input: need to find by label text
         const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
-        fireEvent.change(emailInput, {target: {value: 'john.doe'}});
+        fireEvent.change(emailInput, {target: {value: 'john.doe@gmail.com'}});
 
-        fireEvent.change(getPasswordInput(), {target: {value: 'password123'}});
 
         // Select role
         const roleSelect = screen.getByLabelText(/^role/i);
@@ -407,8 +398,7 @@ describe('CreateStaffDialog', () => {
                 expect.objectContaining({
                     firstName: 'John',
                     lastName: 'Doe',
-                    email: 'john.doe@luminus.org',
-                    password: 'password123',
+                    email: 'john.doe@gmail.com',
                     role: 'manager',
                     venueIds: ['venue-1'],
                 })
@@ -427,21 +417,7 @@ describe('CreateStaffDialog', () => {
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
         await waitFor(() => {
-            expect(screen.getByText(INVALID_LOGIN)).toBeInTheDocument();
-        });
-    });
-
-    test('validates password minimum length', async () => {
-        renderDialog();
-
-        // Fill all fields with short password
-        await fillAllFields();
-        fireEvent.change(getPasswordInput(), {target: {value: 'short'}});
-
-        fireEvent.click(screen.getByRole('button', {name: /create/i}));
-
-        await waitFor(() => {
-            expect(screen.getByText('Password must be at least 8 characters')).toBeInTheDocument();
+            expect(screen.getByText(INVALID_EMAIL)).toBeInTheDocument();
         });
     });
 
@@ -481,14 +457,14 @@ describe('CreateStaffDialog', () => {
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
         await waitFor(() => {
-            expect(screen.getByText(INVALID_LOGIN)).toBeInTheDocument();
+            expect(screen.getByText(INVALID_EMAIL)).toBeInTheDocument();
         });
 
         // Fix the email — error should clear
-        fireEvent.change(emailInput, {target: {value: 'jane.doe'}});
+        fireEvent.change(emailInput, {target: {value: 'jane.doe@gmail.com'}});
 
         await waitFor(() => {
-            expect(screen.queryByText(INVALID_LOGIN)).not.toBeInTheDocument();
+            expect(screen.queryByText(INVALID_EMAIL)).not.toBeInTheDocument();
         });
     });
 
@@ -499,8 +475,7 @@ describe('CreateStaffDialog', () => {
         fireEvent.change(getFirstNameInput(), {target: {value: 'John'}});
         fireEvent.change(getLastNameInput(), {target: {value: 'Doe'}});
         const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
-        fireEvent.change(emailInput, {target: {value: 'john.doe'}});
-        fireEvent.change(getPasswordInput(), {target: {value: 'password123'}});
+        fireEvent.change(emailInput, {target: {value: 'john.doe@gmail.com'}});
         fireEvent.mouseDown(screen.getByLabelText(/^role/i));
         const roleListbox = await screen.findByRole('listbox', {hidden: true});
         fireEvent.click(within(roleListbox).getByText('Manager'));
@@ -534,26 +509,6 @@ describe('CreateStaffDialog', () => {
         expect(activeSwitch).not.toBeChecked();
     });
 
-    test('clears password error after editing field to valid length', async () => {
-        renderDialog();
-
-        // Fill all fields with short password — presence gate passes, submit surfaces format error
-        await fillAllFields();
-        fireEvent.change(getPasswordInput(), {target: {value: 'short'}});
-        fireEvent.click(screen.getByRole('button', {name: /create/i}));
-
-        await waitFor(() => {
-            expect(screen.getByText('Password must be at least 8 characters')).toBeInTheDocument();
-        });
-
-        // Fix the password — error should clear on next edit
-        fireEvent.change(getPasswordInput(), {target: {value: 'password123'}});
-
-        await waitFor(() => {
-            expect(screen.queryByText('Password must be at least 8 characters')).not.toBeInTheDocument();
-        });
-    });
-
     test('touched select/switch only clear own errors, not unrelated ones', async () => {
         renderDialog();
 
@@ -563,7 +518,7 @@ describe('CreateStaffDialog', () => {
         fireEvent.change(emailInput, {target: {value: 'invalid email!'}});
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
         await waitFor(() => {
-            expect(screen.getByText(INVALID_LOGIN)).toBeInTheDocument();
+            expect(screen.getByText(INVALID_EMAIL)).toBeInTheDocument();
         });
 
         // Touch switch (touched branch executes delete on isActive error — no-op)
@@ -572,7 +527,7 @@ describe('CreateStaffDialog', () => {
         expect(activeSwitch).not.toBeChecked();
 
         // Email error persists — touched branches only clear their own field's error
-        expect(screen.getByText(INVALID_LOGIN)).toBeInTheDocument();
+        expect(screen.getByText(INVALID_EMAIL)).toBeInTheDocument();
     });
 
     test('delete flow: Delete button opens confirm and Delete calls onDelete', async () => {
@@ -754,8 +709,7 @@ describe('CreateStaffDialog', () => {
         fireEvent.change(getFirstNameInput(), {target: {value: 'John'}});
         fireEvent.change(getLastNameInput(), {target: {value: 'Doe'}});
         const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
-        fireEvent.change(emailInput, {target: {value: 'john.doe'}});
-        fireEvent.change(getPasswordInput(), {target: {value: 'password123'}});
+        fireEvent.change(emailInput, {target: {value: 'john.doe@gmail.com'}});
         fireEvent.mouseDown(screen.getByLabelText(/^role/i));
         fireEvent.click(within(await screen.findByRole('listbox', {hidden: true})).getByText('Manager'));
 
@@ -781,8 +735,7 @@ describe('CreateStaffDialog', () => {
         fireEvent.change(getFirstNameInput(), {target: {value: 'John'}});
         fireEvent.change(getLastNameInput(), {target: {value: 'Doe'}});
         const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
-        fireEvent.change(emailInput, {target: {value: 'john.doe'}});
-        fireEvent.change(getPasswordInput(), {target: {value: 'password123'}});
+        fireEvent.change(emailInput, {target: {value: 'john.doe@gmail.com'}});
         fireEvent.mouseDown(screen.getByLabelText(/^role/i));
         fireEvent.click(within(await screen.findByRole('listbox', {hidden: true})).getByText('Manager'));
 
@@ -808,8 +761,7 @@ describe('CreateStaffDialog', () => {
         fireEvent.change(getFirstNameInput(), {target: {value: 'John'}});
         fireEvent.change(getLastNameInput(), {target: {value: 'Doe'}});
         const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
-        fireEvent.change(emailInput, {target: {value: 'john.doe'}});
-        fireEvent.change(getPasswordInput(), {target: {value: 'password123'}});
+        fireEvent.change(emailInput, {target: {value: 'john.doe@gmail.com'}});
         fireEvent.mouseDown(screen.getByLabelText(/^role/i));
         fireEvent.click(within(await screen.findByRole('listbox', {hidden: true})).getByText('Manager'));
 
@@ -871,43 +823,43 @@ describe('CreateStaffDialog', () => {
         expect(screen.getByRole('button', {name: /save/i})).toBeDisabled();
     });
 
-    test('shows the login that will be made, and makes exactly that one', async () => {
+    test.each([
+        [' John.Doe@Gmail.com ', 'john.doe@gmail.com'],
+        ['john@helping-hands.org', 'john@helping-hands.org'],
+        ['john+bar@mail.example.co.uk', 'john+bar@mail.example.co.uk'],
+    ])('makes the login for exactly the address that was typed: "%s"', async (typed, email) => {
         const onSubmit = vi.fn();
-        renderDialog({onSubmit, loginDomain: 'retro.org'});
+        renderDialog({onSubmit});
         await fillAllFields();
-
-        expect(screen.getByText('Logs in as john.doe@retro.org')).toBeInTheDocument();
-
-        // The whole address, typed with a capital letter as phones do.
-        fireEvent.change(screen.getByLabelText(/^email/i), {target: {value: ' John.Doe@retro.org '}});
-        expect(screen.getByText('Logs in as john.doe@retro.org')).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText(/^email address/i), {target: {value: typed}});
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
-        await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({email: 'john.doe@retro.org'})));
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({email})));
+        // Nobody but the employee may ever know a password.
+        expect(onSubmit.mock.calls[0]![0]).not.toHaveProperty('password');
+        expect(screen.queryByLabelText(/password/i, {selector: 'input'})).not.toBeInTheDocument();
     });
 
-    test.each(['john@gmail.com', 'john doe', 'john.', 'јован'])('does not make a login that could never log in: "%s"', async (typed) => {
+    test.each([
+        ['john', INVALID_EMAIL],
+        ['john@retro', INVALID_EMAIL],
+        ['john doe@gmail.com', INVALID_EMAIL],
+        ['john@retro.org.invalid', 'Use an address where this person gets their email'],
+        ['john@luminus.org', 'Use an address where this person gets their email'],
+    ])('makes no login for "%s", which no email could reach', async (typed, reason) => {
         const onSubmit = vi.fn();
-        renderDialog({onSubmit, loginDomain: 'retro.org'});
+        renderDialog({onSubmit});
         await fillAllFields();
-        fireEvent.change(screen.getByLabelText(/^email/i), {target: {value: typed}});
+        fireEvent.change(screen.getByLabelText(/^email address/i), {target: {value: typed}});
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
-        expect(await screen.findByText(INVALID_LOGIN)).toBeInTheDocument();
+        expect(await screen.findByText(reason)).toBeInTheDocument();
         expect(onSubmit).not.toHaveBeenCalled();
     });
 
-    test('makes no login while the ending is unknown, and says why when it cannot be loaded', async () => {
-        renderDialog({loginDomain: undefined, loginDomainError: true});
-        await fillAllFields();
-
-        expect(screen.getByRole('button', {name: /create/i})).toBeDisabled();
-        expect(screen.getByText(/ending of the login could not be loaded/)).toBeInTheDocument();
-    });
-
-    test('saves other changes of a colleague without knowing the ending, and keeps their login', async () => {
+    test('saves other changes of a colleague whose login is from before everybody had a real email', async () => {
         const onSubmit = vi.fn();
-        renderDialog({onSubmit, staff: editStaff, loginDomain: undefined});
+        renderDialog({onSubmit, staff: {...editStaff, email: 'maria@luminus.org'}});
         fireEvent.change(getLastNameInput(), {target: {value: 'Huber'}});
         fireEvent.click(screen.getByRole('button', {name: /save/i}));
 
@@ -1121,14 +1073,14 @@ describe('CreateStaffDialog', () => {
 
         fireEvent.submit(getFirstNameInput().closest('form')!);
 
-        expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({firstName: 'John', email: 'john.doe@luminus.org'}));
+        expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({firstName: 'John', email: 'john.doe@gmail.com'}));
     });
 
     test('the login address of somebody is shown in full but cannot be changed', () => {
         renderDialog({staff: editStaff});
         const email = screen.getByLabelText(/^email/i);
 
-        expect(email).toHaveValue('maria@luminus.org');
+        expect(email).toHaveValue('maria@gmail.com');
         expect(email).toBeDisabled();
         expect(screen.getByText(/login address/)).toBeInTheDocument();
     });
@@ -1208,8 +1160,7 @@ describe('CreateStaffDialog', () => {
         const completeForm = {
             firstName: 'John',
             lastName: 'Doe',
-            email: 'john.doe',
-            password: 'password123',
+            email: 'john.doe@gmail.com',
             phoneNumber: '',
             role: 'manager',
             venueIds: ['venue-1'],
@@ -1222,21 +1173,18 @@ describe('CreateStaffDialog', () => {
                     firstName: '',
                     lastName: '',
                     email: '',
-                    password: '',
                     phoneNumber: '',
                     role: '',
                     venueIds: [],
                     isActive: true,
                 },
-                false,
-                'luminus.org'
+                false
             );
 
             expect(errors).toEqual({
                 firstName: 'First name is required',
                 lastName: 'Last name is required',
                 email: 'Email is required',
-                password: 'Password is required',
                 role: 'Role is required',
                 venueIds: 'At least one venue is required',
             });
@@ -1245,26 +1193,15 @@ describe('CreateStaffDialog', () => {
         test('flags a single cleared required field in edit mode', () => {
             const errors = validateForm(
                 {...completeForm, lastName: ''},
-                true,
-                'luminus.org'
+                true
             );
 
             expect(errors.lastName).toBe('Last name is required');
         });
 
-        test('skips all password checks in edit mode', () => {
-            const errors = validateForm(
-                {...completeForm, password: ''},
-                true,
-                'luminus.org'
-            );
-
-            expect(errors.password).toBeUndefined();
-        });
-
         test('never produces a phone error for blank or invalid phone input', () => {
-            expect(validateForm({...completeForm, phoneNumber: ''}, false, 'luminus.org').phoneNumber).toBeUndefined();
-            expect(validateForm({...completeForm, phoneNumber: 'call me'}, false, 'luminus.org').phoneNumber).toBeUndefined();
+            expect(validateForm({...completeForm, phoneNumber: ''}, false).phoneNumber).toBeUndefined();
+            expect(validateForm({...completeForm, phoneNumber: 'call me'}, false).phoneNumber).toBeUndefined();
         });
     });
 
@@ -1272,8 +1209,7 @@ describe('CreateStaffDialog', () => {
         const pristineForm = {
             firstName: 'Maria',
             lastName: 'Schmidt',
-            email: 'maria',
-            password: '',
+            email: 'maria@gmail.com',
             phoneNumber: '+1 (555) 000-0000',
             role: 'manager' as const,
             venueIds: ['venue-1'],
@@ -1302,10 +1238,6 @@ describe('CreateStaffDialog', () => {
 
         test('returns true when only phoneNumber differs (tracked dirty field)', () => {
             expect(computeEditDirty(pristineForm, {...pristineForm, phoneNumber: '+1 (555) 999-0000'}, true)).toBe(true);
-        });
-
-        test('returns false when ONLY password differs (excluded from dirty fields)', () => {
-            expect(computeEditDirty(pristineForm, {...pristineForm, password: 'newpassword'}, true)).toBe(false);
         });
 
         test('returns false when venueIds contain same ids in different order (array-aware comparison)', () => {

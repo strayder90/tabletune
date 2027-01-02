@@ -5,8 +5,10 @@ import {Box} from '@mui/material';
 import CreateVenueDialog from '@modules/venues/components/CreateVenueDialog';
 import VenuesOnboarding from '@modules/venues/components/VenuesOnboarding';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
+import NoticeSnackbar from '@modules/app/components/NoticeSnackbar';
 import VenuesErrorState from '@modules/venues/components/VenuesErrorState';
 import CreateStaffDialog from '@modules/staff/components/CreateStaffDialog';
+import {useStaffInvitation} from '@modules/staff/hooks/useStaffInvitation';
 import CreateFloorMapDialog from '@modules/floors/components/CreateFloorMapDialog';
 import EventFormDialog from '@modules/events/components/EventFormDialog';
 import {formValuesToCreate} from '@modules/events/utils/eventMapper';
@@ -17,7 +19,6 @@ import {useRoles} from '@/hooks/roles.hooks';
 import {findDefaultRoleByKind} from '@/services/roles';
 import {useCreateFloorMap, useFloorMapsByVenue, useUpdateFloorMap} from '@/hooks/floorMaps.hooks';
 import {useCreateEvent} from '@/hooks/events.hooks';
-import {useTeamLoginDomain} from '@/hooks/organizations.hooks';
 import {useCreateUserAccount, useUser} from '@/hooks/users.hooks';
 import {useAppDispatch, useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
@@ -45,10 +46,10 @@ function VenuesOnboardingPage() {
 
     const navigate = useNavigate();
     const createUser = useCreateUserAccount();
+    const invitation = useStaffInvitation();
     // Org-scoped role docs — resolve the seeded default role (Manager /
     // Hostess / Staff) so onboarding-created staff get the `roleId` assignment.
     const {data: orgRoles} = useRoles(profile ? user?.uid : undefined);
-    const {loginDomain, loginDomainError} = useTeamLoginDomain(profile ? user?.uid : undefined);
 
     const venueDialogs = useVenueCrudDialogs();
     const {
@@ -264,11 +265,12 @@ function VenuesOnboardingPage() {
 
             setStaffSubmitError(null);
             createUser.mutate(
-                {data: input, password: data.password},
+                input,
                 {
-                    onSuccess: () => {
+                    onSuccess: ({emailSent}) => {
                         dispatch(completeStep(3));
                         handleCloseStaffDialog();
+                        invitation.announce(input.email, emailSent);
                     },
                     onError: (err) => {
                         setStaffSubmitError(toShownError(err, 'create-employee'));
@@ -276,7 +278,7 @@ function VenuesOnboardingPage() {
                 }
             );
         },
-        [user, createUser, dispatch, handleCloseStaffDialog, orgRoles]
+        [user, createUser, invitation, dispatch, handleCloseStaffDialog, orgRoles]
     );
 
     const handleRetry = useCallback(() => {
@@ -337,9 +339,8 @@ function VenuesOnboardingPage() {
                 isSubmitting={createUser.isPending}
                 submitError={staffSubmitError}
                 venues={sortedVenues?.map(v => ({id: v.id, name: v.name}))}
-                loginDomain={loginDomain}
-                loginDomainError={loginDomainError}
             />
+            <NoticeSnackbar notice={invitation.notice} onClose={invitation.clearNotice} />
             <CreateFloorMapDialog
                 open={floorDialogOpen}
                 defaultFloorCount={sortedVenues[0]?.defaultFloorCount}
