@@ -2,6 +2,7 @@ import React, {useMemo} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {Grid, Typography, useTheme} from '@mui/material';
 
+import InstallAccess from '@modules/app/components/installation/InstallAccess';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
@@ -106,6 +107,7 @@ function SettingsPage(): React.JSX.Element {
                         </Grid>
                     ))}
                 </Grid>
+                <InstallAccess/>
                 {appVersion && (
                     <Typography
                         variant='caption'

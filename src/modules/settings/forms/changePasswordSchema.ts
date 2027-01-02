@@ -1,5 +1,7 @@
 import {z} from 'zod';
 
+import {MIN_PASSWORD_LENGTH} from '@/constants/password';
+
 /**
  * Change-password form schema (Security surface).
  *
@@ -11,7 +13,7 @@ import {z} from 'zod';
 export const changePasswordSchema = z
     .object({
         currentPassword: z.string().min(1, 'Current password is required'),
-        newPassword: z.string().min(8, 'At least 8 characters'),
+        newPassword: z.string().min(MIN_PASSWORD_LENGTH, `At least ${MIN_PASSWORD_LENGTH} characters`),
         confirmPassword: z.string().min(1, 'Please confirm your new password'),
     })
     .refine((values) => values.confirmPassword === values.newPassword, {

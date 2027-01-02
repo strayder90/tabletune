@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto';
 
 import {openAdministration, tab} from './overview';
+import {getPasswordResetCode} from './organization';
 import {expect, signInMember, submitLogin, test} from './restaurant';
 
 /** No other test has an organization with this name. */
@@ -22,7 +23,7 @@ test('an approved organization gets a login, and its owner starts with setting u
     await dialog.getByRole('button', {name: 'Approve', exact: true}).click();
     const welcome = page.getByRole('dialog', {name: /Send Elena a welcome message/});
     await expect(welcome.getByLabel('To', {exact: true})).toHaveValue(email);
-    await expect(welcome.getByLabel('Message', {exact: true})).toHaveValue(/https:\/\/tabletuneio-staging.web.app\/welcome/);
+    expect(await welcome.getByLabel('Message', {exact: true}).inputValue()).toContain(new URL('/welcome', page.url()).href);
     await expect(welcome.getByText(`${name} is approved. The password email is on its way.`)).toBeVisible();
     await expect(welcome.getByRole('button', {name: 'Copy email address'})).toBeVisible();
     await expect(welcome.getByRole('button', {name: 'Copy subject'})).toBeVisible();
@@ -62,8 +63,46 @@ test('an approved organization gets a login, and its owner starts with setting u
     await page.keyboard.press('Escape');
     expect(await admin.organization(name)).toMatchObject({slug, status: 'trial', trialDays: 30, trialStartedAt: null});
 
-    await secondDevice.goto('/');
-    await submitLogin(secondDevice, email, await admin.choosePassword(email));
+    const oobCode = await getPasswordResetCode(email);
+    const continueUrl = new URL('/welcome?flow=onboarding', page.url()).href;
+    const url = '/auth/action?' + new URLSearchParams({mode: 'resetPassword', oobCode, continueUrl});
+    const password = 'TableTune!2027Pa';
+
+    await secondDevice.setViewportSize({width: 390, height: 844});
+    await secondDevice.goto(url);
+    await expect(secondDevice.getByLabel('Email address')).toHaveValue(email);
+    await expect(secondDevice).toHaveURL(/\/auth\/action$/);
+    const create = secondDevice.getByRole('button', {name: 'Create password'});
+
+    await secondDevice.getByLabel(/^New password/i).fill(password);
+    await secondDevice.getByLabel(/^Confirm password/i).fill(password + 'x');
+    await expect(create).toBeDisabled();
+    await secondDevice.getByLabel(/^Confirm password/i).fill(password);
+    await create.click();
+    await expect(secondDevice.getByRole('dialog', {name: 'Your password is ready!'})).toBeVisible();
+    // Nothing dims or blurs the page behind either window, so the form must be gone as well.
+    const overlay = secondDevice.locator('.MuiBackdrop-root');
+
+    await expect(overlay).toHaveCount(0);
+    await expect(secondDevice.getByLabel('Email address')).toHaveCount(0);
+    await secondDevice.getByRole('button', {name: 'Install TableTune'}).click();
+    await expect(secondDevice.getByRole('tab')).toHaveCount(3);
+    await expect(overlay).toHaveCount(0);
+    const login = secondDevice.getByRole('link', {name: 'Continue to login'});
+
+    await expect(login).toHaveCSS('border-top-style', 'solid');
+    await expect(login).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await expect(login).toHaveAttribute('href', '/');
+    await expect(secondDevice.getByRole('link', {name: /QR code/})).toHaveAttribute('href', new URL('/welcome?install=1', page.url()).href);
+    await secondDevice.getByRole('tab', {name: 'iPhone & iPad'}).click();
+    await expect(secondDevice.getByText('Tap Share in Safari')).toBeVisible();
+    await secondDevice.getByRole('button', {name: 'Close installation guide'}).click();
+    await secondDevice.getByText('Continue to login').click();
+    await expect(secondDevice).toHaveURL(/\/$/);
+    await secondDevice.goto(url);
+    await expect(secondDevice.getByRole('alert')).toContainText('already used');
+    await secondDevice.getByText('Continue to login').click();
+    await submitLogin(secondDevice, email, password);
     await secondDevice.waitForURL('**/onboarding');
     await secondDevice.goto('/administration/customers');
     await secondDevice.waitForURL('**/onboarding');

@@ -26,6 +26,17 @@ for (const name of ['FIRESTORE_EMULATOR_HOST', 'FIREBASE_AUTH_EMULATOR_HOST']) {
 const app = getApps()[0] ?? initializeApp({projectId: PROJECT});
 const auth = getAuth(app);
 const db = getFirestore(app);
+const authUrl = `http://${process.env['FIREBASE_AUTH_EMULATOR_HOST']}`;
+
+export async function getPasswordResetCode(email: string): Promise<string> {
+    const {oobCodes} = await (await fetch(`${authUrl}/emulator/v1/projects/${PROJECT}/oobCodes`)).json() as
+        {oobCodes: {email: string; oobCode: string; requestType: string}[]};
+    const code = oobCodes.findLast((sent) => sent.email === email && sent.requestType === 'PASSWORD_RESET')?.oobCode;
+
+    if (!code) throw new Error('The local Auth emulator did not issue a password reset link.');
+
+    return code;
+}
 
 /** Not with a `bulkWriter()`: that one throws when the clock of the computer is set back, which WSL does all the time. */
 async function deleteAll(refs: DocumentReference[]): Promise<void> {
@@ -331,7 +342,6 @@ export async function openAdmin(): Promise<Admin> {
     const messages: DocumentReference[] = [];
     const paymentSummary = db.doc(`payments/~summary-${id}`);
     const ownCustomers = async () => (await db.collection('organizations').where('createdBy', '==', id).get()).docs;
-    const authUrl = `http://${process.env['FIREBASE_AUTH_EMULATOR_HOST']}`;
     const addAccount = async (uid: string): Promise<Account> => {
         await auth.createUser({uid, email: `${uid}@tabletune.test`, password: PASSWORD, emailVerified: true});
 
@@ -357,9 +367,7 @@ export async function openAdmin(): Promise<Admin> {
         },
 
         choosePassword: async (address) => {
-            const {oobCodes} = await (await fetch(`${authUrl}/emulator/v1/projects/${PROJECT}/oobCodes`)).json() as
-                {oobCodes: {email: string; oobCode: string; requestType: string}[]};
-            const code = oobCodes.findLast((sent) => sent.email === address && sent.requestType === 'PASSWORD_RESET')?.oobCode;
+            const code = await getPasswordResetCode(address);
             const answer = await fetch(`${authUrl}/identitytoolkit.googleapis.com/v1/accounts:resetPassword?key=demo`, {
                 method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({oobCode: code, newPassword: PASSWORD}),
             });

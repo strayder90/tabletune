@@ -17,10 +17,10 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-test('password emails continue to the shared staging welcome page', async () => {
+test('password emails mark setup on this deployment’s welcome page', async () => {
     request.mockResolvedValueOnce(sent());
     await sendPasswordEmail('alex@example.test');
-    expect(body(0)).toEqual({requestType: 'PASSWORD_RESET', email: 'alex@example.test', continueUrl: WELCOME_URL});
+    expect(body(0)).toEqual({requestType: 'PASSWORD_RESET', email: 'alex@example.test', continueUrl: WELCOME_URL + '?flow=onboarding'});
     expect(request).toHaveBeenCalledTimes(1);
 });
 

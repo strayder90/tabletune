@@ -9,8 +9,7 @@ catalogue** of three cards — **Account**, **Security** and **General** — eac
 dedicated sub-page. On mobile (<600px) the cards stack **one per row** so every title, description, and meta line stays
 fully readable.
 
-The hub itself remains a **navigation surface, not a form**: it owns no Firestore reads or writes, no local form state,
-and no dialogs. Each card links to a sibling sub-route under the same `DashboardGuard → DashboardLayout` stack.
+Below the cards, **Install TableTune** opens the [installation guide](welcome.md#installation-after-login) in the browser. The hub owns no Firestore reads or writes. Each card links to a sibling sub-route under the same `DashboardGuard → DashboardLayout` stack.
 
 > **Ungated entry, self-service destinations.** The hub route and the Account, Security and General sub-routes are **ungated**
 > beyond the standard auth + dashboard stack — every operator who can open the dashboard (owner, manager, hostess,

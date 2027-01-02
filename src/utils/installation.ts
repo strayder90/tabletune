@@ -1,5 +1,6 @@
 import {useSyncExternalStore} from 'react';
 
+import {rememberGuide} from '@utils/installReminder';
 import type {InstallationPrompt} from '@utils/types';
 
 let pending: InstallationPrompt | null = null;
@@ -23,6 +24,7 @@ export function listenForInstallation() {
         changed();
     });
     window.addEventListener('appinstalled', () => {
+        rememberGuide();
         pending = null;
         changed();
     });
@@ -33,6 +35,7 @@ export function useInstallationPrompt() {
 
     return event ? async () => {
         // A beforeinstallprompt event can only be used once.
+        if (pending !== event) return 'dismissed' as const;
         pending = null;
         changed();
         await event.prompt();

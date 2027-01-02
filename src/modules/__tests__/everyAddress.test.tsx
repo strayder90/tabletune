@@ -5,7 +5,7 @@
 import {act, screen, waitFor} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
-import {eventTimes} from '@/testing/eventTimes';
+import {eventTimes, noonToday} from '@/testing/eventTimes';
 import {createFakeFirestore, type FakeFirestore} from '@/testing/fakeFirestore';
 import {openApp, savePerson, seedOrganization, type OpenApp} from '@/testing/openApp';
 
@@ -48,7 +48,13 @@ const PAGES: [path: string, shows: RegExp, right: {permissions?: Record<string, 
 ];
 
 /** Addresses outside of the daily work. */
-const ALONE: [path: string, as: string | null, shows: RegExp][] = [['/welcome', null, /Welcome to Table Tune/], ['/nowhere', 'olga', /Night Club/], ['/nowhere', null, /Log In|Sign In/i]];
+const ALONE: [path: string, as: string | null, shows: RegExp][] = [
+    ['/welcome', null, /Welcome to Table Tune/],
+    ['/auth/action', null, /This link is invalid/],
+    ['/?forgot=1', null, /Send reset link/],
+    ['/nowhere', 'olga', /Night Club/],
+    ['/nowhere', null, /Log In|Sign In/i],
+];
 
 /** Addresses of the admin of TableTune, and of owners only. */
 const RESTRICTED = ['/administration/overview', '/administration/requests', '/administration/customers', '/administration/support', '/admin/roles', '/admin/roles/add'];
@@ -67,6 +73,9 @@ function usePhone() {
 const shown = () => document.body.textContent ?? '';
 
 beforeEach(() => {
+    // At 08:00 the restaurant reopens and takes priority over an event that started an hour earlier.
+    // Keep the dashboard fixture in the middle of today's service with a live event.
+    vi.setSystemTime(noonToday());
     world.db = createFakeFirestore();
     seedOrganization(db());
     db().colleague.save('events/gala', {
@@ -80,6 +89,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
     localStorage.clear();
 });

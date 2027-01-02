@@ -70,7 +70,10 @@ docker compose -f compose.emulators.yml run --rm --build e2e
 ```
 
 This runs the tests with emulators and a browser of their own, also while the local stack is running. Its demo data stays as it
-is. The report and traces of failed tests are in `.playwright/`. In CI the same tests run in four parts at
+is. The `e2e` service mounts `email-templates/` read-only so the mobile password email test renders the actual HTML with
+test values in Chromium. Email clients can handle viewport sizing differently.
+
+The report and traces of failed tests are in `.playwright/`. In CI the same tests run in four parts at
 the same time. To run only some of them, name the spec or any other Playwright option:
 
 ```bash

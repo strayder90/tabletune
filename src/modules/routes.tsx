@@ -30,6 +30,7 @@ function page<Props extends object>(load: () => Promise<{default: ComponentType<
 
 const AccountSettingsPage = page(() => import('@modules/settings/pages/AccountSettingsPage'));
 const WelcomePage = page(() => import('@modules/authorization/pages/WelcomePage'));
+const AuthActionPage = page(() => import('@modules/authorization/pages/AuthActionPage'));
 const AdministrationPage = page(() => import('@modules/administration/pages/AdministrationPage'));
 const AnalyticsPage = page(() => import('@modules/analytics/pages/AnalyticsPage'));
 const AssignTablePage = page(() => import('@modules/reservations/pages/AssignTablePage'));
@@ -66,6 +67,8 @@ function findPage(path: string): Partial<Pick<typeof Dashboard, 'preload'>> | un
 export async function preloadEntryPage(path: string): Promise<void> {
     try {
         if (path === '/welcome') return await WelcomePage.preload();
+
+        if (path === '/auth/action') return await AuthActionPage.preload();
 
         // A guest gets the login form at every address.
         const isGuest = !readSignInHint();
@@ -122,6 +125,7 @@ const {READ, CREATE, UPDATE} = PermissionAction;
  */
 export const RoutesConfig: RouteObject[] = [
     {path: '/welcome', element: <WelcomePage/>},
+    {path: '/auth/action', element: <AuthActionPage/>},
     {
         path: '/',
         element: <AuthorizationLayout/>,

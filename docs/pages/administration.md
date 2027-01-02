@@ -118,7 +118,9 @@ same as a pill. `needsWelcome()` decides: a trial that nobody has logged in to y
 `welcomeSentAt`. The first login ends the reminder too.
 The X hides the reminder until the next reload; a customer who is approved after that still gets one.
 
-The draft links to the public [welcome wizard](welcome.md) on staging and explains that the trial starts at first login.
+The draft links to the public [welcome wizard](welcome.md) on the current origin and explains that the trial starts at first login.
+The separate Firebase password email uses the [shared password template](../../email-templates/README.md)
+and requests the first-time setup experience on the [email action page](AuthorizationPage.md#email-actions).
 **Send welcome message** is also offered in the customer menu before the trial has started and while the owner exists, until
 the message is marked as sent. **Send password email again** stays.
 

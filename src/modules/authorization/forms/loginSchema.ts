@@ -1,5 +1,7 @@
 import {z} from 'zod';
 
+import {MIN_PASSWORD_LENGTH} from '@/constants/password';
+
 export const loginSchema = z.object({
     email: z
         .string()
@@ -9,7 +11,7 @@ export const loginSchema = z.object({
     password: z
         .string()
         .min(1, 'Password is required')
-        .min(8, 'Password must be at least 8 characters'),
+        .min(MIN_PASSWORD_LENGTH, `Password must be at least ${MIN_PASSWORD_LENGTH} characters`),
 });
 
 export type LoginFormValues = z.infer<typeof loginSchema>;
