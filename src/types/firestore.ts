@@ -32,8 +32,6 @@ export type BillingPeriod = 'monthly' | 'annual';
 export interface Organization {
     id: string;
     name: string;
-    /** Unique short name, the part of the team logins after the @. */
-    slug: string;
     /** `active` has a plan and no end date. */
     status: 'trial' | 'active';
     ownerId: string;
@@ -118,11 +116,11 @@ export interface SupportMessage {
     id: string;
     topic: SupportTopic;
     text: string;
-    /** Email or phone number for the answer. The login of a team member is no real mailbox. */
+    /** Email or phone number for the answer. People choose it themselves. */
     contact: string;
     senderId: string;
     senderName: string;
-    /** The login as Firebase knows it. Show it with `toShownLogin()`. */
+    /** The address of the login as Firebase knows it. */
     account: string;
     role: UserRole;
     organizationId: string | null;
@@ -268,7 +266,6 @@ export interface StructureElement {
 /** What is decided when a request is approved. */
 export interface ApproveRequestInput {
     organizationName: string;
-    slug: string;
     ownerEmail: string;
 }
 

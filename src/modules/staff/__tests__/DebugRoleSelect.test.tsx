@@ -9,7 +9,6 @@ const defaultProps = {
     onSubmit: () => undefined,
     isSubmitting: false,
     venues: [{id: 'venue-1', name: 'Luminus Vienna'}],
-    loginDomain: 'luminus.org',
 };
 
 describe('debug role select body', () => {

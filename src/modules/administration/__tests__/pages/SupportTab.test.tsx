@@ -151,7 +151,7 @@ describe('Support tab', () => {
         open();
         const details = openMessage('The floor is empty');
 
-        expect(details.getByText('mia@retro.org')).toBeInTheDocument();
+        expect(details.getByText('mia@example.com')).toBeInTheDocument();
         expect(details.getByText('Retro')).toBeInTheDocument();
         expect(details.getByRole('link', {name: 'Answer'})).toHaveAttribute('href', expect.stringContaining('mailto:mia.private@example.com?'));
     });

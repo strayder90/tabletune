@@ -4,6 +4,8 @@ import type {AppError} from '@utils/errors/types';
 export interface Notice {
     severity: 'success' | 'warning';
     text: string;
+    /** What to do about it. */
+    action?: {label: string; onClick: () => void};
 }
 
 /** Result of the useAppUpdate hook */

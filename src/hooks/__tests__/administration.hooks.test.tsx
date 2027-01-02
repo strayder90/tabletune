@@ -72,7 +72,7 @@ test('an approved customer appears together with the owner', async () => {
 
     await waitFor(() => expect(result.current.owners.data).toEqual([]));
     await act(() => result.current.approve.mutateAsync({
-        request: makeRequest('r1', 'Retro'), input: {organizationName: 'Retro', slug: 'retro', ownerEmail: 'mila@example.com'}, adminId: 'admin-1',
+        request: makeRequest('r1', 'Retro'), input: {organizationName: 'Retro', ownerEmail: 'mila@example.com'}, adminId: 'admin-1',
     }));
 
     await waitFor(() => expect(result.current.owners.data).toMatchObject([{firstName: 'Mila'}]));

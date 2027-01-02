@@ -9,7 +9,6 @@ const uniqueName = (name: string) => `${name} ${randomUUID().slice(0, 8)}`;
 
 test('an approved organization gets a login, and its owner starts with setting up the venue', async ({page, admin, secondDevice}) => {
     const name = uniqueName('Bella Vista');
-    const slug = name.toLowerCase().replaceAll(' ', '-');
 
     await openAdministration(page, admin, 'Requests');
 
@@ -19,7 +18,6 @@ test('an approved organization gets a login, and its owner starts with setting u
     await page.getByRole('button', {name: `Approve ${name}`}).click();
     const dialog = page.getByRole('dialog', {name: `Approve ${name}?`});
 
-    await expect(dialog.getByText(`Team members log in like maria@${slug}.org`)).toBeVisible();
     await dialog.getByRole('button', {name: 'Approve', exact: true}).click();
     const welcome = page.getByRole('dialog', {name: /Send Elena a welcome message/});
     await expect(welcome.getByLabel('To', {exact: true})).toHaveValue(email);
@@ -61,7 +59,7 @@ test('an approved organization gets a login, and its owner starts with setting u
     await expect(page.getByRole('menuitem', {name: 'Send password email again'})).toBeVisible();
     await expect(page.getByRole('menuitem', {name: 'Send welcome message'})).toHaveCount(0);
     await page.keyboard.press('Escape');
-    expect(await admin.organization(name)).toMatchObject({slug, status: 'trial', trialDays: 30, trialStartedAt: null});
+    expect(await admin.organization(name)).toMatchObject({status: 'trial', trialDays: 30, trialStartedAt: null});
 
     const oobCode = await getPasswordResetCode(email);
     const continueUrl = new URL('/welcome?flow=onboarding', page.url()).href;
@@ -181,9 +179,9 @@ test('a login that nobody approved gets nowhere', async ({page, admin}) => {
 
     await page.goto('/');
     await submitLogin(page, stranger.email, stranger.password);
-    await expect(page.getByRole('heading', {name: 'Your account is not ready yet'})).toBeVisible();
+    await expect(page.getByRole('heading', {name: 'Your account has no access'})).toBeVisible();
     await page.goto('/onboarding');
-    await expect(page.getByRole('heading', {name: 'Your account is not ready yet'})).toBeVisible();
+    await expect(page.getByRole('heading', {name: 'Your account has no access'})).toBeVisible();
     await page.getByRole('button', {name: 'Log Out'}).click();
     await expect(page.getByRole('button', {name: 'Log In'})).toBeVisible();
 });

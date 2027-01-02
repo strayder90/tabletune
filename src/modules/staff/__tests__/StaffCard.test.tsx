@@ -9,7 +9,7 @@ const mockMember: StaffMember = {
     id: 'staff-1',
     firstName: 'Maria',
     lastName: 'Schmidt',
-    email: 'maria@luminus.org',
+    email: 'maria@gmail.com',
     phoneNumber: null,
     role: 'manager',
     organizationId: 'org-1',
@@ -27,7 +27,7 @@ const mockMemberPending: StaffMember = {
     id: 'staff-2',
     firstName: 'John',
     lastName: 'Weber',
-    email: 'john@luminus.org',
+    email: 'john@gmail.com',
     role: 'hostess',
     venueNames: ['Luminus Downtown'],
     status: 'pending' as const,
@@ -39,7 +39,7 @@ const mockMemberDisabled: StaffMember = {
     id: 'staff-3',
     firstName: 'Sarah',
     lastName: 'Chen',
-    email: 'sarah@luminus.org',
+    email: 'sarah@gmail.com',
     role: 'staff' as const,
     venueNames: ['Luminus Rooftop'],
     status: 'disabled' as const,
@@ -51,7 +51,7 @@ const mockMemberMultipleVenues: StaffMember = {
     id: 'staff-5',
     firstName: 'Multi',
     lastName: 'Venue',
-    email: 'multi@luminus.org',
+    email: 'multi@gmail.com',
     role: 'staff' as const,
     venueIds: ['venue-1', 'venue-2'],
     venueNames: ['Luminus Vienna', 'Luminus Downtown'],
@@ -109,7 +109,7 @@ describe('StaffCard', () => {
     test('renders email and venue name with icons', () => {
         renderComponent();
 
-        expect(screen.getByText('maria@luminus.org')).toBeInTheDocument();
+        expect(screen.getByText('maria@gmail.com')).toBeInTheDocument();
         expect(screen.getByText('Luminus Vienna')).toBeInTheDocument();
     });
 
@@ -199,7 +199,7 @@ describe('StaffCard', () => {
 
         expect(screen.getByText('John Weber')).toBeInTheDocument();
         expect(screen.getByText('Hostess')).toBeInTheDocument();
-        expect(screen.getByText('john@luminus.org')).toBeInTheDocument();
+        expect(screen.getByText('john@gmail.com')).toBeInTheDocument();
         expect(screen.getByText('Luminus Downtown')).toBeInTheDocument();
         expect(screen.getByText('Pending')).toBeInTheDocument();
     });
@@ -262,7 +262,7 @@ describe('StaffCard', () => {
 
         expect(screen.getByText('Maria Schmidt')).toBeInTheDocument();
         expect(screen.getByText('Manager')).toBeInTheDocument();
-        expect(screen.getByText('maria@luminus.org')).toBeInTheDocument();
+        expect(screen.getByText('maria@gmail.com')).toBeInTheDocument();
         expect(screen.getByText('Luminus Vienna')).toBeInTheDocument();
         expect(screen.getByText('Active')).toBeInTheDocument();
         expect(screen.getByText('MS')).toBeInTheDocument();

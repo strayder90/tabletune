@@ -21,7 +21,6 @@ import ErrorBanner from '@modules/app/components/ErrorBanner';
 import GradientAvatar from '@modules/app/components/GradientAvatar';
 import {resolveRoleLabel} from '@utils/roleUtils';
 import type {SupportMessage} from '@/types/firestore';
-import {toShownLogin} from '@/utils/teamLogin';
 import {formButtonSx, wordsOnlyWhenTightSx} from '@utils/mui/formButtonSx';
 import type {ShownError} from '@utils/errors/types';
 
@@ -80,7 +79,7 @@ function SupportMessageDetails({open, message, organizationName, busy, error, on
             </DetailSection>
             <DetailSection divided title='From' Icon={PersonOutlined}>
                 <DetailRow label='Reach at' Icon={ContactMailOutlined}>{contact}</DetailRow>
-                <DetailRow label='Account' Icon={AccountCircleOutlined}>{toShownLogin(account)}</DetailRow>
+                <DetailRow label='Account' Icon={AccountCircleOutlined}>{account}</DetailRow>
                 <DetailRow label='Role' Icon={BadgeOutlined}>{resolveRoleLabel(role)}</DetailRow>
                 <DetailRow label='Organization' Icon={ApartmentRounded}>{organizationName ?? '—'}</DetailRow>
                 {page && <DetailRow label='Page before' Icon={ArticleOutlined}>{page}</DetailRow>}

@@ -52,7 +52,7 @@ export function seedOrganization(db: FakeFirestore): void {
     const {save} = db.colleague;
     const venue = {organizationId: 'org', type: 'restaurant', ownerId: 'olga', active: true, dayToDayBusiness: true, timeZone: 'UTC', address: 'Quay 1', serviceHours: openEveryDay('08:00', '23:00')};
 
-    save('organizations/org', {name: 'Group', slug: 'group', status: 'active', ownerId: 'olga', plan: 'enterprise'});
+    save('organizations/org', {name: 'Group', status: 'active', ownerId: 'olga', plan: 'enterprise'});
     save('venues/bar', {...venue, name: 'Harbour Bar'});
     save('venues/club', {...venue, name: 'Night Club'});
     save('floorMaps/hall', {organizationId: 'org', venueId: 'bar', name: 'Hall', activeMap: true, canvasWidth: 1000, canvasHeight: 700, gridStep: 20, backgroundColor: '#333333'});

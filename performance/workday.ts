@@ -74,7 +74,7 @@ export async function seedWorkplaces(from: number, people: number): Promise<Acco
         return [db.doc(path), {...data, ...dates}];
     }, db);
 
-    await each(1, ({organizationId}) => [`organizations/${organizationId}`, {name: organizationId, slug: organizationId, status: 'active', ownerId: organizationId + '-u0',
+    await each(1, ({organizationId}) => [`organizations/${organizationId}`, {name: organizationId, status: 'active', ownerId: organizationId + '-u0',
         trialDays: 30, trialStartedAt: null, pausedAt: null, plan: 'enterprise', requestedPlan: null, planRequestedAt: null, requestedAt: null, createdBy: 'load'}]);
     await each(DEFAULT_ROLE_KINDS.length, ({organizationId}, i) => {
         const kind = DEFAULT_ROLE_KINDS[i]!;

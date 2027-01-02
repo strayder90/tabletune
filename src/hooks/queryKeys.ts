@@ -22,6 +22,11 @@ export const userKeys = {
     detail: (userId: string) => [...userKeys.all, userId] as const,
 };
 
+/** Not a query: when the last password email went to this address. */
+export const passwordEmailKeys = {
+    sentTo: (email: string) => ['passwordEmails', email] as const,
+};
+
 export const paymentKeys = {
     all: ['payments'] as const,
     /** What every customer paid, in one answer. */

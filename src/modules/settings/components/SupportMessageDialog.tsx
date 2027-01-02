@@ -34,7 +34,6 @@ import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useUser} from '@/hooks/users.hooks';
 import type {BillingPeriod} from '@/types/firestore';
 import {describeDevice} from '@/utils/device';
-import {toShownLogin} from '@/utils/teamLogin';
 import {zodResolver} from '@utils/zodResolver';
 import {toShownError} from '@utils/errors/appError';
 
@@ -137,7 +136,7 @@ function SupportMessageDialog({open, page, plan, period, questionExample, onClos
                 helperText={errors.contact?.message ?? 'We answer by email. Use an address that you check.'}
             />
             <DetailSection divided title='Sent with your message' Icon={InfoOutlined}>
-                <DetailRow label='Account' Icon={AccountCircleOutlined}>{toShownLogin(account)}</DetailRow>
+                <DetailRow label='Account' Icon={AccountCircleOutlined}>{account}</DetailRow>
                 <DetailRow label='Venue' Icon={ApartmentRounded}>{[venueName, resolveRoleLabel(profile?.role)].filter(Boolean).join(' · ')}</DetailRow>
                 {page && <DetailRow label='Page before' Icon={ArticleOutlined}>{page}</DetailRow>}
                 <DetailRow label='Device' Icon={DevicesOutlined}>{[device, appVersion].filter(Boolean).join(' · ')}</DetailRow>

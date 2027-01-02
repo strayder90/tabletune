@@ -12,7 +12,7 @@ test.each([
     ['the organization', 'blue group'],
 ])('finds a message by %s', (_by, search) => {
     const wanted = makeSupportMessage('wanted', {
-        text: 'A sound, please', senderName: 'Ivo Idea', account: 'ivo@retro.org.invalid', contact: 'ivo.private@example.com', venueName: 'Garden', organizationId: 'blue',
+        text: 'A sound, please', senderName: 'Ivo Idea', account: 'ivo@retro.org', contact: 'ivo.private@example.com', venueName: 'Garden', organizationId: 'blue',
     });
     const other = makeSupportMessage('other', {account: 'mia@other.org', contact: 'mia@example.com', venueName: null});
 

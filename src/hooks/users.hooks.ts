@@ -2,8 +2,10 @@ import {useQuery, useMutation, useQueryClient} from '@tanstack/react-query';
 import type {QueryClient, UseQueryResult, UseMutationResult} from '@tanstack/react-query';
 
 import * as userService from '@/services/users';
-import {FirestoreServiceError} from '@/services/errors';
-import {userKeys} from '@/hooks/queryKeys';
+import type {CreatedAccount} from '@/services/users';
+import {FirestoreServiceError, InvalidInputError} from '@/services/errors';
+import {sendPasswordEmail} from '@/services/identityToolkit';
+import {passwordEmailKeys, userKeys} from '@/hooks/queryKeys';
 import type {AppUser, CreateAppUserInput, UpdateAppUserInput} from '@/types/firestore';
 
 function refreshOrganizationUsers(queryClient: QueryClient, organizationId: string): void {
@@ -77,23 +79,55 @@ export function useCreateUser(): UseMutationResult<void, FirestoreServiceError, 
     });
 }
 
+/** Another email within this time would only bury the first one. */
+const PASSWORD_EMAIL_PAUSE_MS = 60_000;
+
+/** Forgotten together with everything else when somebody logs out. */
+function rememberPasswordEmail(queryClient: QueryClient, email: string): void {
+    queryClient.setQueryData<number>(passwordEmailKeys.sentTo(email), Date.now());
+}
+
 /**
- * Creates a Firebase Auth account AND the matching user document.
+ * Creates a Firebase Auth account AND the matching user document, and sends the email with which the new colleague chooses a
+ * password.
  *
- * The user document is written at `users/<authUid>` by the service (creating
- * a working login for the new staff member). The password travels as a
- * separate mutation variable and is never persisted.
- *
- * Returns the new Auth UID on success.
+ * Succeeds with `emailSent: false` when only the email failed.
  * Invalidates the organization users query on success.
  */
-export function useCreateUserAccount(): UseMutationResult<string, FirestoreServiceError, {data: CreateAppUserInput; password: string}> {
+export function useCreateUserAccount(): UseMutationResult<CreatedAccount, FirestoreServiceError, CreateAppUserInput> {
     const queryClient = useQueryClient();
 
-    return useMutation<string, FirestoreServiceError, {data: CreateAppUserInput; password: string}>({
-        mutationFn: ({data, password}) => userService.createUserAccount(data, password),
-        onSuccess: (_data, variables) => {
-            refreshOrganizationUsers(queryClient, variables.data.organizationId);
+    return useMutation<CreatedAccount, FirestoreServiceError, CreateAppUserInput>({
+        mutationFn: (data) => userService.createUserAccount(data),
+        onSuccess: ({emailSent}, {email, organizationId}) => {
+            if (emailSent) rememberPasswordEmail(queryClient, email);
+            refreshOrganizationUsers(queryClient, organizationId);
+        },
+    });
+}
+
+/** Sends the email with the link to choose a password once more. It changes nothing else about the account. */
+export function useResendPasswordEmail(): UseMutationResult<void, FirestoreServiceError, string> {
+    const queryClient = useQueryClient();
+
+    return useMutation<void, FirestoreServiceError, string>({
+        mutationFn: async (email) => {
+            const sentAt = queryClient.getQueryData<number>(passwordEmailKeys.sentTo(email)) ?? 0;
+
+            if (Date.now() - sentAt < PASSWORD_EMAIL_PAUSE_MS) {
+                throw new InvalidInputError('An email was sent less than a minute ago. Please wait a moment before you send another one.');
+            }
+
+            // Counted before the answer, so that a second tap in the meantime sends nothing.
+            rememberPasswordEmail(queryClient, email);
+
+            try {
+                await sendPasswordEmail(email);
+            } catch (error) {
+                queryClient.removeQueries({queryKey: passwordEmailKeys.sentTo(email)});
+
+                throw error;
+            }
         },
     });
 }

@@ -482,7 +482,7 @@ describe('when something cannot be loaded', () => {
 
 test('an owner sees nothing of it, and nothing is asked for them', async () => {
     savePerson(db(), 'olga', 'venue_owner');
-    addCustomer('org', {name: 'Group', slug: 'group', ownerId: 'olga', ...plan});
+    addCustomer('org', {name: 'Group', ownerId: 'olga', ...plan});
     app = await openApp('/administration/overview', {as: 'olga'});
 
     expect(app.location().pathname).not.toMatch(/administration/);

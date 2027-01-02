@@ -3,11 +3,11 @@ import {sendPasswordResetEmail} from 'firebase/auth';
 import {auth} from '@/firebase/authClient';
 import {ONBOARDING_URL} from '@/constants/welcome';
 import {InvalidInputError} from '@/services/errors';
-import {isTeamLogin} from '@utils/teamLogin';
+import {isPlaceholderEmail} from '@utils/emailAddress';
 
-/** Recovery targets the typed mailbox only. Never try the synthetic team-login alias. */
+/** Answers the same for an address without an account, so that nobody can find out which ones have one. */
 export async function sendRecoveryEmail(email: string, setup: boolean): Promise<void> {
-    if (isTeamLogin(email)) return;
+    if (isPlaceholderEmail(email)) return;
 
     try {
         await sendPasswordResetEmail(auth, email, {url: setup ? ONBOARDING_URL : window.location.origin + '/?flow=recovery'});

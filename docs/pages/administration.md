@@ -97,7 +97,7 @@ The chart library loads only with the chart.
 Pending `registrationRequests` (from the website form), oldest first, and plan requests of existing customers,
 which owners send from [Pricing](settings-billing.md) or from the locked page.
 
-**Approve** asks for the organization name, the slug (unique, checked in the app) and the owner's email. Then
+**Approve** asks for the organization name and the owner's email. Then
 `approveRequest()`:
 
 1. Creates the Auth login through Identity Toolkit with a random password nobody sees.
@@ -141,9 +141,6 @@ whoever asked first on top, with their reason. Nothing is deleted by itself: **D
 [Delete a customer](#delete-a-customer). **Delete from** is 24 hours after the request, because the owner was promised that long
 to change their mind; the button itself works earlier. If they cancel while the window is open, it says so and can't delete any
 more; `deleteOrganization()` checks that again in the step that pauses the organization, before anything is deleted. The customer's details show the request too.
-
-The slug becomes the ending of the team's logins: with `retro`, the Staff page makes `maria@retro.org`
-(see [Staff](staff.md), rule 6).
 
 ## Customers
 
@@ -243,7 +240,7 @@ The organization goes last: after a lost connection the customer is still listed
 **What stays:** the payments with the name and email of the owner, and the **logins**. The Overview still counts and lists these
 payments; the name and email are readable only in Firebase. An organization that wants those deleted too needs its `payments` document
 cleared of them there by hand. An app can't delete the login of somebody else.
-Without a profile such a login leads to "Your account was removed". To use the email again, delete the login in Firebase under
+Without a profile such a login leads to "Your account has no access". To use the email again, delete the login in Firebase under
 Authentication.
 
 ## Support
@@ -275,13 +272,13 @@ write is listed in [Permissions](permissions.md#organizations-and-account-creati
 - Services: `src/services/registrationRequests.ts`, `organizations.ts`, `identityToolkit.ts`, `supportMessages.ts`, `payments.ts`,
   `cascadeDelete.ts`
 - Hooks: `src/hooks/administration.hooks.ts`, `support.hooks.ts`
-- Utils: `src/utils/organizationAccess.ts`, `teamLogin.ts`
+- Utils: `src/utils/organizationAccess.ts`
 
 ## Tests
 
 `src/modules/administration/__tests__/` (`administrationOverview.test.tsx` runs the whole app against a pretend database), `src/services/__tests__/registrationRequests.test.ts`,
 `src/services/__tests__/{cascadeDelete,payments}.emulator.test.ts`,
-`src/utils/__tests__/{organizationAccess,teamLogin}.test.ts`, `OrganizationLockGuard.test.tsx`,
+`src/utils/__tests__/organizationAccess.test.ts`, `OrganizationLockGuard.test.tsx`,
 `OrganizationLockedPage.test.tsx`, `scripts/rules-tests/{organizations,organization-lock,support-messages}-rules.test.mjs`
 (`npm run test:rules`), `e2e/administration-overview.spec.ts`, `e2e/administration.spec.ts`, `e2e/trial.spec.ts` and `e2e/support.spec.ts`.
 
@@ -296,7 +293,8 @@ one Firebase project. First, in the Firebase console:
    that. Never delete this account.
 2. **Every owner has a `users` document** with `role: "venue_owner"` and `organizationId`. The app no longer makes a
    missing one, so an owner without it can't get in. Compare `ownerId` of all `venues` with the documents in `users`.
-3. **Team logins:** try "Add user" with an address that ends in `.org.invalid`, and delete it again. New team members get
-   such a login, and only the emulator has been checked.
+3. **Password emails:** add a user with an address of your own, and check that the email arrives and its link works. Firebase
+   limits how many it sends in a day. Look for old logins that end in `luminus.org` or `.invalid` and add those people again with
+   their real address (see [Staff](staff.md), rule 6).
 4. **Existing customers** without an `organizations` document keep working and never lock. They don't appear under
    Customers.

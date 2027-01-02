@@ -1,7 +1,7 @@
 import {firebaseConfig} from '@/firebase/config';
 import {ONBOARDING_URL} from '@/constants/welcome';
 import {useFirebaseEmulators} from '@/firebase/emulator-config';
-import {FirestoreServiceError} from '@/services/errors';
+import {FirestoreServiceError, RefusedError} from '@/services/errors';
 
 /**
  * Identity Toolkit REST API prefix.
@@ -18,13 +18,6 @@ const IDENTITY_TOOLKIT_URL = 'https://identitytoolkit.googleapis.com/v1' as cons
 interface IdentityToolkitSignUpResponse {
     localId: string;
     idToken: string;
-}
-
-export function emailInUseError(): FirestoreServiceError {
-    return new FirestoreServiceError(
-        'auth/email-already-in-use',
-        'An account with this email already exists. Sign in instead or use a different email.'
-    );
 }
 
 /**
@@ -46,7 +39,12 @@ function mapIdentityToolkitError(error: unknown, context: string): FirestoreServ
         case 'INVALID_CONTINUE_URI':
             return new FirestoreServiceError('auth/invalid-continue-uri', 'The welcome page is not authorized for password emails.');
         case 'EMAIL_EXISTS':
-            return emailInUseError();
+            return new FirestoreServiceError(
+                'auth/email-already-in-use',
+                'An account with this email already exists. Sign in instead or use a different email.'
+            );
+        case 'EMAIL_NOT_FOUND':
+            return new RefusedError('auth/user-not-found', 'No login uses this email address, so there is no password to set.');
         case 'INVALID_EMAIL':
             return new FirestoreServiceError(
                 'auth/invalid-email',
@@ -118,15 +116,21 @@ async function callIdentityToolkit<T>(action: IdentityToolkitAction, payload: Re
     return (await response.json()) as T;
 }
 
+/** Nobody ever sees or types it: people choose their own password with the link in the email. */
+function makeUnknownPassword(): string {
+    return `Aa1!${crypto.randomUUID()}${crypto.randomUUID()}`;
+}
+
 /**
- * Creates a Firebase Auth account through the Identity Toolkit REST API.
+ * Creates a Firebase Auth account through the Identity Toolkit REST API. It fails when the address has an account already, and
+ * never touches that one.
  *
  * Uses the public web `apiKey` (the same key the Firebase JS SDK sends) so no
  * Cloud Functions or paid backend is required — and, unlike the SDK's
  * `createUserWithEmailAndPassword`, it does NOT change the current session.
  */
-export async function signUpWithIdentityToolkit(email: string, password: string): Promise<IdentityToolkitSignUpResponse> {
-    return callIdentityToolkit('accounts:signUp', {email, password, returnSecureToken: true}, 'Failed to create user account');
+export async function signUpWithIdentityToolkit(email: string): Promise<IdentityToolkitSignUpResponse> {
+    return callIdentityToolkit('accounts:signUp', {email, password: makeUnknownPassword(), returnSecureToken: true}, 'Failed to create user account');
 }
 
 /**

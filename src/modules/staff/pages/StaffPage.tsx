@@ -19,6 +19,7 @@ import FilterSheet from '@modules/app/components/FilterSheet';
 import MobileFilterButton from '@modules/app/components/MobileFilterButton';
 import ListPagination from '@modules/app/components/ListPagination';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
+import NoticeSnackbar from '@modules/app/components/NoticeSnackbar';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
@@ -27,7 +28,7 @@ import FullPageError from '@modules/app/components/FullPageError';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
-import {useOrganization, useTeamLoginDomain} from '@/hooks/organizations.hooks';
+import {useOrganization} from '@/hooks/organizations.hooks';
 import {useUsersByOrganization, useCreateUserAccount, useUpdateUser, useDeleteUser} from '@/hooks/users.hooks';
 import {useRoles} from '@/hooks/roles.hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
@@ -35,9 +36,11 @@ import {PermissionAction} from '@/utils/permission';
 import {findDefaultRoleByKind} from '@/services/roles';
 import type {AppUser, CreateAppUserInput, UpdateAppUserInput} from '@/types/firestore';
 import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
+import {isPlaceholderEmail} from '@utils/emailAddress';
 import {isMainOwner} from '@utils/roleUtils';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import type {CreateStaffInput, CustomRole, StaffMember} from '@modules/staff/types';
+import {useStaffInvitation} from '@modules/staff/hooks/useStaffInvitation';
 import {getRoleKey, mayAssignRole} from '@modules/staff/utils/staffRole';
 import {getUserLimit} from '@modules/staff/utils/userLimit';
 import StaffCard from '@modules/staff/components/StaffCard';
@@ -80,9 +83,9 @@ function StaffPage(): React.JSX.Element {
         error: usersFailure,
         refetch: refetchUsers,
     } = useUsersByOrganization(activeOrganizationId);
-    const {loginDomain, loginDomainError} = useTeamLoginDomain(activeOrganizationId);
     const userLimit = getUserLimit(useOrganization(activeOrganizationId).data);
     const createUser = useCreateUserAccount();
+    const invitation = useStaffInvitation();
     const updateUser = useUpdateUser();
     const deleteUser = useDeleteUser();
     // The organization's role documents — used to resolve the default role
@@ -213,6 +216,10 @@ function StaffPage(): React.JSX.Element {
 
     // Only an owner may change or delete an owner's account; the rules refuse anybody else.
     const canEditMember = (member: StaffMember) => canUpdateStaff && (isBypass || member.role !== 'venue_owner');
+
+    // Owners get theirs from TableTune, a switched-off account leads nowhere, and everybody changes their own password under Settings.
+    const canSendPasswordEmail = (member: StaffMember) => canEditMember(member) && member.role !== 'venue_owner'
+        && member.status === 'active' && member.id !== user?.uid && !isPlaceholderEmail(member.email);
 
     const editingStaff = isEditMode
         ? staffMembers.find((m) => m.id === staffId)
@@ -385,16 +392,17 @@ function StaffPage(): React.JSX.Element {
             };
 
             createUser.mutate(
-                {data: input, password: data.password},
+                input,
                 {
-                    onSuccess: () => {
+                    onSuccess: ({emailSent}) => {
                         closeRouteDialog();
+                        invitation.announce(input.email, emailSent);
                     },
                     onError: (err) => setSubmitError(toShownError(err, 'create-employee')),
                 }
             );
         },
-        [user, activeOrganizationId, createUser, editingStaff, updateUser, closeRouteDialog, orgRoles]
+        [user, activeOrganizationId, createUser, invitation, editingStaff, updateUser, closeRouteDialog, orgRoles]
     );
 
     const handleDeleteStaff = useCallback(() => {
@@ -570,8 +578,6 @@ function StaffPage(): React.JSX.Element {
                 submitError={submitError}
                 venues={activeVenues}
                 venuesError={venuesError}
-                loginDomain={loginDomain}
-                loginDomainError={loginDomainError}
                 customRoles={customRoles}
                 unavailableRoles={unavailableRoles}
                 staff={editingStaff}
@@ -586,7 +592,10 @@ function StaffPage(): React.JSX.Element {
                 open={Boolean(detailsStaff)}
                 onClose={closeRouteDialog}
                 staff={detailsStaff ?? null}
+                onSendPasswordEmail={detailsStaff && canSendPasswordEmail(detailsStaff) ? () => invitation.sendAgain(detailsStaff.email) : undefined}
+                isSending={invitation.isSending}
             />
+            <NoticeSnackbar notice={invitation.notice} onClose={invitation.clearNotice} />
         </PageShell>
     );
 }

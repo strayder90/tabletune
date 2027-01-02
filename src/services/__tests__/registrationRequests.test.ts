@@ -5,7 +5,6 @@ import {approveRequest, declineRequest} from '@/services/registrationRequests';
 import type {RegistrationRequest} from '@/types/firestore';
 
 const mocks = vi.hoisted(() => ({
-    findSlug: vi.fn(),
     signUp: vi.fn(),
     deleteAccount: vi.fn(),
     sendEmail: vi.fn(),
@@ -25,7 +24,7 @@ vi.mock('firebase/firestore', () => ({
     doc: (_db: unknown, collection: string, id: string) => `${collection}/${id}`,
     runTransaction: (_db: unknown, run: Run) => mocks.transaction(run),
 }));
-vi.mock('@/services/formattedReads', () => ({readFormattedDocuments: vi.fn(), readFirstFormattedDocument: mocks.findSlug}));
+vi.mock('@/services/formattedReads', () => ({readFormattedDocuments: vi.fn()}));
 vi.mock('@/services/timedReads', () => ({getDoc: mocks.savedOrganization, confirmWrite: (write: Promise<unknown>) => write}));
 vi.mock('@/services/liveReads', () => ({watchFormattedDocuments: vi.fn()}));
 vi.mock('@/services/identityToolkit', () => ({
@@ -45,13 +44,12 @@ const request: RegistrationRequest = {
     id: 'request-1', firstName: 'Elena', lastName: 'Rossi', email: 'elena@example.com', organization: 'Bella Vista', status: 'pending',
     environment: 'production', createdAt: new Date().toISOString(),
 };
-const input = {organizationName: 'Bella Vista', slug: 'bella-vista', ownerEmail: 'elena@example.com'};
+const input = {organizationName: 'Bella Vista', ownerEmail: 'elena@example.com'};
 const approve = () => approveRequest(request, input, 'admin-1');
 
 describe('approveRequest', () => {
     beforeEach(() => {
         vi.resetAllMocks();
-        mocks.findSlug.mockResolvedValue(null);
         mocks.signUp.mockResolvedValue({localId: 'owner-1', idToken: 'token-1'});
         mocks.stored.mockReturnValue({status: 'pending', createdAt: 'sent'});
         mocks.transaction.mockImplementation((run: Run) => attempt(run));
@@ -68,30 +66,15 @@ describe('approveRequest', () => {
         await expect(approve()).resolves.toEqual({organizationId: 'owner-1', emailSent: true});
 
         expect(mocks.set).toHaveBeenCalledWith('organizations/owner-1', expect.objectContaining({
-            name: 'Bella Vista', slug: 'bella-vista', ownerId: 'owner-1', status: 'trial', trialDays: 30, trialStartedAt: null, plan: null,
+            name: 'Bella Vista', ownerId: 'owner-1', status: 'trial', trialDays: 30, trialStartedAt: null, plan: null,
             pausedAt: null, requestedAt: 'sent', createdBy: 'admin-1',
         }));
         expect(mocks.set).toHaveBeenCalledWith('users/owner-1', expect.objectContaining({
             uid: 'owner-1', organizationId: 'owner-1', role: 'venue_owner', firstName: 'Elena', email: 'elena@example.com', venueIds: [], isActive: true,
         }));
         expect(mocks.update).toHaveBeenCalledWith('registrationRequests/request-1', {status: 'approved'});
+        expect(mocks.signUp).toHaveBeenCalledExactlyOnceWith('elena@example.com');
         expect(mocks.sendEmail).toHaveBeenCalledWith('elena@example.com');
-    });
-
-    test('never stores the password that nobody knows', async () => {
-        await approve();
-
-        const password = mocks.signUp.mock.calls[0]![1] as string;
-
-        expect(password.length).toBeGreaterThan(30);
-        expect(JSON.stringify(mocks.set.mock.calls)).not.toContain(password);
-    });
-
-    test('refuses an ending that another organization has, before anything is made', async () => {
-        mocks.findSlug.mockResolvedValue({name: 'Old Vista'});
-
-        await expect(approve()).rejects.toThrow('Old Vista already uses this ending');
-        expect(mocks.signUp).not.toHaveBeenCalled();
     });
 
     test('takes the login back when the request was answered meanwhile', async () => {

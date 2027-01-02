@@ -51,7 +51,7 @@ try {
     const documents = [
         ['users', adminId, {uid: adminId, firstName: 'Demo', lastName: 'Admin', email: 'admin@tabletune.test', role: 'super_admin', isActive: true, createdAt: now, updatedAt: now}],
         ...customers.flatMap(([id, name, firstName, changes]) => [
-            ['organizations', id, {name, slug: name.toLowerCase().replaceAll(' ', '-'), ownerId: id, ...access, ...changes, createdBy: adminId, createdAt: daysAgo(40), updatedAt: now}],
+            ['organizations', id, {name, ownerId: id, ...access, ...changes, createdBy: adminId, createdAt: daysAgo(40), updatedAt: now}],
             ['users', id, {uid: id, organizationId: id, firstName, lastName: 'Example', email: `${firstName.toLowerCase()}@example.test`, phoneNumber: null, role: 'venue_owner', venueIds: [], isActive: true, createdBy: null, updatedBy: null, createdAt: daysAgo(40), updatedAt: now}],
         ]),
         ...[['demo-request-1', 'Bella Vista', 'Elena', 'Rossi'], ['demo-request-2', 'Old Town Kitchen', 'Marco', 'Silva']].map(([id, organization, firstName, lastName], index) =>
@@ -62,7 +62,7 @@ try {
             ['demo-message-3', 'idea', 'A sound when a new reservation comes in would help us.', 'demo@example.test', 'done'],
         ].map(([id, topic, text, contact, status], index) =>
             ['supportMessages', id, {topic, text, contact, status, senderId: ownerId, senderName: 'Demo Owner', account: 'owner@tabletune.test', role: 'venue_owner', organizationId, venueName: 'Demo Restaurant', page: '/dashboard', device: 'Android phone · Chrome', appVersion: null, createdAt: daysAgo(index)}]),
-        ['organizations', organizationId, {name: 'Demo Restaurant Group', slug: 'demo-restaurant', ownerId, ...access, status: 'active', plan: 'pro', createdBy: adminId, createdAt: now, updatedAt: now}],
+        ['organizations', organizationId, {name: 'Demo Restaurant Group', ownerId, ...access, status: 'active', plan: 'pro', createdBy: adminId, createdAt: now, updatedAt: now}],
         ['users', ownerId, {uid: ownerId, organizationId, firstName: 'Demo', lastName: 'Owner', email: 'owner@tabletune.test', phoneNumber: null, role: 'venue_owner', venueIds: [venueId], isActive: true, createdBy: null, updatedBy: null, createdAt: now, updatedAt: now}],
         ['venues', venueId, {organizationId, name: 'Demo Restaurant', type: 'restaurant', address: '1 Demo Street', ownerId, active: true, dayToDayBusiness: true, timeZone: 'UTC', serviceHours: hours, createdAt: now, updatedAt: now}],
         ['floorMaps', floorMapId, {organizationId, venueId, name: 'Dining Room', activeMap: true, canvasWidth: 1000, canvasHeight: 700, gridStep: 20, backgroundColor: '#ffffff', createdBy: ownerId, createdAt: now, updatedAt: now}],

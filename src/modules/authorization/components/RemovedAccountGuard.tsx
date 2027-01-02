@@ -6,12 +6,12 @@ import AccountOffScreen from '@modules/authorization/components/AccountOffScreen
 import {useUser} from '@/hooks/users.hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
-import {isTeamLogin} from '@utils/teamLogin';
 import {toLoadError} from '@utils/errors/appError';
 
 /**
  * Stops a login without a profile. A team member has none after being deleted on the Staff page, because only a server could
  * remove the login too. Anybody else never got one: TableTune writes the profile of an owner when it approves the request.
+ * Nothing tells these two apart, so both read the same.
  */
 function RemovedAccountGuard() {
     const user = useAppSelector(selectUser);
@@ -22,7 +22,7 @@ function RemovedAccountGuard() {
     }
 
     if (profile === null) {
-        return <AccountOffScreen reason={isTeamLogin(user?.email) ? 'removed' : 'notApproved'} />;
+        return <AccountOffScreen reason='noProfile' />;
     }
 
     // Not the page itself: it reads the profile again as it opens, which would lead back here without end.

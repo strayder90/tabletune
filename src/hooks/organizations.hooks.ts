@@ -12,7 +12,6 @@ import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
 import {getTrialDaysLeft} from '@/utils/organizationAccess';
 import {isMainOwner} from '@/utils/roleUtils';
-import {getTeamLoginDomain} from '@/utils/teamLogin';
 
 /**
  * Follows the organization document for the given id, so that a plan or a pause reaches the whole team at once.
@@ -31,16 +30,6 @@ export function useOrganization(
         watch: (onValue, onError) => watchOrganization(organizationId!)(onValue, onError),
         enabled: Boolean(organizationId),
     });
-}
-
-/** What comes after the @ in the logins of this organization. `loginDomain` stays undefined until it is known. */
-export function useTeamLoginDomain(organizationId: string | undefined | null): {loginDomain: string | undefined; loginDomainError: boolean} {
-    const {data: organization, isError} = useOrganization(organizationId);
-
-    return {
-        loginDomain: organization === undefined ? undefined : getTeamLoginDomain(organization?.slug),
-        loginDomainError: isError && organization === undefined,
-    };
 }
 
 /**

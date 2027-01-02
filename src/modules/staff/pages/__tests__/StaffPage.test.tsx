@@ -61,7 +61,6 @@ vi.mock('@/hooks/permissions.hooks', () => ({
 
 vi.mock('@/hooks/organizations.hooks', () => ({
     useOrganization: () => mockOrganization,
-    useTeamLoginDomain: () => ({loginDomain: 'luminus.org', loginDomainError: false}),
 }));
 
 vi.mock('@/hooks/users.hooks', () => ({
@@ -69,6 +68,7 @@ vi.mock('@/hooks/users.hooks', () => ({
     useCreateUserAccount: mockUseCreateUserAccount,
     useUpdateUser: mockUseUpdateUser,
     useDeleteUser: mockUseDeleteUser,
+    useResendPasswordEmail: () => ({mutate: vi.fn(), isPending: false}),
 }));
 
 vi.mock('@/hooks/roles.hooks', () => ({
@@ -113,7 +113,7 @@ const mockUsers = [
         id: 'user-1',
         firstName: 'Maria',
         lastName: 'Schmidt',
-        email: 'maria@luminus.org',
+        email: 'maria@gmail.com',
         phoneNumber: null,
         role: 'manager' as UserRole,
         organizationId: 'org-1',
@@ -128,7 +128,7 @@ const mockUsers = [
         id: 'user-2',
         firstName: 'John',
         lastName: 'Weber',
-        email: 'john@luminus.org',
+        email: 'john@gmail.com',
         role: 'hostess' as UserRole,
         organizationId: 'org-1',
         venueIds: ['venue-2'],
@@ -142,7 +142,7 @@ const mockUsers = [
         id: 'user-3',
         firstName: 'Sarah',
         lastName: 'Chen',
-        email: 'sarah@luminus.org',
+        email: 'sarah@gmail.com',
         phoneNumber: '+1 (555) 123-4567',
         role: 'staff' as UserRole,
         organizationId: 'org-1',
@@ -157,7 +157,7 @@ const mockUsers = [
         id: 'user-4',
         firstName: 'Mike',
         lastName: 'Torres',
-        email: 'mike@luminus.org',
+        email: 'mike@gmail.com',
         role: 'staff' as UserRole,
         organizationId: 'org-1',
         venueIds: ['venue-1'],
@@ -171,7 +171,7 @@ const mockUsers = [
         id: 'user-5',
         firstName: 'Lena',
         lastName: 'Hoffmann',
-        email: 'lena@luminus.org',
+        email: 'lena@gmail.com',
         role: 'staff' as UserRole,
         organizationId: 'org-1',
         venueIds: ['venue-2'],
@@ -185,7 +185,7 @@ const mockUsers = [
         id: 'user-6',
         firstName: 'Anna',
         lastName: 'Wagner',
-        email: 'anna@luminus.org',
+        email: 'anna@gmail.com',
         role: 'manager' as UserRole,
         organizationId: 'org-1',
         venueIds: ['venue-1', 'venue-2'],
@@ -728,7 +728,7 @@ describe('StaffPage', () => {
         // "Maria Schmidt" appears in both table row and modal — use getAllByText
         const nameElements = screen.getAllByText('Maria Schmidt');
         expect(nameElements.length).toBeGreaterThanOrEqual(2);
-        expect(within(screen.getByRole('dialog')).getByText('maria@luminus.org')).toBeInTheDocument();
+        expect(within(screen.getByRole('dialog')).getByText('maria@gmail.com')).toBeInTheDocument();
     });
 
     test('closes details modal and navigates back on close', () => {
@@ -762,8 +762,8 @@ describe('StaffPage', () => {
     // ── Form submission ──
 
     test('submits create form and navigates back on success', async () => {
-        mockCreateMutate.mockImplementation((_input: unknown, {onSuccess}: {onSuccess: () => void}) => {
-            onSuccess();
+        mockCreateMutate.mockImplementation((_input: unknown, {onSuccess}: {onSuccess: (_account: {emailSent: boolean}) => void}) => {
+            onSuccess({emailSent: true});
         });
 
         setupAddMode();
@@ -776,10 +776,7 @@ describe('StaffPage', () => {
         fireEvent.change(screen.getByRole('textbox', {name: /last name/i}), {target: {value: 'User'}});
 
         const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
-        fireEvent.change(emailInput, {target: {value: 'testuser'}});
-
-        const passwordInput = screen.getByLabelText(/^password/i) as HTMLInputElement;
-        fireEvent.change(passwordInput, {target: {value: 'password123'}});
+        fireEvent.change(emailInput, {target: {value: 'testuser@gmail.com'}});
 
         // Select role
         const roleFields = screen.getAllByLabelText(/^role/i);
@@ -802,14 +799,14 @@ describe('StaffPage', () => {
         expect(mockCreateMutate).toHaveBeenCalledOnce();
         // venueIds pass-through — the selected venue card must reach CreateAppUserInput
         expect(mockCreateMutate).toHaveBeenCalledWith(
-            {data: expect.objectContaining({venueIds: ['venue-1'], phoneNumber: null}), password: 'password123'},
+            expect.objectContaining({venueIds: ['venue-1'], phoneNumber: null}),
             expect.any(Object)
         );
     }, 10000);
 
     test('forwards a normalized phone number in the create DTO', async () => {
-        mockCreateMutate.mockImplementation((_input: unknown, {onSuccess}: {onSuccess: () => void}) => {
-            onSuccess();
+        mockCreateMutate.mockImplementation((_input: unknown, {onSuccess}: {onSuccess: (_account: {emailSent: boolean}) => void}) => {
+            onSuccess({emailSent: true});
         });
 
         setupAddMode();
@@ -824,8 +821,8 @@ describe('StaffPage', () => {
             expect(mockNavigate).toHaveBeenCalledWith('/admin/staff');
         });
 
-        const payload = mockCreateMutate.mock.calls[0][0] as {data: CreateAppUserInput; password: string};
-        expect(payload.data.phoneNumber).toBe('+1 (555) 123-4567');
+        const payload = mockCreateMutate.mock.calls[0][0] as CreateAppUserInput;
+        expect(payload.phoneNumber).toBe('+1 (555) 123-4567');
     }, 10000);
 
     test('writes the org-scoped roleId when creating staff with a default role', async () => {
@@ -835,8 +832,8 @@ describe('StaffPage', () => {
             (_roles: unknown, kind: string) => (kind === 'manager' ? orgRole : null)
         );
 
-        mockCreateMutate.mockImplementation((_input: unknown, {onSuccess}: {onSuccess: () => void}) => {
-            onSuccess();
+        mockCreateMutate.mockImplementation((_input: unknown, {onSuccess}: {onSuccess: (_account: {emailSent: boolean}) => void}) => {
+            onSuccess({emailSent: true});
         });
 
         setupAddMode();
@@ -847,8 +844,7 @@ describe('StaffPage', () => {
         fireEvent.change(screen.getByRole('textbox', {name: /last name/i}), {target: {value: 'User'}});
 
         const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
-        fireEvent.change(emailInput, {target: {value: 'testuser'}});
-        fireEvent.change(screen.getByLabelText(/^password/i) as HTMLInputElement, {target: {value: 'password123'}});
+        fireEvent.change(emailInput, {target: {value: 'testuser@gmail.com'}});
 
         const roleFields = screen.getAllByLabelText(/^role/i);
         const roleField = roleFields[roleFields.length - 1];
@@ -867,7 +863,7 @@ describe('StaffPage', () => {
 
         // The resolved default org role doc id must reach CreateAppUserInput.
         expect(mockCreateMutate).toHaveBeenCalledWith(
-            {data: expect.objectContaining({roleId: 'test-user:manager'}), password: 'password123'},
+            expect.objectContaining({roleId: 'test-user:manager'}),
             expect.any(Object)
         );
         // And the resolution asked the org role list (not a global lookup).
@@ -974,8 +970,8 @@ describe('StaffPage', () => {
         // Org role list has no manager default (renamed/deleted) → no roleId.
         mockUseRoles.mockReturnValue({data: []});
 
-        mockCreateMutate.mockImplementation((_input: unknown, {onSuccess}: {onSuccess: () => void}) => {
-            onSuccess();
+        mockCreateMutate.mockImplementation((_input: unknown, {onSuccess}: {onSuccess: (_account: {emailSent: boolean}) => void}) => {
+            onSuccess({emailSent: true});
         });
 
         setupAddMode();
@@ -983,8 +979,7 @@ describe('StaffPage', () => {
 
         fireEvent.change(screen.getByRole('textbox', {name: /first name/i}), {target: {value: 'Test'}});
         fireEvent.change(screen.getByRole('textbox', {name: /last name/i}), {target: {value: 'User'}});
-        fireEvent.change(screen.getByLabelText(/^email/i) as HTMLInputElement, {target: {value: 'testuser'}});
-        fireEvent.change(screen.getByLabelText(/^password/i) as HTMLInputElement, {target: {value: 'password123'}});
+        fireEvent.change(screen.getByLabelText(/^email/i) as HTMLInputElement, {target: {value: 'testuser@gmail.com'}});
 
         const roleFields = screen.getAllByLabelText(/^role/i);
         const roleField = roleFields[roleFields.length - 1];
@@ -1000,8 +995,8 @@ describe('StaffPage', () => {
             expect(mockNavigate).toHaveBeenCalledWith('/admin/staff');
         });
 
-        const payload = mockCreateMutate.mock.calls[0][0] as {data: CreateAppUserInput; password: string};
-        expect(payload.data.roleId).toBeUndefined();
+        const payload = mockCreateMutate.mock.calls[0][0] as CreateAppUserInput;
+        expect(payload.roleId).toBeUndefined();
     }, 10000);
 
     test('keeps the link to somebody while the venue is still unknown and nobody could be read', () => {
@@ -1130,7 +1125,7 @@ describe('StaffPage', () => {
         fireEvent.click(within(screen.getByRole('listbox')).getByText('All Venues'));
 
         const searchInputs = screen.getAllByPlaceholderText('Search users...');
-        fireEvent.change(searchInputs[0], {target: {value: 'sarah@luminus.org'}});
+        fireEvent.change(searchInputs[0], {target: {value: 'sarah@gmail.com'}});
 
         expect(screen.getByText('Sarah Chen')).toBeInTheDocument();
         expect(screen.queryByText('Maria Schmidt')).not.toBeInTheDocument();
@@ -1380,10 +1375,7 @@ describe('StaffPage', () => {
         fireEvent.change(screen.getByRole('textbox', {name: /last name/i}), {target: {value: 'User'}});
 
         const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
-        fireEvent.change(emailInput, {target: {value: 'testuser'}});
-
-        const passwordInput = screen.getByLabelText(/^password/i) as HTMLInputElement;
-        fireEvent.change(passwordInput, {target: {value: 'password123'}});
+        fireEvent.change(emailInput, {target: {value: 'testuser@gmail.com'}});
 
         const roleFields = screen.getAllByLabelText(/^role/i);
         const roleField = roleFields[roleFields.length - 1];
@@ -1586,10 +1578,7 @@ describe('StaffPage', () => {
         fireEvent.change(screen.getByRole('textbox', {name: /last name/i}), {target: {value: 'User'}});
 
         const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
-        fireEvent.change(emailInput, {target: {value: 'testuser'}});
-
-        const passwordInput = screen.getByLabelText(/^password/i) as HTMLInputElement;
-        fireEvent.change(passwordInput, {target: {value: 'password123'}});
+        fireEvent.change(emailInput, {target: {value: 'testuser@gmail.com'}});
 
         const roleFields = screen.getAllByLabelText(/^role/i);
         const roleField = roleFields[roleFields.length - 1];
@@ -1611,8 +1600,7 @@ describe('StaffPage', () => {
     async function submitCreateForm(venueName = 'Luminus Vienna') {
         fireEvent.change(screen.getByRole('textbox', {name: /first name/i}), {target: {value: 'Test'}});
         fireEvent.change(screen.getByRole('textbox', {name: /last name/i}), {target: {value: 'User'}});
-        fireEvent.change(screen.getByLabelText(/^email/i) as HTMLInputElement, {target: {value: 'testuser'}});
-        fireEvent.change(screen.getByLabelText(/^password/i) as HTMLInputElement, {target: {value: 'password123'}});
+        fireEvent.change(screen.getByLabelText(/^email/i) as HTMLInputElement, {target: {value: 'testuser@gmail.com'}});
 
         const roleFields = screen.getAllByLabelText(/^role/i);
         const roleField = roleFields[roleFields.length - 1];
@@ -1720,8 +1708,8 @@ describe('StaffPage', () => {
 
         test('given a manager, when a user is created, then the payload writes the resolved organization instead of the manager uid', async () => {
             setupManagerBranch();
-            mockCreateMutate.mockImplementation((_input: unknown, {onSuccess}: {onSuccess: () => void}) => {
-                onSuccess();
+            mockCreateMutate.mockImplementation((_input: unknown, {onSuccess}: {onSuccess: (_account: {emailSent: boolean}) => void}) => {
+                onSuccess({emailSent: true});
             });
 
             setupAddMode();
@@ -1734,18 +1722,18 @@ describe('StaffPage', () => {
             });
 
             expect(mockCreateMutate).toHaveBeenCalledOnce();
-            const payload = mockCreateMutate.mock.calls[0][0] as {data: CreateAppUserInput; password: string};
+            const payload = mockCreateMutate.mock.calls[0][0] as CreateAppUserInput;
             // Regression guard: organizationId must be the org, never user.uid.
-            expect(payload.data.organizationId).toBe(MANAGER_ORG_ID);
-            expect(payload.data.organizationId).not.toBe(MANAGER_UID);
+            expect(payload.organizationId).toBe(MANAGER_ORG_ID);
+            expect(payload.organizationId).not.toBe(MANAGER_UID);
             // The acting user is still recorded in createdBy.
-            expect(payload.data.createdBy).toBe(MANAGER_UID);
+            expect(payload.createdBy).toBe(MANAGER_UID);
         }, 10000);
 
         test('given an owner, when a user is created, then the payload writes the owner-resolved organization', async () => {
             setupOwnerBranch();
-            mockCreateMutate.mockImplementation((_input: unknown, {onSuccess}: {onSuccess: () => void}) => {
-                onSuccess();
+            mockCreateMutate.mockImplementation((_input: unknown, {onSuccess}: {onSuccess: (_account: {emailSent: boolean}) => void}) => {
+                onSuccess({emailSent: true});
             });
 
             setupAddMode();
@@ -1757,8 +1745,8 @@ describe('StaffPage', () => {
                 expect(mockNavigate).toHaveBeenCalledWith('/admin/staff');
             });
 
-            const payload = mockCreateMutate.mock.calls[0][0] as {data: CreateAppUserInput; password: string};
-            expect(payload.data.organizationId).toBe(OWNER_ORG_ID);
+            const payload = mockCreateMutate.mock.calls[0][0] as CreateAppUserInput;
+            expect(payload.organizationId).toBe(OWNER_ORG_ID);
         }, 10000);
 
         test('given no resolved organization, when a create is submitted, then the create mutation is refused (fail closed)', async () => {
@@ -1983,7 +1971,7 @@ describe('StaffPage', () => {
 
             // READ is intact — the viewer may inspect a user, just not change it
             expect(screen.queryByText('Edit User')).not.toBeInTheDocument();
-            expect(within(screen.getByRole('dialog')).getByText('maria@luminus.org')).toBeInTheDocument();
+            expect(within(screen.getByRole('dialog')).getByText('maria@gmail.com')).toBeInTheDocument();
         });
 
         test('given no staff write bits, when a details URL is opened, then no bounce to the list is requested', async () => {
@@ -2356,7 +2344,7 @@ describe('StaffPage', () => {
                 id: `page-user-${index + 1}`,
                 firstName: `Page${index + 1}`,
                 lastName: 'User',
-                email: `page${index + 1}@luminus.org`,
+                email: `page${index + 1}@gmail.com`,
                 venueIds: index % 2 === 0 ? ['venue-1'] : ['venue-2'],
             }));
         }

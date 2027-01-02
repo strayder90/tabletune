@@ -1,5 +1,4 @@
 import {Button, Typography, useTheme} from '@mui/material';
-import AlternateEmailRounded from '@mui/icons-material/AlternateEmailRounded';
 import ApartmentRounded from '@mui/icons-material/ApartmentRounded';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
@@ -26,7 +25,6 @@ import StatusPill from '@modules/app/components/StatusPill';
 import {formatDateMedium, formatDateTime} from '@/utils/date-utils';
 import {getTrialEnd} from '@/utils/organizationAccess';
 import {getDeletionWindow} from '@/utils/organizationDeletion';
-import {getTeamLoginDomain} from '@/utils/teamLogin';
 import {formButtonSx} from '@utils/mui/formButtonSx';
 
 interface CustomerDetailsDialogProps {
@@ -128,7 +126,6 @@ function CustomerDetailsDialog({open, customer, onClose, onAction}: CustomerDeta
                 </DetailSection>
             )}
             <DetailSection divided title='Organization' Icon={ApartmentRounded}>
-                <DetailRow label='Team logins' Icon={AlternateEmailRounded}>{`name@${getTeamLoginDomain(organization.slug)}`}</DetailRow>
                 <DetailRow label='Request sent' Icon={ScheduleRounded}>{formatDateMedium(organization.requestedAt)}</DetailRow>
                 <DetailRow label='Approved' Icon={CheckCircleOutlined}>{formatDateMedium(organization.createdAt)}</DetailRow>
                 <DetailRow label='Welcome message' Icon={EmailOutlined}>

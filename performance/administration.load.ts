@@ -104,17 +104,17 @@ test('all approve the same request at once, and it becomes one customer', async 
         const start = performance.now();
         const answers = await Promise.allSettled(admins.map(async (admin, index) => {
             try {
-                await admin.as(() => approveRequest(stored, {organizationName: 'New ' + round, slug: 'new' + round, ownerEmail: stored.email}, ids[index]!));
+                await admin.as(() => approveRequest(stored, {organizationName: 'New ' + round, ownerEmail: stored.email}, ids[index]!));
             } finally {
                 record({name: title + 'approve the same request', metric: 'operation', value: performance.now() - start});
             }
         }));
-        const customers = await db.collection('organizations').where('slug', '==', 'new' + round).get();
+        const customers = await db.collection('organizations').where('name', '==', 'New ' + round).get();
 
         expect(answers.filter(({status}) => status === 'fulfilled')).toHaveLength(1);
         expect(customers.size).toBe(1);
         expect((await db.collection('users').where('email', '==', stored.email).get()).size).toBe(1);
         // The others read why, instead of an error nobody understands.
-        for (const answer of answers) if (answer.status === 'rejected') expect(String(answer.reason)).toMatch(/already (answered|uses this ending)/);
+        for (const answer of answers) if (answer.status === 'rejected') expect(String(answer.reason)).toMatch(/already answered/);
     }
 });

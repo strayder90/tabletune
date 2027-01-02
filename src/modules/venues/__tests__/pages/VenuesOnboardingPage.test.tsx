@@ -97,12 +97,9 @@ const mockUseCreateUserAccount = vi.hoisted(() => vi.fn(() => ({
     isPending: false,
 })));
 
-vi.mock('@/hooks/organizations.hooks', () => ({
-    useTeamLoginDomain: () => ({loginDomain: 'luminus.org', loginDomainError: false}),
-}));
-
 vi.mock('@/hooks/users.hooks', () => ({
     useCreateUserAccount: mockUseCreateUserAccount,
+    useResendPasswordEmail: () => ({mutate: vi.fn(), isPending: false}),
     useUser: mockUseUser,
     useUsersByOrganization: () => ({data: undefined}),
 }));
@@ -938,8 +935,7 @@ describe('VenuesOnboardingPage', () => {
         const input: CreateStaffInput = {
             firstName: 'Jane',
             lastName: 'Doe',
-            email: 'jane.doe@luminus.org',
-            password: 'secret123',
+            email: 'jane.doe@gmail.com',
             phoneNumber: '+43 660 1234567',
             role: 'manager',
             venueIds: ['v1'],
@@ -955,17 +951,14 @@ describe('VenuesOnboardingPage', () => {
         expect(createUserMutate).toHaveBeenCalledTimes(1);
         expect(createUserMutate).toHaveBeenCalledWith(
             {
-                data: {
-                    organizationId: 'user-1',
-                    firstName: 'Jane',
-                    lastName: 'Doe',
-                    email: 'jane.doe@luminus.org',
-                    phoneNumber: '+43 660 1234567',
-                    role: 'manager',
-                    venueIds: ['v1'],
-                    isActive: true,
-                },
-                password: 'secret123',
+                organizationId: 'user-1',
+                firstName: 'Jane',
+                lastName: 'Doe',
+                email: 'jane.doe@gmail.com',
+                phoneNumber: '+43 660 1234567',
+                role: 'manager',
+                venueIds: ['v1'],
+                isActive: true,
             },
             expect.objectContaining({onSuccess: expect.any(Function), onError: expect.any(Function)})
         );
@@ -973,7 +966,7 @@ describe('VenuesOnboardingPage', () => {
         expect(selectCompletedSteps(store.getState())).not.toContain(3);
 
         act(() => {
-            (createUserMutate.mock.calls[0][1] as MutateOptions).onSuccess?.();
+            (createUserMutate.mock.calls[0][1] as {onSuccess: (_account: {emailSent: boolean}) => void}).onSuccess({emailSent: true});
         });
 
         expect(selectCompletedSteps(store.getState())).toContain(3);
@@ -992,9 +985,8 @@ describe('VenuesOnboardingPage', () => {
             getLastStaffDialogProps().onSubmit({
                 firstName: 'Jane',
                 lastName: 'Doe',
-                email: 'jane.doe@luminus.org',
+                email: 'jane.doe@gmail.com',
                 phoneNumber: null,
-                password: 'secret123',
                 role: 'manager',
                 venueIds: ['v1'],
                 isActive: false,
@@ -1003,7 +995,7 @@ describe('VenuesOnboardingPage', () => {
 
         // isActive=false must be forwarded — otherwise service default would silently flip to true
         expect(createUserMutate).toHaveBeenCalledWith(
-            {data: expect.objectContaining({isActive: false}), password: 'secret123'},
+            expect.objectContaining({isActive: false}),
             expect.any(Object)
         );
     });
@@ -1020,9 +1012,8 @@ describe('VenuesOnboardingPage', () => {
             getLastStaffDialogProps().onSubmit({
                 firstName: 'Jane',
                 lastName: 'Doe',
-                email: 'jane.doe@luminus.org',
+                email: 'jane.doe@gmail.com',
                 phoneNumber: null,
-                password: 'secret123',
                 role: 'manager',
                 venueIds: ['v1'],
                 isActive: true,
@@ -1053,9 +1044,8 @@ describe('VenuesOnboardingPage', () => {
             getLastStaffDialogProps().onSubmit({
                 firstName: 'Jane',
                 lastName: 'Doe',
-                email: 'jane.doe@luminus.org',
+                email: 'jane.doe@gmail.com',
                 phoneNumber: null,
-                password: 'secret123',
                 role: 'manager',
                 venueIds: ['v1'],
                 isActive: true,

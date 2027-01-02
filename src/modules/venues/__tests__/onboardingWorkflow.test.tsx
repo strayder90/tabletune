@@ -5,13 +5,13 @@ import {beforeEach, expect, test, vi} from 'vitest';
 import {createFakeFirestore, type FakeFirestore} from '@/testing/fakeFirestore';
 import {openApp, seedOrganization, type OpenApp} from '@/testing/openApp';
 
-const world = vi.hoisted(() => ({db: undefined as unknown, signUp: vi.fn()}));
+const world = vi.hoisted(() => ({db: undefined as unknown, signUp: vi.fn(), email: vi.fn()}));
 const db = () => world.db as FakeFirestore;
 let app: OpenApp;
 
 vi.mock('firebase/firestore', async (original) => (await import('@/testing/firestoreStandIn')).standIn(original, world));
 vi.mock('@/services/identityToolkit', async (original) => ({
-    ...await original<typeof import('@/services/identityToolkit')>(), signUpWithIdentityToolkit: world.signUp,
+    ...await original<typeof import('@/services/identityToolkit')>(), signUpWithIdentityToolkit: world.signUp, sendPasswordEmail: world.email,
 }));
 
 const ofNora = (collection: string) => db().list(collection).filter(({organizationId}) => organizationId === 'nora');
@@ -27,10 +27,11 @@ async function press(name: string | RegExp, place = within(document.body)) {
 beforeEach(async () => {
     world.db = createFakeFirestore();
     world.signUp.mockReset().mockResolvedValue({localId: 'mia', idToken: 'token'});
+    world.email.mockReset().mockResolvedValue(undefined);
     seedOrganization(db());
     const {save} = db().colleague;
 
-    save('organizations/nora', {name: 'Roma', slug: 'roma', status: 'trial', ownerId: 'nora', trialDays: 30, trialStartedAt: new Date().toISOString(), pausedAt: null, plan: null});
+    save('organizations/nora', {name: 'Roma', status: 'trial', ownerId: 'nora', trialDays: 30, trialStartedAt: new Date().toISOString(), pausedAt: null, plan: null});
     save('users/nora', {uid: 'nora', organizationId: 'nora', firstName: 'Nora', lastName: 'Rossi', email: 'nora@example.com', role: 'venue_owner', venueIds: [], isActive: true});
     save('roles/hostess-of-nora', {organizationId: 'nora', name: 'Hostess', kind: 'hostess', isDefault: true, description: '', permissions: {}, capabilities: {}});
     app = await openApp('/dashboard', {as: 'nora', venue: ''});
@@ -57,15 +58,16 @@ test('is led to the first steps, and after each of them to the next', async () =
     await press(/Start step/);
     type(/First Name/, 'Mia');
     type(/Last Name/, 'Moretti');
-    type(/Email/, 'mia');
-    fireEvent.change(dialog().getByLabelText(/^Password/, {selector: 'input'}), {target: {value: 'Sunny-Harbour-42'}});
+    type(/Email/, 'mia@gmail.com');
     fireEvent.mouseDown(dialog().getByRole('combobox', {name: /^Role/}));
     fireEvent.click(screen.getByRole('option', {name: /Hostess/}));
     await press(/^Venues/, dialog());
     fireEvent.click(screen.getAllByText('Trattoria').at(-1)!);
     await press('Create', dialog());
     await noDialog();
-    expect(db().read('users/mia')).toMatchObject({organizationId: 'nora', role: 'hostess', roleId: 'hostess-of-nora', venueIds: [ofNora('venues')[0]!.id]});
+    expect(db().read('users/mia')).toMatchObject({organizationId: 'nora', role: 'hostess', roleId: 'hostess-of-nora', venueIds: [ofNora('venues')[0]!.id], email: 'mia@gmail.com'});
+    expect(world.email).toHaveBeenCalledExactlyOnceWith('mia@gmail.com');
+    expect(screen.getByText('Staff member added. A password setup email has been sent to mia@gmail.com.')).toBeInTheDocument();
 
     await press(/Start step/);
     type(/Event Name/, 'Opening night');

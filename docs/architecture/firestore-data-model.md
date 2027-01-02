@@ -92,7 +92,6 @@ Auth handles passwords only. See also Part 4.1 — superseded.
 {
     id: string;
     name: string;
-    slug: string;                        // unique, checked in the app on approval
     status: 'trial' | 'active';          // 'ended' and 'paused' are derived: getOrganizationAccess()
     ownerId: string;
     trialDays: number;                   // 30; extending adds days

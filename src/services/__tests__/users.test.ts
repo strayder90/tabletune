@@ -356,7 +356,7 @@ describe('users service', () => {
             organizationId: orgId,
             firstName: 'Auth',
             lastName: 'User',
-            email: 'auth@luminus.org',
+            email: 'auth@gmail.com',
             role: 'manager' as UserRole,
             venueIds: ['venue-1'],
             isActive: false,
@@ -388,55 +388,34 @@ describe('users service', () => {
             vi.unstubAllGlobals();
         });
 
-        test('gives Firebase an address that nobody can own, and keeps the readable one in the profile', async () => {
-            fetchMock.mockResolvedValue(okResponse({localId: 'auth-uid-1', idToken: 'token'}));
-            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: []});
-            firestoreModuleMocks.setDocMock.mockResolvedValue(undefined);
-
-            await createUserAccount({...authInput, email: 'maria@retro.org'}, 'password123');
-
-            const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-
-            expect(JSON.parse(init.body as string)).toMatchObject({email: 'maria@retro.org.invalid'});
-            expect(firestoreModuleMocks.setDocMock.mock.calls[0]?.[1]).toMatchObject({email: 'maria@retro.org'});
-        });
+        const calls = () => fetchMock.mock.calls.map(([url, init]) =>
+            ({action: /accounts:(\w+)/.exec(url as string)![1], body: JSON.parse((init as RequestInit).body as string) as Record<string, string>}));
 
         test('keeps the new login while nobody knows whether the profile was saved, or that person could never log in', async () => {
             fetchMock.mockResolvedValue(okResponse({localId: 'auth-uid-1', idToken: 'token'}));
-            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: []});
             firestoreModuleMocks.setDocMock.mockRejectedValue(new FirestoreServiceError(UNCONFIRMED_CODE, 'No answer'));
 
-            await expect(createUserAccount(authInput, 'password123')).rejects.toMatchObject({code: UNCONFIRMED_CODE});
-            expect(fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.includes('accounts:delete'))).toEqual([]);
+            await expect(createUserAccount(authInput)).rejects.toMatchObject({code: UNCONFIRMED_CODE});
+            expect(calls().map(({action}) => action)).toEqual(['signUp']);
         });
 
-        test('refuses a login that somebody in the organization already uses as their real email', async () => {
-            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: [{id: 'owner-1', data: () => ({email: 'Maria@retro.org'})}]});
-
-            await expect(createUserAccount({...authInput, email: 'maria@retro.org'}, 'password123')).rejects.toMatchObject({code: 'auth/email-already-in-use'});
-            expect(fetchMock).not.toHaveBeenCalled();
-        });
-
-        test('creates an Auth account and a user document at the Auth UID', async () => {
+        test('creates an Auth account and a user document at the Auth UID, and then sends the email to choose a password', async () => {
             const timestampToken = Symbol('server-timestamp');
-            fetchMock.mockResolvedValue(okResponse({localId: 'auth-uid-1', idToken: 'token-1'}));
+            fetchMock.mockImplementation(async () => okResponse({localId: 'auth-uid-1', idToken: 'token-1'}));
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
             firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
-            firestoreModuleMocks.setDocMock.mockResolvedValue(undefined);
+            firestoreModuleMocks.setDocMock.mockImplementation(async () => { expect(calls()).toHaveLength(1); });
 
-            const result = await createUserAccount(authInput, 'password123');
+            await expect(createUserAccount(authInput)).resolves.toEqual({userId: 'auth-uid-1', emailSent: true});
 
-            expect(result).toBe('auth-uid-1');
-            expect(fetchMock).toHaveBeenCalledTimes(1);
+            const [signUp, email, ...more] = calls();
 
-            const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-            expect(url).toContain('accounts:signUp');
-            expect(url).toContain('key=test-api-key');
-            expect(JSON.parse(init.body as string)).toEqual({
-                email: 'auth@luminus.org',
-                password: 'password123',
-                returnSecureToken: true,
-            });
+            expect(signUp).toEqual({action: 'signUp', body: {email: 'auth@gmail.com', password: expect.any(String), returnSecureToken: true}});
+            expect(email).toMatchObject({action: 'sendOobCode', body: {requestType: 'PASSWORD_RESET', email: 'auth@gmail.com'}});
+            expect(more).toEqual([]);
+            // Nobody may learn the first password, and no list of colleagues is read.
+            expect(JSON.stringify(firestoreModuleMocks.setDocMock.mock.calls)).not.toContain(signUp!.body.password);
+            expect(firestoreModuleMocks.getDocsMock).not.toHaveBeenCalled();
 
             // The user document is written AT the Auth UID — never an auto ID.
             expect(firestoreModuleMocks.docMock).toHaveBeenCalledWith(
@@ -455,6 +434,15 @@ describe('users service', () => {
             });
         });
 
+        test('keeps the person whose email could not be sent, and says so', async () => {
+            fetchMock.mockResolvedValueOnce(okResponse({localId: 'auth-uid-1', idToken: 'token-1'}));
+            fetchMock.mockResolvedValueOnce(errorResponse('QUOTA_EXCEEDED : Exceeded daily quota for email sending'));
+            firestoreModuleMocks.setDocMock.mockResolvedValue(undefined);
+
+            await expect(createUserAccount(authInput)).resolves.toEqual({userId: 'auth-uid-1', emailSent: false});
+            expect(calls().map(({action}) => action)).toEqual(['signUp', 'sendOobCode']);
+        });
+
         test.each([
             ['EMAIL_EXISTS', 'auth/email-already-in-use'],
             ['INVALID_EMAIL', 'auth/invalid-email'],
@@ -464,10 +452,11 @@ describe('users service', () => {
         ])('maps Identity Toolkit error %s to %s', async (toolkitMessage, expectedCode) => {
             fetchMock.mockResolvedValue(errorResponse(toolkitMessage));
 
-            await expect(createUserAccount(authInput, 'password123')).rejects.toMatchObject({
+            await expect(createUserAccount(authInput)).rejects.toMatchObject({
                 code: expectedCode,
             });
             expect(firestoreModuleMocks.setDocMock).not.toHaveBeenCalled();
+            expect(fetchMock).toHaveBeenCalledOnce();
         });
 
         test('maps a non-JSON REST error body to an unknown auth error', async () => {
@@ -477,7 +466,7 @@ describe('users service', () => {
                 json: vi.fn().mockRejectedValue(new SyntaxError('Unexpected token')),
             } as unknown as Response);
 
-            await expect(createUserAccount(authInput, 'password123')).rejects.toMatchObject({
+            await expect(createUserAccount(authInput)).rejects.toMatchObject({
                 code: 'auth/unknown',
             });
         });
@@ -485,7 +474,7 @@ describe('users service', () => {
         test('maps a network failure to a friendly auth error', async () => {
             fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
 
-            await expect(createUserAccount(authInput, 'password123')).rejects.toMatchObject({
+            await expect(createUserAccount(authInput)).rejects.toMatchObject({
                 code: 'auth/network-request-failed',
             });
         });
@@ -499,7 +488,7 @@ describe('users service', () => {
                 message: 'Transaction aborted.',
             });
 
-            await expect(createUserAccount(authInput, 'password123')).rejects.toMatchObject({
+            await expect(createUserAccount(authInput)).rejects.toMatchObject({
                 code: 'firestore/aborted',
             });
 
@@ -518,7 +507,7 @@ describe('users service', () => {
                 message: 'No permission.',
             });
 
-            await expect(createUserAccount(authInput, 'password123')).rejects.toMatchObject({
+            await expect(createUserAccount(authInput)).rejects.toMatchObject({
                 code: 'firestore/permission-denied',
             });
         });

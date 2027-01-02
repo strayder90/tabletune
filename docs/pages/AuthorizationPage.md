@@ -13,12 +13,12 @@ the dashboard, and those with several choose a venue. Recovery bypasses this red
 
 ## Password recovery
 
-**Forgot password?** opens a separate form at `/?forgot=1`. Enter a real mailbox and choose **Send reset link**.
-People with a team username should ask their manager for help. TableTune never sends to a stored synthetic
-team address or the reserved legacy domain. An address ending in `.org` can also be a real owner's mailbox.
+**Forgot password?** opens a separate form at `/?forgot=1`. Owners, admins and employees enter the email of their account and
+choose **Send reset link**. Nobody needs the help of a manager. For an old login whose address gets no email
+(`isPlaceholderEmail()`, see [Staff](staff.md), rule 6) nothing is sent, and the answer is the same.
 
 `useRecoveryForm` validates the address before calling `sendRecoveryEmail` in `src/services/passwordRecovery.ts`.
-It makes one Firebase Auth request per valid submission to a non-reserved address. The continuation is
+It makes one Firebase Auth request per valid submission. The continuation is
 `/?flow=recovery` on this origin, or `/welcome?flow=onboarding` when the form was opened from an expired setup link. There is no account lookup or automatic retry. Unknown and disabled accounts get
 the same conditional notice as successful requests. **Resend reset link** makes a new request. After a network
 error, check the inbox before retrying. **Back to login** returns to `/` and resumes normal session routing.
@@ -75,8 +75,8 @@ create team accounts.
   navigates (no blank/logo-only frame)
 
 ### Dependencies
-- `authService.loginUser()` — wraps `signInWithEmailAndPassword`. An address like `maria@retro.org` can be a team login or the
-  real email of an owner, so it tries the team login first (see [Staff](staff.md), rule 6) and then the address as typed
+- `authService.loginUser()` — wraps `signInWithEmailAndPassword`. Owners, admins and team members log in with their real email,
+  which is tried once and exactly as typed
 - `loginSchema` — Zod 4 validation
 - `useLoginForm` — React Hook Form with `onBlur` validation mode
 - `useLoginActions` — orchestrates dispatch + error handling + navigation

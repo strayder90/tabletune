@@ -176,8 +176,7 @@ Three states:
 ### RemovedAccountGuard (`src/modules/authorization/components/RemovedAccountGuard.tsx`)
 
 `AuthorizationGuard` renders it for everybody who is signed in, so it covers `/onboarding` too. A login without a
-profile sees `AccountOffScreen`: "Your account was removed" for a team login (`isTeamLogin`), otherwise "Your account
-is not ready yet". If the profile can't be read, the guard itself shows the error with Retry.
+profile sees `AccountOffScreen` with "Your account has no access": it was removed, or nobody has approved it yet. If the profile can't be read, the guard itself shows the error with Retry.
 
 `AdministrationGuard` admits only `super_admin` to `/administration` and redirects others to `/dashboard`.
 `VenueAccessGate` sends `super_admin` from the dashboard and onboarding groups to `/administration`.

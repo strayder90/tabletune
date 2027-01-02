@@ -27,7 +27,7 @@ const SERVER_TIME = Math.floor(Date.now() / 300_000) * 300_000 - 3 * 60 * 60_000
 
 beforeEach(() => {
     vi.resetAllMocks();
-    mocks.auth.currentUser = {uid: 'mia', email: 'mia@retro.org.invalid', getIdTokenResult: () => Promise.resolve({issuedAtTime: new Date(SERVER_TIME).toUTCString()})};
+    mocks.auth.currentUser = {uid: 'mia', email: 'mia@retro.example.com', getIdTokenResult: () => Promise.resolve({issuedAtTime: new Date(SERVER_TIME).toUTCString()})};
     mocks.getUser.mockResolvedValue(profile);
 });
 
@@ -42,7 +42,7 @@ describe('sendSupportMessage', () => {
         expect(mocks.getUser).toHaveBeenCalledWith('mia');
         // The rules take only this id, so a phone with a wrong clock must not decide it.
         expect(mocks.setDoc).toHaveBeenCalledExactlyOnceWith(`supportMessages/mia_${SERVER_TIME / 300_000}`, {
-            ...input, senderId: 'mia', senderName: 'Mia Member', account: 'mia@retro.org.invalid', role: 'hostess', organizationId: 'org-1', status: 'new',
+            ...input, senderId: 'mia', senderName: 'Mia Member', account: 'mia@retro.example.com', role: 'hostess', organizationId: 'org-1', status: 'new',
             createdAt: 'now',
         });
     });
@@ -52,7 +52,7 @@ describe('sendSupportMessage', () => {
         await sendSupportMessage({...input, venueName: '', page: 'p'.repeat(400)});
 
         expect(mocks.setDoc.mock.calls[0]![1]).toMatchObject({
-            senderName: 'mia@retro.org.invalid', venueName: null, page: 'p'.repeat(300), organizationId: null,
+            senderName: 'mia@retro.example.com', venueName: null, page: 'p'.repeat(300), organizationId: null,
         });
     });
 

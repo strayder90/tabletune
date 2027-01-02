@@ -157,7 +157,7 @@ describe('the table of a booking that was just saved', () => {
         const {save} = db().colleague;
         const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 
-        save('organizations/org', {name: 'Group', slug: 'group', status: 'active', ownerId: 'olga', plan: 'pro'});
+        save('organizations/org', {name: 'Group', status: 'active', ownerId: 'olga', plan: 'pro'});
         save('users/olga', {uid: 'olga', organizationId: 'org', firstName: 'Olga', lastName: 'Owner', email: 'olga@tabletune.test', role: 'venue_owner', venueIds: ['venue'], isActive: true});
         save('venues/venue', {organizationId: 'org', name: 'Venue', type: 'restaurant', ownerId: 'olga', active: true, dayToDayBusiness: true, timeZone: 'UTC',
             serviceHours: Object.fromEntries(days.map((day) => [day, [{opens: '08:00', closes: '23:00'}]]))});

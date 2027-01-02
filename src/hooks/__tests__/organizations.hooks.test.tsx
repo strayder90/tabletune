@@ -2,7 +2,7 @@ import {act, renderHook, waitFor} from '@testing-library/react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {createTestContext, createWrapper} from '@/hooks/__tests__/testUtils';
-import {useCancelDeletion, useOrganization, useRequestDeletion, useRequestPlan, useStartTrial, useTeamLoginDomain, useTrialDaysLeft} from '@/hooks/organizations.hooks';
+import {useCancelDeletion, useOrganization, useRequestDeletion, useRequestPlan, useStartTrial, useTrialDaysLeft} from '@/hooks/organizations.hooks';
 import {FirestoreServiceError} from '@/services/errors';
 import type {AppUser, Organization} from '@/types/firestore';
 
@@ -31,7 +31,6 @@ vi.mock('@redux/hooks', () => ({useAppSelector: () => ({uid: 'owner-1'})}));
 const mockOrganization: Organization = {
     id: 'org-1',
     name: 'Luminus Group',
-    slug: 'luminus',
     status: 'active',
     ownerId: 'owner-1',
     createdBy: 'owner-1',
@@ -140,29 +139,6 @@ describe('useOrganization', () => {
         await waitFor(() => {
             expect(queryClient.getQueryState(['organizations', 'org-1'])?.status).toBe('success');
         });
-    });
-});
-
-describe('useTeamLoginDomain', () => {
-    beforeEach(refuseToListen);
-
-    test.each([
-        ['the short name of the organization', {...mockOrganization, slug: 'retro'}, 'retro.org'],
-        ['the shared ending when the organization has no record yet', null, 'luminus.org'],
-    ])('gives %s', async (_what, organization, loginDomain) => {
-        organizationServiceMocks.getOrganizationMock.mockResolvedValue(organization);
-        const {result} = renderHook(() => useTeamLoginDomain('org-1'), {wrapper: createWrapper()});
-
-        // Until the answer is there, nobody may get a login with a guessed ending.
-        expect(result.current).toEqual({loginDomain: undefined, loginDomainError: false});
-        await waitFor(() => expect(result.current).toEqual({loginDomain, loginDomainError: false}));
-    });
-
-    test('does not fall back to the shared ending when the organization cannot be read', async () => {
-        organizationServiceMocks.getOrganizationMock.mockRejectedValue(new FirestoreServiceError('firestore/unavailable', 'Offline'));
-        const {result} = renderHook(() => useTeamLoginDomain('org-1'), {wrapper: createWrapper()});
-
-        await waitFor(() => expect(result.current).toEqual({loginDomain: undefined, loginDomainError: true}));
     });
 });
 

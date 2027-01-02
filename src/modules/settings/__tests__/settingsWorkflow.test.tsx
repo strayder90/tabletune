@@ -55,8 +55,8 @@ describe('the own profile', () => {
 
     test('can be changed by a team member without any other right', async () => {
         savePerson(db(), 'sam', 'staff');
-        logins().addLogin('sam@group.org.invalid', {uid: 'sam', password: 'old-password'});
-        logins().remember('sam@group.org.invalid');
+        logins().addLogin('sam@example.com', {uid: 'sam', password: 'old-password'});
+        logins().remember('sam@example.com');
         app = await openApp('/admin/settings/account', {withSession: true});
         type(/Last name/, 'Kos');
         await press('Save');

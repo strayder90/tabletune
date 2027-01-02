@@ -7,8 +7,8 @@ import ErrorBanner from '@modules/app/components/ErrorBanner';
 
 interface AccountOffScreenProps {
     /**
-     * `removed` was deleted, so nobody can turn it on again. `notApproved` never belonged to an organization. `ended` and
-     * `paused` stop the whole team, and are for everybody but the main owner.
+     * `noProfile` was deleted, so nobody can turn it on again, or never belonged to an organization. `ended` and `paused` stop
+     * the whole team, and are for everybody but the main owner.
      */
     reason?: keyof typeof TEXTS;
 }
@@ -18,13 +18,9 @@ const TEXTS = {
         title: 'Your account is turned off',
         description: 'Ask the owner or a manager of your venue to turn it on again.',
     },
-    removed: {
-        title: 'Your account was removed',
-        description: 'You no longer have access to this venue. If this is a mistake, its owner can add you again with a new email address.',
-    },
-    notApproved: {
-        title: 'Your account is not ready yet',
-        description: 'No organization belongs to this login. Send us your request on our website, and we will email you when you can start.',
+    noProfile: {
+        title: 'Your account has no access',
+        description: 'This login belongs to no venue. If you work in one, your account was removed: ask its owner. If you are new, send us your request on our website, and we will email you when you can start.',
     },
     ended: {
         title: 'The free trial has ended',

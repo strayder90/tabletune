@@ -23,7 +23,7 @@ The active external surface is Firebase Auth, Firestore, and Hosting, plus the G
 `src/firebase/firebase.ts` (`app`, `auth`, `db`) initializes only the app, Auth, and Firestore. `src/services/users.ts` (`createUserAccount`) calls the Identity Toolkit REST endpoint to create staff accounts without hijacking the admin session. Migration scripts under `scripts/` use `firebase-admin` directly and run manually. See [firebase configuration](firebase-configuration.md) and [infrastructure overview](infrastructure-overview.md).
 
 ## Implementation Details
-- `src/services/users.ts` uses a public API key with the Identity Toolkit REST endpoint for account creation, then writes the Firestore user document; this avoids the admin-session issue of client-side `createUserWithEmailAndPassword`.
+- `src/services/users.ts` uses a public API key with the Identity Toolkit REST endpoint for account creation, then writes the Firestore user document and has Firebase send the password email; this avoids the admin-session issue of client-side `createUserWithEmailAndPassword`.
 - `npm run test:rules` runs four emulator suites via `@firebase/rules-unit-testing` and `firebase-tools` against project `demo-tabletune`.
 - `measurementId` is configured in `src/firebase/config.ts` (`firebaseConfig`), but no Analytics/Messaging SDK initialization was found.
 - Error normalization is local (`src/services/errors.ts` `FirestoreServiceError`, `GlobalErrorModal`, `src/utils/errors/`); no remote telemetry sink exists.
