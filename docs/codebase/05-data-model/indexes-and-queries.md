@@ -6,7 +6,7 @@ This page records composite-index coverage and the query-key conventions used fo
 
 ## Overview
 
-`.config/firebase/firestore.indexes.json` declares 35 composite indexes, and exempts `reservationTableLocks.entries` from indexing because nothing queries it. Reads are cached by TanStack Query under hierarchical keys from `src/hooks/queryKeys.ts`, so mutations invalidate a precise subtree.
+`.config/firebase/firestore.indexes.json` declares 35 composite indexes, and exempts large fields that nothing queries from indexing, such as `reservationTableLocks.entries` and the two maps of `payments/~summary`. Reads are cached by TanStack Query under hierarchical keys from `src/hooks/queryKeys.ts`, so mutations invalidate a precise subtree.
 
 | Collection group | Index count |
 |---|---|

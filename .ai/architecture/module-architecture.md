@@ -71,7 +71,7 @@ directly). The dashboard's `EventFloorPreview` reuses the same helpers for its r
 ## Current Modules
 
 ### `administration`
-- Page: `AdministrationPage` (`/administration/requests`, `/administration/customers`, `/administration/support` and their dialog routes), `super_admin` only
+- Page: `AdministrationPage` (`/administration/overview`, `/administration/requests`, `/administration/customers`, `/administration/support` and their dialog routes), `super_admin` only
 - See `docs/pages/administration.md`
 
 ### `app/` (shared infrastructure)

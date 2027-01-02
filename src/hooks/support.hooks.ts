@@ -47,14 +47,15 @@ export function useSupportMessage(messageId: string | undefined): UseQueryResult
 
 /** How many messages of each topic are new. Follows only the latest message, because following all of them would read all of them. */
 export function useNewSupportCounts(): UseQueryResult<Record<SupportTopic, number>, FirestoreServiceError> {
-    const {data: latestId} = useLiveQuery({
+    const {data: latestId, isError} = useLiveQuery({
         queryKey: supportMessageKeys.latest, read: getLatestSupportMessageId, watch: watchLatestSupportMessageId, enabled: true, meta,
     });
 
     return useQuery<Record<SupportTopic, number>, FirestoreServiceError>({
         queryKey: supportMessageKeys.counts(latestId ?? null),
         queryFn: countNewSupportMessages,
-        enabled: latestId !== undefined,
+        // Without the latest message it is still worth a try, and if that fails too, the page can say so instead of waiting forever.
+        enabled: latestId !== undefined || isError,
         placeholderData: keepPreviousData,
         // Something may have been answered on another device, and counting is cheap.
         staleTime: 0,

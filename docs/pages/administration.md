@@ -1,20 +1,96 @@
 # Page: Administration
 
-TableTune's own page: approve registration requests, decide how long each customer has access, write down who paid,
+TableTune's own page: see how the business is doing, approve registration requests, decide how long each customer has access, write down who paid,
 delete customers, and read support messages.
 
 | Property | Value |
 |---|---|
 | **Who** | Role `super_admin` only (`AdministrationGuard`); owners are redirected to `/dashboard` |
-| **Routes** | `/administration` (redirects to requests), `/administration/requests`, `/administration/requests/:requestId/approve`, `/administration/requests/:organizationId/plan`, `/administration/customers`, `/administration/customers/:customerId/details`, `/administration/support`, `/administration/support/:messageId/details` |
+| **Routes** | `/administration` (redirects to the overview), `/administration/overview`, `/administration/overview/payments`, `/administration/overview/customers/:customerId/details`, `/administration/requests`, `/administration/requests/:requestId/approve`, `/administration/requests/:organizationId/plan`, `/administration/customers`, `/administration/customers/:customerId/details`, `/administration/support`, `/administration/support/:messageId/details` |
 | **Module** | `src/modules/administration/` |
 
-`super_admin` is sent here after login (`VenueAccessGate`) and its navigation drawer lists only Requests, Customers and Support.
-On a phone these three stand with **Menu** in the bar at the bottom (`BottomBar`, with a home icon for Requests) in place of
-the tabs, and the title names the open page.
+`super_admin` is sent here after login (`VenueAccessGate`) and its navigation drawer lists only Overview, Requests, Customers and Support.
+On a phone these four stand with **Menu** in the bar at the bottom (`BottomBar`), and the title names the open page. Only the Overview
+shows the tabs there as well.
+
+Above the title stand the logo, the search for customers, the bell and the avatar (`AdministrationTopBar`). The bell lists the same
+lines as [Needs attention](#needs-attention) on every tab. The avatar opens the sidebar, so these pages have no burger icon.
 
 The account has no organization or venue and is made by hand in Firebase: an Auth user plus `users/{uid}` with role
 `super_admin`.
+
+## Overview
+
+Where Administration begins. It only shows and links; opening or using it writes nothing.
+
+### The four numbers
+
+| Card | What it counts | A click opens |
+|---|---|---|
+| Paying customers | On a plan, not paused, and the paid time goes on. Below it: how many are on a plan | `/administration/customers?access=active&payment=paid` |
+| Active trials | The free days run. A trial that nobody has logged in to yet does not count. Below it: how many end within 7 days | `/administration/customers?access=trial&started=yes` |
+| Payments received | The sum of all payments dated in the period, also of customers who were deleted since. Below it: the change against the same number of days before | `/administration/overview/payments`, every payment of the sum |
+| Paused accounts | Paused now. Below it: how many of them were paused in the period | `/administration/customers?access=paused` |
+
+Numbers about today do not change with the period; only payments, the chart and the small line of Paused accounts do. Money is added
+up in cents. A number that could not be loaded says **Not loaded** and can be tried again. It is never shown as zero.
+
+### Period
+
+Last 7, 30 (default), 90 days, 12 months, or a custom range. It stands in the address (`?period=90d`, or
+`?period=custom&from=2027-01-01&to=2027-01-31`) and comes back with the tab and after a reload. Days are those of the browser's time
+zone, and today counts (`utils/overviewPeriod.ts`).
+
+### Customer activity
+
+How many organizations were created and how many trials started since the first day of the period, added up day by day, or week by week when the period is longer than 92 days. Both come from
+the customers that exist today, so a deleted customer is missing from it. How many were paying or on trial **on an earlier day** is
+stored nowhere, so the chart does not claim to show that.
+
+### Needs attention
+
+New registrations, plan requests, deletion requests, pending welcome emails, trials that end within 7 days, new support messages and
+overdue payments. Only what has something waiting gets a line, and each line opens a list of exactly as many. "You're all caught up"
+appears only when everything was loaded.
+
+### Upcoming renewals
+
+The next 5 paying customers whose paid time ends within 30 days, soonest first. **Review** opens the details over the Overview.
+
+### What it reads
+
+| Data | How | Cost |
+|---|---|---|
+| Organizations, requests | The live lists that the other tabs use as well | One document each |
+| Support messages | The latest one, live, and a count by the database | 1 document and the counts |
+| Payments | `usePaymentSummary()`: the summary of all payments, live | 1 document |
+| Each payment, only in the window Payments received | `useAllPayments()`: one live question for the whole collection | One document for each customer who ever paid |
+
+Nothing is read per customer, and never an owner. Each part of the page loads, fails and is tried again on its own.
+
+**The summary of payments** is the document `payments/~summary`: until when each customer paid, and the cents that came in per quarter of
+an hour. In every time zone a day begins at a full quarter of an hour, so the sum of any days is exact. `recordPayment()` and
+`removePayment()` update it in the same transaction as the payment.
+
+- **It builds itself.** The first payment saved without a usable summary reads all payments once and writes it. No script is needed.
+- **It is checked on every read.** Summary and payment get the same `updatedAt`, so the summary is the last document that changed. If
+  another document is, somebody saved a payment without it, such as a tab with an older version of the app. Then nobody uses it, and the
+  next payment repairs it.
+- **Without it** the page adds up all payments itself, with the same function (`summarizePayments()`): unasked while at most 100
+  customers are on a plan (`MOST_READ_UNASKED`). Above that the cards say **Load payments**, and the overdue line and the renewals wait for
+  it too. It is always all payments or none: a part of them would look like a smaller sum.
+- **Limits.** It can't notice a payment that an old version saves in the same moment as a new one, or a document that is changed by hand in
+  Firebase without its `updatedAt`. Deleting `payments/~summary` makes the next payment build it anew.
+
+### Layout
+
+| Width | Numbers | Chart and Needs attention | Renewals |
+|---|---|---|---|
+| From 1,200 px | 4 in a row | Side by side, the chart about 63% | Table |
+| From 600 px | 2 by 2 | Side by side | Table |
+| Phone | 2 by 2 | Needs attention first, the chart below | Rows |
+
+The chart library loads only with the chart.
 
 ## Requests
 
@@ -70,6 +146,10 @@ The slug becomes the ending of the team's logins: with `retro`, the Staff page m
 ## Customers
 
 One entry per organization record, with search and status filters. An organization without a record does not appear.
+
+The address can hold more filters, which the Overview uses: `access`, `started=yes`, `payment`, `trialEnding=7`, `renewingWithin=30`,
+`welcome=pending` and `search`. Those that no card shows are named above the list and can be removed one by one. The Overview counts with
+the same functions (`utils/customerFilters.ts`), so a number and its list always agree. A filter about money uses the summary of payments.
 
 The page reads all organizations and requests, but owners and payments only for the 10 customers on screen and for the one in an open
 window (`useCustomerAccounts()`). A search finds organizations at once; for the names and emails of owners it reads all owners the
@@ -140,7 +220,9 @@ The form begins with the period the customer is on.
   (`getNextPaidUntil()`).
 - The details list every payment. A wrong one can be removed, after a question.
 - `payments/{organizationId}` holds all payments of one customer, so a customer costs one read. The same payment sent
-  twice is stored once.
+  twice is stored once. Each save also updates the [summary](#what-it-reads) of all payments.
+- Each new payment also stores the first name, last name and email that the owner has at that moment, next to the name of the
+  organization. Documents from before get them with their next payment. No page shows them.
 - If the payments can't be read, a warning says so and the rest of the page works.
 
 ## Delete a customer
@@ -156,7 +238,9 @@ anything meanwhile, then deletes in this order (`deleteOrganizationWithContents`
 
 The organization goes last: after a lost connection the customer is still listed, paused, and **Delete** can be repeated.
 
-**What stays:** the payments, readable only in Firebase, and the **logins**. An app can't delete the login of somebody else.
+**What stays:** the payments with the name and email of the owner, and the **logins**. The Overview still counts and lists these
+payments; the name and email are readable only in Firebase. An organization that wants those deleted too needs its `payments` document
+cleared of them there by hand. An app can't delete the login of somebody else.
 Without a profile such a login leads to "Your account was removed". To use the email again, delete the login in Firebase under
 Authentication.
 
@@ -193,11 +277,11 @@ write is listed in [Permissions](permissions.md#organizations-and-account-creati
 
 ## Tests
 
-`src/modules/administration/__tests__/`, `src/services/__tests__/registrationRequests.test.ts`,
+`src/modules/administration/__tests__/` (`administrationOverview.test.tsx` runs the whole app against a pretend database), `src/services/__tests__/registrationRequests.test.ts`,
 `src/services/__tests__/{cascadeDelete,payments}.emulator.test.ts`,
 `src/utils/__tests__/{organizationAccess,teamLogin}.test.ts`, `OrganizationLockGuard.test.tsx`,
 `OrganizationLockedPage.test.tsx`, `scripts/rules-tests/{organizations,organization-lock,support-messages}-rules.test.mjs`
-(`npm run test:rules`), `e2e/administration.spec.ts`, `e2e/trial.spec.ts` and `e2e/support.spec.ts`.
+(`npm run test:rules`), `e2e/administration-overview.spec.ts`, `e2e/administration.spec.ts`, `e2e/trial.spec.ts` and `e2e/support.spec.ts`.
 
 ## Before the first release
 

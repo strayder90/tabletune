@@ -91,6 +91,14 @@ export interface CustomerPayments {
     entries: Payment[];
 }
 
+/** What the payments of all customers come to, in one document, so that nobody has to read them all for it. */
+export interface PaymentSummary {
+    /** The end of the last paid period, by organization. Whoever is missing never paid. */
+    paidUntilByCustomer: Record<string, string>;
+    /** What came in, in cents, by quarters of an hour since 1970. */
+    centsByQuarter: Record<string, number>;
+}
+
 /** Somebody who asked for an account with the form on the website. */
 export interface RegistrationRequest {
     id: string;

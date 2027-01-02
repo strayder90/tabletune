@@ -192,7 +192,7 @@ test('an open menu still does what it says after a colleague put the same floor 
     expect(await restaurant.stored('floorMaps')).toEqual([expect.objectContaining({activeMap: false})]);
 });
 
-test('a save that is refused because the right was taken away stores nothing and keeps what was typed', async ({page, secondDevice: owner, restaurant}) => {
+test('a booking after the right was taken away stores nothing, and the person is told', async ({page, secondDevice: owner, restaurant}) => {
     const hostess = await restaurant.addMember({kind: 'hostess'});
 
     await signInMember(page, hostess);
@@ -208,8 +208,14 @@ test('a save that is refused because the right was taken away stores nothing and
     await person.getByRole('button', {name: 'Save'}).click();
     await expect(person).toBeHidden();
 
-    await newBooking(page).getByRole('button', {name: 'Create'}).click();
-    await expect(page.getByRole('alertdialog', {name: 'You don’t have access'}).or(newBooking(page).getByRole('alert')).first()).toBeVisible();
+    const create = newBooking(page).getByRole('button', {name: 'Create'});
+    const told = page.getByText('You don’t have access').first();
+
+    // Either the save is refused, or the page hears of it first and takes the form away, even while somebody presses the button.
+    await expect(create.or(told).first()).toBeVisible();
+
+    if (await create.isVisible()) await create.click({timeout: 5_000}).catch(() => undefined);
+    await expect(told).toBeVisible();
     await expect(page.getByText('Reservation created.')).toHaveCount(0);
     expect(await restaurant.stored('reservations')).toEqual([]);
     expect(await restaurant.stored('guestProfiles')).toEqual([]);

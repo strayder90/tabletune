@@ -53,7 +53,7 @@ across mobile and desktop.
 
 ## Sections
 
-`super_admin` sees one section instead, Administration with **Requests** and **Customers**, and no Contact Support. See
+`super_admin` sees one section instead, Administration with **Overview**, **Requests**, **Customers** and **Support**, and no Contact Support. See
 [Administration](administration.md). The sections below are for everyone else.
 
 ### 1. Dashboard

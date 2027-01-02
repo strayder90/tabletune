@@ -196,7 +196,10 @@ export const RoutesConfig: RouteObject[] = [
                             {
                                 element: <DashboardLayout hasOwnBottomBar />,
                                 children: [
-                                    {path: 'administration', element: <Navigate to='/administration/requests' replace />},
+                                    {path: 'administration', element: <Navigate to='/administration/overview' replace />},
+                                    {path: 'administration/overview', element: <AdministrationPage tab='overview' />},
+                                    {path: 'administration/overview/payments', element: <AdministrationPage tab='overview' />},
+                                    {path: 'administration/overview/customers/:customerId/details', element: <AdministrationPage tab='overview' />},
                                     {path: 'administration/requests', element: <AdministrationPage tab='requests' />},
                                     {path: 'administration/requests/:requestId/approve', element: <AdministrationPage tab='requests' />},
                                     {path: 'administration/requests/:organizationId/plan', element: <AdministrationPage tab='requests' />},

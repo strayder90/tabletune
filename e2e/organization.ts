@@ -4,8 +4,9 @@ import {getApps, initializeApp} from 'firebase-admin/app';
 import {getAuth} from 'firebase-admin/auth';
 import {getFirestore, Timestamp, type DocumentData, type DocumentReference, type Query} from 'firebase-admin/firestore';
 
-import type {CrudPermissionMap, CapabilityMap, EventStatus, PlanId, ReservationStatus, RoleKind, TableShape} from '@/types/firestore';
+import type {CrudPermissionMap, CapabilityMap, EventStatus, Payment, PlanId, ReservationStatus, RoleKind, SupportTopic, TableShape} from '@/types/firestore';
 import {DEFAULT_ROLE_KIND_LABELS, DEFAULT_ROLE_KINDS, DEFAULT_ROLE_MASK_BY_KIND, defaultRoleDocId} from '@modules/permissions/constants/roleCatalog';
+import {summarizePayments} from '@/utils/paymentSummary';
 import {toStoredLogin} from '@/utils/teamLogin';
 
 const PROJECT = 'demo-tabletune';
@@ -282,6 +283,23 @@ export async function openRestaurant({isNew = false} = {}): Promise<Restaurant> 
     };
 }
 
+/** Every date in days from now, so that no test depends on the calendar. */
+export interface CustomerOptions {
+    createdIn?: number;
+    /** When the owner logged in first. Without it the free days have not begun. */
+    trialStartedIn?: number;
+    /** On this plan, without an end date. */
+    plan?: PlanId;
+    pausedIn?: number;
+    asksForPlan?: PlanId;
+    asksForDeletion?: boolean;
+    /** The welcome message went out, unless this is `false`. */
+    isWelcomed?: boolean;
+    payments?: {paidIn: number; paidUntil: number; amount: number; months?: number}[];
+}
+
+const inDays = (days: number) => Timestamp.fromMillis(Date.now() + days * 24 * HOUR);
+
 /** The one who runs TableTune, and what reaches them from the outside. */
 export interface Admin extends Account {
     /** Sends the form on the website. */
@@ -292,6 +310,14 @@ export interface Admin extends Account {
     addStranger: () => Promise<Account>;
     /** The organization with this name, read past the app and its security rules. */
     organization: (name: string) => Promise<DocumentData | undefined>;
+    /** A customer without a login or a venue, for the lists and numbers of Administration. Returns its id. */
+    addCustomer: (name: string, options?: CustomerOptions) => Promise<string>;
+    /** Writes the summary of all payments that the app makes with the first payment. From then on the app keeps it up to date. */
+    addPaymentSummary: () => Promise<void>;
+    /** Writes what "Send a message" writes. */
+    addSupportMessage: (text: string, topic?: SupportTopic) => Promise<void>;
+    /** Every record of this admin that the Overview counts, as the database holds it. */
+    records: () => Promise<Record<string, DocumentData[]>>;
     /** Writes what the app of an owner writes on choosing a plan. */
     choosePlan: (organizationId: string, plan: PlanId) => Promise<void>;
     close: () => Promise<void>;
@@ -302,6 +328,9 @@ export async function openAdmin(): Promise<Admin> {
     const email = `${id}@tabletune.test`;
     const accounts = [id];
     const requests: string[] = [];
+    const messages: DocumentReference[] = [];
+    const paymentSummary = db.doc(`payments/~summary-${id}`);
+    const ownCustomers = async () => (await db.collection('organizations').where('createdBy', '==', id).get()).docs;
     const authUrl = `http://${process.env['FIREBASE_AUTH_EMULATOR_HOST']}`;
     const addAccount = async (uid: string): Promise<Account> => {
         await auth.createUser({uid, email: `${uid}@tabletune.test`, password: PASSWORD, emailVerified: true});
@@ -322,7 +351,7 @@ export async function openAdmin(): Promise<Admin> {
 
             requests.push(requestId);
             await db.doc(`registrationRequests/${requestId}`).set({firstName: 'Elena', lastName: 'Rossi', email: owner, organization, status: 'pending',
-                environment: 'staging', createdAt: Timestamp.now()});
+                environment: 'staging', createdAt: Timestamp.now(), seededBy: id});
 
             return {email: owner};
         },
@@ -354,18 +383,66 @@ export async function openAdmin(): Promise<Admin> {
             return found && {id: found.id, ...found.data()};
         },
 
+        addCustomer: async (name, {createdIn = -60, trialStartedIn, plan, pausedIn, asksForPlan, asksForDeletion = false, isWelcomed = true, payments = []} = {}) => {
+            const customerId = `customer-${randomUUID()}`;
+            const batch = db.batch();
+
+            batch.set(db.doc(`organizations/${customerId}`), {name, slug: `${name.toLowerCase().replaceAll(' ', '-')}-${customerId.slice(-6)}`, ownerId: customerId,
+                status: plan ? 'active' : 'trial', plan: plan ?? null, trialDays: 30, trialStartedAt: trialStartedIn === undefined ? null : inDays(trialStartedIn),
+                pausedAt: pausedIn === undefined ? null : inDays(pausedIn), requestedPlan: asksForPlan ?? null, planRequestedAt: asksForPlan ? Timestamp.now() : null,
+                deletionRequestedAt: asksForDeletion ? Timestamp.now() : null, requestedAt: null, welcomeSentAt: isWelcomed ? inDays(createdIn) : null,
+                createdBy: id, createdAt: inDays(createdIn), updatedAt: Timestamp.now()});
+            batch.set(db.doc(`users/${customerId}`), {uid: customerId, organizationId: customerId, firstName: 'Olga', lastName: 'Owner', email: `${customerId}@tabletune.test`,
+                phoneNumber: null, role: 'venue_owner', venueIds: [], isActive: true, createdBy: null, updatedBy: null, createdAt: inDays(createdIn), updatedAt: Timestamp.now()});
+
+            if (payments.length > 0) {
+                batch.set(db.doc(`payments/${customerId}`), {organizationName: name, seededBy: id, updatedAt: Timestamp.now(),
+                    entries: payments.map(({paidIn, paidUntil, amount, months = 1}) => ({id: randomUUID(), plan: plan ?? null, amount, months,
+                        paidAt: inDays(paidIn), paidUntil: inDays(paidUntil), note: null}))});
+            }
+            await batch.commit();
+
+            return customerId;
+        },
+
+        addPaymentSummary: async () => {
+            const stored = (await db.collection('payments').where('seededBy', '==', id).get()).docs;
+            const toText = (time: Timestamp) => time.toDate().toISOString();
+            const {paidUntilByCustomer, centsByQuarter} = summarizePayments(stored.map((doc) => ({id: doc.id, organizationName: '',
+                entries: (doc.get('entries') as DocumentData[]).map((entry) => ({...entry, paidAt: toText(entry['paidAt']), paidUntil: toText(entry['paidUntil'])}) as Payment)})));
+
+            await paymentSummary.set({centsByQuarter, updatedAt: Timestamp.now(), seededBy: id,
+                paidUntilByCustomer: Object.fromEntries(Object.entries(paidUntilByCustomer).map(([customer, time]) => [customer, Timestamp.fromDate(new Date(time))]))});
+        },
+
+        addSupportMessage: async (text, topic = 'question') => {
+            const message = db.collection('supportMessages').doc();
+
+            messages.push(message);
+            await message.set({topic, text, contact: 'guest@tabletune.test', senderId: id, senderName: 'Olga Owner', account: email, role: 'venue_owner', organizationId: null,
+                venueName: null, page: '/dashboard', device: 'Test', appVersion: null, status: 'new', createdAt: Timestamp.now(), seededBy: id});
+        },
+
+        records: async () => Object.fromEntries(await Promise.all(Object.entries({
+            organizations: 'createdBy', payments: 'seededBy', registrationRequests: 'seededBy', supportMessages: 'seededBy',
+        }).map(async ([collection, field]) => [collection,
+            (await db.collection(collection).where(field, '==', id).get()).docs.map((doc) => ({id: doc.id, ...doc.data()}))] as const))),
+
         choosePlan: async (organizationId, plan) => {
             await db.doc(`organizations/${organizationId}`).update({requestedPlan: plan, planRequestedAt: Timestamp.now()});
         },
 
         close: async () => {
-            const customers = (await db.collection('organizations').where('createdBy', '==', id).get()).docs;
+            const customers = await ownCustomers();
             const theirs = await Promise.all(customers.flatMap((customer) => ['users', 'roles', 'venues'].map(async (collection) =>
                 (await db.collection(collection).where('organizationId', '==', customer.id).get()).docs)));
 
-            await deleteAll([...[...customers, ...theirs.flat()].map((doc) => doc.ref),
+            await deleteAll([...[...customers, ...theirs.flat()].map((doc) => doc.ref), ...messages, paymentSummary, ...customers.map((customer) => db.doc(`payments/${customer.id}`)),
                 ...requests.map((requestId) => db.doc(`registrationRequests/${requestId}`)), db.doc(`users/${id}`)]);
-            await auth.deleteUsers([...accounts, ...customers.map((customer) => customer.id)]);
+            const logins = [...accounts, ...customers.map((customer) => customer.id)];
+
+            // Firebase takes a thousand at once.
+            for (let from = 0; from < logins.length; from += 1000) await auth.deleteUsers(logins.slice(from, from + 1000));
         },
     };
 }

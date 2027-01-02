@@ -3,7 +3,7 @@ import type {AppUser, Organization, Payment} from '@/types/firestore';
 import type {OrganizationAccess} from '@/utils/organizationAccess';
 import type {ShownError} from '@utils/errors/types';
 
-export type AdministrationTab = 'requests' | 'customers' | 'support';
+export type AdministrationTab = 'overview' | 'requests' | 'customers' | 'support';
 
 /** What the admin can do with a customer. */
 export type CustomerAction = CustomerChange['kind'] | 'welcome';
@@ -28,8 +28,10 @@ export interface Customer {
     accessLabel: string;
     /** The plan, or the one that was asked for, such as "Pro requested". */
     planLabel: string;
-    /** `undefined` while the payments are not known. */
+    /** Each of them, `undefined` while they are not read. The list needs only `paidUntil`. */
     payments: readonly Payment[] | undefined;
+    /** The end of the time they paid for, `null` without a payment and `undefined` while that is not known. */
+    paidUntil: string | null | undefined;
     paymentStatus: PaymentStatus | null;
 }
 

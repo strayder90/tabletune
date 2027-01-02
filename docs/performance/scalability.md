@@ -73,6 +73,18 @@ Administration, middle value on a computer:
 
 The first search of a visit also loads all owners, once. A click in the moment they arrive waits for them: with 2,000 customers up to 0.2 s.
 
+The Overview, measured on 1 January 2027. The [summary of payments](../pages/administration.md#what-it-reads) costs 1 document, however many customers there are:
+
+| Customers | 10 | 50 | 200 | 1,000 |
+|---|---|---|---|---|
+| Open the Overview | 0.18 s | 0.19 s | 0.21 s | 0.29 s |
+| Documents | 13 | 53 | 203 | 1,003 |
+| Listeners | 4 | 4 | 4 | 4 |
+| List every payment in its window | 74 ms | 107 ms | 122 ms | 0.26 s |
+
+Every saved payment changes the one summary. When five administrators save in the same moment, one after another gets through: 0.7 s in
+the middle, 3.7 s at most, 110 saves without an error.
+
 ## A team of 80
 
 | 80 people with 200 reservations in their venue | Middle value | |

@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 
+import {openAdministration, tab} from './overview';
 import {expect, signInMember, submitLogin, test} from './restaurant';
 
 /** No other test has an organization with this name. */
@@ -9,9 +10,7 @@ test('an approved organization gets a login, and its owner starts with setting u
     const name = uniqueName('Bella Vista');
     const slug = name.toLowerCase().replaceAll(' ', '-');
 
-    await page.goto('/');
-    await submitLogin(page, admin.email, admin.password);
-    await page.waitForURL('**/administration/requests');
+    await openAdministration(page, admin, 'Requests');
 
     // It appears without a reload.
     const {email} = await admin.requestAccount(name);
@@ -35,7 +34,7 @@ test('an approved organization gets a login, and its owner starts with setting u
 
     // Making the account for somebody else did not log the admin out.
     await page.reload();
-    await page.getByRole('button', {name: 'Customers'}).click();
+    await tab(page, 'Customers').click();
     await page.getByPlaceholder('Search for organizations or owners').fill(name);
     const row = page.getByRole('row', {name: new RegExp(name)});
 
@@ -83,8 +82,7 @@ test('an approved owner gets the password email also while Firebase refuses the 
 
         return route.fulfill({status: 400, json: {error: {code: 400, message: 'UNAUTHORIZED_DOMAIN : Domain not allowlisted by project'}}});
     });
-    await page.goto('/');
-    await submitLogin(page, admin.email, admin.password);
+    await openAdministration(page, admin, 'Requests');
     await page.getByRole('button', {name: `Approve ${name}`}).click();
     await page.getByRole('dialog').getByRole('button', {name: 'Approve', exact: true}).click();
     await expect(page.getByText(`${name} is approved. The password email is on its way.`)).toBeVisible();
@@ -93,18 +91,19 @@ test('an approved owner gets the password email also while Firebase refuses the 
     await admin.choosePassword(email);
 });
 
-test('on a phone, the bar at the bottom leads to requests, customers, support and the menu', async ({page, admin}) => {
+test('on a phone, the bar at the bottom leads to the overview, requests, customers, support and the menu', async ({page, admin}) => {
     await page.setViewportSize({width: 320, height: 700});
-    await page.goto('/');
-    await submitLogin(page, admin.email, admin.password);
+    await openAdministration(page, admin, 'Requests');
+    // The tabs under the title have the same names.
+    const bar = page.locator('.MuiBottomNavigation-root');
     const heading = (name: string) => page.getByRole('heading', {name, exact: true, level: 4});
 
-    for (const name of ['Customers', 'Support', 'Requests']) {
-        const entry = page.getByRole('button', {name: new RegExp(`^${name}(, \\d+ open)?$`)});
+    for (const [name, title] of [['Customers', 'Customers'], ['Overview', 'Administration'], ['Support', 'Support'], ['Requests', 'Requests']] as const) {
+        const entry = bar.getByRole('button', {name: new RegExp(`^${name}(, \\d+ open)?$`)});
 
         await entry.click();
         await page.waitForURL(`**/administration/${name.toLowerCase()}`);
-        await expect(heading(name)).toBeVisible();
+        await expect(heading(title)).toBeVisible();
         await expect(entry).toHaveClass(/Mui-selected/);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     }
@@ -121,8 +120,7 @@ test('on a phone, cancel keeps a signup pending and declining removes only that 
     const other = uniqueName('Terrace');
     await admin.requestAccount(name);
     await admin.requestAccount(other);
-    await page.goto('/');
-    await submitLogin(page, admin.email, admin.password);
+    await openAdministration(page, admin, 'Requests');
 
     const decline = page.getByRole('button', {name: `Decline ${name}`});
     const dialog = page.getByRole('dialog', {name: `Decline ${name}?`});
@@ -155,8 +153,7 @@ test('the admin activates a chosen plan, pauses the organization and turns it on
     const name = uniqueName('Retro');
 
     await admin.requestAccount(name);
-    await page.goto('/');
-    await submitLogin(page, admin.email, admin.password);
+    await openAdministration(page, admin, 'Requests');
     await page.getByRole('button', {name: `Approve ${name}`}).click();
     await page.getByRole('dialog').getByRole('button', {name: 'Approve', exact: true}).click();
     await expect(page.getByText(`${name} is approved. The password email is on its way.`)).toBeVisible();
@@ -186,7 +183,7 @@ test('the admin activates a chosen plan, pauses the organization and turns it on
     await activation.getByRole('button', {name: 'Activate plan'}).click();
     await expect(page.getByRole('button', {name: `Activate ${name}`})).toBeHidden();
 
-    await page.getByRole('button', {name: 'Customers'}).click();
+    await tab(page, 'Customers').click();
     await page.getByPlaceholder('Search for organizations or owners').fill(name);
     const row = page.getByRole('row', {name: new RegExp(name)});
 
@@ -202,10 +199,7 @@ test('the admin activates a chosen plan, pauses the organization and turns it on
 });
 
 test('the admin writes down a payment and takes a wrong one back', async ({page, admin, restaurant}) => {
-    await page.goto('/');
-    await submitLogin(page, admin.email, admin.password);
-    await page.waitForURL('**/administration/requests');
-    await page.getByRole('button', {name: 'Customers'}).click();
+    await openAdministration(page, admin, 'Customers');
     await page.getByPlaceholder('Search for organizations or owners').fill(restaurant.groupName);
     const row = page.getByRole('row').filter({hasText: restaurant.groupName});
 
@@ -244,9 +238,7 @@ test('the admin writes down a payment and takes a wrong one back', async ({page,
 
 test('the buttons of a customer fit in one row, with Close wherever there is room', async ({page, admin, restaurant}) => {
     await restaurant.onTrial(10);
-    await page.goto('/');
-    await submitLogin(page, admin.email, admin.password);
-    await page.waitForURL('**/administration/requests');
+    await openAdministration(page, admin, 'Requests');
     await page.goto(`/administration/customers/${restaurant.organizationId}/details`);
     const details = page.getByRole('dialog', {name: restaurant.groupName});
     const names = ['Pause', 'Close', 'Extend trial', 'Activate plan'];
@@ -279,10 +271,7 @@ test('a deleted customer is gone with the whole team, and another customer notic
     await signInMember(theirs, hostess);
     await expect(theirs.getByRole('heading', {name: 'Overview'})).toBeVisible();
 
-    await page.goto('/');
-    await submitLogin(page, admin.email, admin.password);
-    await page.waitForURL('**/administration/requests');
-    await page.getByRole('button', {name: 'Customers'}).click();
+    await openAdministration(page, admin, 'Customers');
     await page.getByPlaceholder('Search for organizations or owners').fill(restaurant.groupName);
     await page.getByRole('button', {name: `Actions for ${restaurant.groupName}`}).click();
     await page.getByRole('menuitem', {name: 'Delete'}).click();

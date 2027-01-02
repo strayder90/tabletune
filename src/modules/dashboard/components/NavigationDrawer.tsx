@@ -107,6 +107,7 @@ const ADMIN_SECTIONS: NavSection[] = [
         id: 'administration',
         title: 'Administration',
         items: [
+            {label: 'Overview', path: '/administration/overview'},
             {label: 'Requests', path: '/administration/requests'},
             {label: 'Customers', path: '/administration/customers'},
             {label: 'Support', path: '/administration/support'},
@@ -124,6 +125,7 @@ function getIconForNavItem(item: NavItem): React.JSX.Element {
         case '/floor-maps':
             return <LayersIcon />;
         case '/dashboard':
+        case '/administration/overview':
             return <DashboardIcon />;
         case '/operations/events':
             return <EventIcon />;

@@ -47,7 +47,7 @@ Per-collection detail:
 | `activity_logs` | Log id, filtered by venue or organization | Append-only; `update: false` in rules |
 | `registrationRequests` | Random UUID | Created by the `tabletune-website` repository; read and answered here by super admins |
 | `supportMessages` | `{senderId}_{period}`, which allows one message every 5 minutes | Created by every signed-in person; read and answered by super admins |
-| `payments` | Organization id | One document per customer with all payments; super admins only |
+| `payments` | Organization id | One document per customer with all payments, and `~summary` with what they come to; super admins only |
 
 `operations_feed` is referenced only by indexes in `.config/firebase/firestore.indexes.json` and is Planned.
 

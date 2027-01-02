@@ -1,3 +1,4 @@
+import {openAdministration} from './overview';
 import {expect, openMenu, signIn, signInMember, submitLogin, test} from './restaurant';
 
 const NEW_PASSWORD = 'another-long-one-2';
@@ -95,8 +96,7 @@ test('the owner asks for the deletion of the organization, TableTune sees it, an
     await page.reload();
     await expect(card.getByText('Your reason: We close in May.')).toBeVisible();
 
-    await theirs.goto('/');
-    await submitLogin(theirs, admin.email, admin.password);
+    await openAdministration(theirs, admin, 'Requests');
     const request = theirs.getByRole('row', {name: new RegExp(restaurant.groupName)});
 
     await expect(request).toContainText('We close in May.');

@@ -2,7 +2,8 @@
 import {Timestamp} from 'firebase/firestore';
 
 type Data = Record<string, unknown>;
-type Filter = {kind: 'where'; field: string; op: string; value: unknown} | {kind: 'startAfter'; id: string} | {kind: 'orderBy' | 'limit'};
+type Filter = {kind: 'where'; field: string; op: string; value: unknown} | {kind: 'startAfter'; id: string}
+    | {kind: 'orderBy'; field: string; direction: 'asc' | 'desc'} | {kind: 'limit'; most: number};
 
 interface Reference {
     path: string;
@@ -98,15 +99,31 @@ export function createFakeFirestore() {
             return data ? [{id: target.id, data}] : [];
         }
 
+        const orders = target.filters.filter((filter) => filter.kind === 'orderBy');
+        const most = target.filters.find((filter) => filter.kind === 'limit')?.most;
         const range = target.filters.find((filter) => filter.kind === 'where' && ['>=', '<=', '<', '>'].includes(filter.op));
         const order = range && 'field' in range ? range.field : null;
         const after = target.filters.find((filter) => filter.kind === 'startAfter')?.id;
 
-        return [...stored].filter(([path]) => path.startsWith(`${target.collection}/`))
+        /** Like the real one: whoever lacks the field is left out, and equals stand in the order of their ids, in the same direction. */
+        const inOrder = (a: Stored, b: Stored): number => {
+            for (const {field, direction} of [...orders, {field: '__name__', direction: orders.at(-1)!.direction}]) {
+                const [left, right] = [a, b].map(({id, data}) => field === '__name__' ? id : plain(data[field])) as [string, string];
+
+                if (left !== right) return (left < right ? -1 : 1) * (direction === 'desc' ? -1 : 1);
+            }
+
+            return 0;
+        };
+        const found = [...stored].filter(([path]) => path.startsWith(`${target.collection}/`))
             .map(([path, data]) => ({id: path.split('/')[1]!, data}))
-            .filter((item) => matches(item, target))
-            .sort((a, b) => (order ? String(plain(a.data[order])).localeCompare(String(plain(b.data[order]))) : 0) || (a.id < b.id ? -1 : 1))
-            .filter((_item, index, all) => index > all.findIndex(({id}) => id === after));
+            .filter((item) => matches(item, target) && orders.every(({field}) => item.data[field] !== undefined));
+
+        if (orders.length) return found.sort(inOrder).slice(0, most);
+
+        return found.sort((a, b) => (order ? String(plain(a.data[order])).localeCompare(String(plain(b.data[order]))) : 0) || (a.id < b.id ? -1 : 1))
+            .filter((_item, index, all) => index > all.findIndex(({id}) => id === after))
+            .slice(0, most);
     }
 
     const documentOf = ({id, data}: Stored) => ({id, exists: () => true, data: () => ({...data}), metadata: {fromCache: false}});
@@ -254,8 +271,8 @@ export function createFakeFirestore() {
             collection, doc, getDoc, getDocs, getDocsFromServer: getDocs, runTransaction,
             query: (target: Question, ...filters: Filter[]): Question => ({...target, filters: [...target.filters, ...filters]}),
             where: (field: string, op: string, value: unknown): Filter => ({kind: 'where', field, op, value}),
-            orderBy: (): Filter => ({kind: 'orderBy'}),
-            limit: (): Filter => ({kind: 'limit'}),
+            orderBy: (field: string, direction: 'asc' | 'desc' = 'asc'): Filter => ({kind: 'orderBy', field, direction}),
+            limit: (most: number): Filter => ({kind: 'limit', most}),
             startAfter: (last: {id: string}): Filter => ({kind: 'startAfter', id: last.id}),
             documentId: () => '__name__',
             serverTimestamp: () => NOW,

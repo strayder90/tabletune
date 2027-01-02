@@ -23,7 +23,7 @@ vi.mock('@/hooks/administration.hooks', () => {
 
     return {
         usePendingRequests: () => ({data: []}), useOrganizations: () => ({data: [makeOrganization('Retro')]}), useOwners: () => ({data: []}),
-        useCustomerAccounts: () => accounts,
+        useCustomerAccounts: () => accounts, useAllPayments: () => ({data: []}), usePaymentSummary: () => ({data: null}),
         useApproveRequest: mutation, useDeclineRequest: mutation, useChangeCustomer: mutation,
     };
 });

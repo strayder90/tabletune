@@ -11,15 +11,15 @@ interface PaymentStatusLineProps {
 }
 
 /** Whether the customer has paid, and until or since when. Shows nothing for a customer who owes nothing. */
-function PaymentStatusLine({customer: {payments, paymentStatus}, stacked}: PaymentStatusLineProps) {
+function PaymentStatusLine({customer: {paidUntil, paymentStatus}, stacked}: PaymentStatusLineProps) {
     const {palette} = useTheme();
 
-    if (!payments || !paymentStatus) return null;
+    if (!paymentStatus) return null;
 
     return (
         <Stack direction={stacked ? 'column' : 'row'} sx={{display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'inherit', columnGap: 1, rowGap: 0.25}}>
             <StatusPill label={PAYMENT_LABELS[paymentStatus]} color={palette[PAYMENT_TONES[paymentStatus]].main} />
-            <Typography variant='body2' noWrap>{describePaymentStatus(paymentStatus, payments)}</Typography>
+            <Typography variant='body2' noWrap>{describePaymentStatus(paymentStatus, paidUntil)}</Typography>
         </Stack>
     );
 }

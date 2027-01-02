@@ -1,26 +1,32 @@
 import {useMemo, useState} from 'react';
-import {useNavigate, useParams} from 'react-router-dom';
-import {Box, useMediaQuery, useTheme} from '@mui/material';
+import {useLocation, useNavigate, useParams} from 'react-router-dom';
+import {Stack, useMediaQuery, useTheme} from '@mui/material';
 import ApartmentRounded from '@mui/icons-material/ApartmentRounded';
-import HomeIcon from '@mui/icons-material/Home';
+import DashboardOutlined from '@mui/icons-material/DashboardOutlined';
 import InboxOutlined from '@mui/icons-material/InboxOutlined';
 import MenuOutlined from '@mui/icons-material/MenuOutlined';
 import SupportAgentOutlined from '@mui/icons-material/SupportAgentOutlined';
 
+import AdministrationTopBar from '@modules/administration/components/AdministrationTopBar';
 import ApproveRequestDialog from '@modules/administration/components/ApproveRequestDialog';
 import CountBadge from '@modules/administration/components/CountBadge';
 import CustomerActionDialog from '@modules/administration/components/CustomerActionDialog';
 import CustomerDetailsDialog from '@modules/administration/components/CustomerDetailsDialog';
 import CustomersPanel from '@modules/administration/components/CustomersPanel';
+import OverviewPanel from '@modules/administration/components/OverviewPanel';
+import OverviewPeriodSelect from '@modules/administration/components/OverviewPeriodSelect';
+import PaymentsReceivedDialog from '@modules/administration/components/PaymentsReceivedDialog';
 import PlanRequestDetails from '@modules/administration/components/PlanRequestDetails';
 import RequestsPanel from '@modules/administration/components/RequestsPanel';
 import WelcomeMessageDialog from '@modules/administration/components/WelcomeMessageDialog';
 import WelcomeReminder from '@modules/administration/components/WelcomeReminder';
 import SupportPanel from '@modules/administration/components/SupportPanel';
 import type {ApproveRequestFormValues} from '@modules/administration/forms/approveRequestSchema';
+import {useAdministrationOverview} from '@modules/administration/hooks/useAdministrationOverview';
 import type {AdministrationTab, AskForAction, Customer, CustomerAction, WelcomeRecipient} from '@modules/administration/types';
 import {describeChange} from '@modules/administration/utils/customerActions';
 import {getDeletionRequests, getPlanRequests, needsWelcome, toCustomers} from '@modules/administration/utils/customers';
+import {getCustomersPath} from '@modules/administration/utils/customerFilters';
 import ConfirmDialog from '@modules/app/components/ConfirmDialog';
 import ErrorState from '@modules/app/components/ErrorState';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
@@ -46,6 +52,7 @@ import {
 import type {CustomerChange} from '@/hooks/administration.hooks';
 import {useNewSupportCounts} from '@/hooks/support.hooks';
 import {useLastShown} from '@/hooks/useLastShown';
+import {useHasOpened} from '@/hooks/useHasOpened';
 import type {Payment, RegistrationRequest} from '@/types/firestore';
 import {toLoadError, toShownError} from '@utils/errors/appError';
 
@@ -57,13 +64,18 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
     const isPhone = useMediaQuery(theme.breakpoints.down('sm'));
     const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
     const adminId = useAppSelector(selectUser)?.uid;
-    const closeRouteDialog = useCloseRouteDialog(`/administration/${tab}`);
+    // The period or the filters of the page stay while a window is open over it.
+    const {search: address} = useLocation();
+    const closeRouteDialog = useCloseRouteDialog(`/administration/${tab}${address}`);
 
     const requestsQuery = usePendingRequests();
     const organizationsQuery = useOrganizations();
     const queries = [requestsQuery, organizationsQuery];
-    const {data: newMessages} = useNewSupportCounts();
-    const newMessageCount = newMessages ? newMessages.problem + newMessages.question + newMessages.idea : 0;
+    const supportQuery = useNewSupportCounts();
+    const {today, period, periodAddress, isShowingPayments, paymentTotals, paymentList, customers, counts, attention, newMessageCount} = useAdministrationOverview(tab, {
+        organizations: organizationsQuery.data, requests: requestsQuery.data, support: supportQuery.data,
+    });
+    const hasShownPayments = useHasOpened(isShowingPayments);
 
     const approve = useApproveRequest();
     const decline = useDeclineRequest();
@@ -80,7 +92,6 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
     const requests = useMemo(
         () => (requestsQuery.data ?? []).toSorted((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '')), [requestsQuery.data]
     );
-    const customers = useMemo(() => toCustomers(organizationsQuery.data ?? [], [], []), [organizationsQuery.data]);
     const takenSlugs = useMemo(() => customers.map(({organization}) => organization.slug), [customers]);
     const unwelcomed = useMemo(() => customers.filter(needsWelcome), [customers]);
     const planRequests = getPlanRequests(customers);
@@ -94,7 +105,7 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
         () => customers.map(({organization}) => organization).filter(({id}) => id === openId), [customers, openId]
     );
     const {owners, payments} = useCustomerAccounts(openOrganizations);
-    const opened = useMemo(() => toCustomers(openOrganizations, owners, payments)[0], [openOrganizations, owners, payments]);
+    const opened = useMemo(() => toCustomers(openOrganizations, owners, payments, today)[0], [openOrganizations, owners, payments, today]);
     const viewed = customerId ? opened : undefined;
     const viewedPlan = organizationId && opened?.organization.requestedPlan ? opened : undefined;
     // An approved request leaves the list before its email is sent, and a dialog keeps its text while it closes.
@@ -161,7 +172,17 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
         setAsked({customer, action, payment});
     };
 
+    const openCustomer = ({organization}: Customer) => navigate(tab === 'overview'
+        ? `/administration/overview/customers/${organization.id}/details${address}`
+        : `/administration/customers/${organization.id}/details${tab === 'customers' ? address : ''}`);
+
+    const openTab = (value: AdministrationTab) => navigate(`/administration/${value}${value === 'overview' ? periodAddress : ''}`);
+    const periodSelect = tab === 'overview' && (
+        <OverviewPeriodSelect period={period} onChange={(search) => navigate(`/administration/overview${search}`)} />
+    );
+
     const tabs = [
+        {value: 'overview', label: 'Overview', Icon: DashboardOutlined, count: 0},
         {value: 'requests', label: 'Requests', Icon: InboxOutlined, count: openCount},
         {value: 'customers', label: 'Customers', Icon: ApartmentRounded, count: unwelcomed.length},
         {value: 'support', label: 'Support', Icon: SupportAgentOutlined, count: newMessageCount},
@@ -171,20 +192,52 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
         <PageShell>
             <PageHeader
                 // On a phone the bar below has no words, so the title says which page it is.
-                title={isPhone ? tabs.find(({value}) => value === tab)!.label : 'Administration'}
-                onToggleDrawer={toggleDrawer}
-                tools={!isPhone && (
-                    <Box sx={{pb: 1.5}}>
+                title={isPhone && tab !== 'overview' ? tabs.find(({value}) => value === tab)!.label : 'Administration'}
+                // No menu button: the avatar at the top opens the same sidebar.
+                top={(
+                    <AdministrationTopBar
+                        isPhone={isPhone}
+                        customers={customers}
+                        isLoading={!organizationsQuery.data}
+                        attention={attention}
+                        isAttentionIncomplete={[...queries, supportQuery].some(({data}) => !data)}
+                        onOpenCustomer={openCustomer}
+                        onSearchOwners={(search) => navigate(getCustomersPath({}, search))}
+                    />
+                )}
+                action={isPhone && periodSelect}
+                tools={(
+                    <Stack direction='row' spacing={2} sx={{pb: {xs: 0.5, sm: 1.5}, alignItems: 'center', justifyContent: 'space-between'}}>
                         <PillTabs<AdministrationTab>
-                            label='Requests, customers or support'
+                            asStrip
+                            label='Overview, requests, customers or support'
                             tabs={tabs.map(({count, ...entry}) => ({...entry, badge: <CountBadge count={count} />}))}
                             value={tab}
-                            onChange={(value) => navigate(`/administration/${value}`)}
+                            onChange={openTab}
                         />
-                    </Box>
+                        {!isPhone && periodSelect}
+                    </Stack>
                 )}
             />
-            {queries.some(({data, isError}) => !data && isError) ? (
+            {tab === 'overview' ? (
+                <PageScrollArea withNavReserve={isPhone} containerSx={{pt: 1, pb: 3}}>
+                    <OverviewPanel
+                        isPhone={isPhone}
+                        now={today}
+                        period={period}
+                        organizations={organizationsQuery}
+                        requests={requestsQuery}
+                        support={supportQuery}
+                        payments={paymentTotals}
+                        customers={customers}
+                        counts={counts}
+                        attention={attention}
+                        onNavigate={(path) => navigate(path)}
+                        onOpenCustomer={openCustomer}
+                        onOpenPayments={() => navigate(`/administration/overview/payments${address}`)}
+                    />
+                </PageScrollArea>
+            ) : queries.some(({data, isError}) => !data && isError) ? (
                 <ErrorState
                     error={toLoadError(queries.find(({data, error}) => !data && error)?.error, 'load-administration')}
                     onRetry={() => { for (const {refetch} of queries) void refetch(); }}
@@ -222,8 +275,10 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
                     ) : (
                         <CustomersPanel
                             isPhone={isPhone}
+                            now={today}
                             customers={customers}
-                            onOpen={({organization}) => navigate(`/administration/customers/${organization.id}/details`)}
+                            paymentTotals={paymentTotals}
+                            onOpen={openCustomer}
                             onAction={handleAction}
                         />
                     )}
@@ -231,7 +286,7 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
             )}
             <BottomBar<AdministrationTab | 'menu'>
                 items={[
-                    ...tabs.map(({Icon, ...entry}) => ({...entry, icon: entry.value === 'requests' ? <HomeIcon /> : <Icon />})),
+                    ...tabs.map(({Icon, ...entry}) => ({...entry, icon: <Icon />})),
                     {value: 'menu', label: 'Menu', icon: <MenuOutlined />},
                 ]}
                 value={isDrawerOpen ? 'menu' : tab}
@@ -242,7 +297,7 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
                         return;
                     }
                     closeDrawer();
-                    navigate(`/administration/${value}`);
+                    openTab(value);
                 }}
                 isMenuOpen={isDrawerOpen}
             />
@@ -281,6 +336,15 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
                 >
                     {`${lastDeclining.firstName} gets no account and no message. The request leaves this list.`}
                 </ConfirmDialog>
+            )}
+            {hasShownPayments && (
+                <PaymentsReceivedDialog
+                    open={isShowingPayments}
+                    period={period}
+                    source={paymentList}
+                    customerIds={new Set(customers.map(({organization}) => organization.id))}
+                    onClose={closeRouteDialog}
+                />
             )}
             {lastViewed && <CustomerDetailsDialog open={Boolean(viewed)} customer={lastViewed} onClose={closeRouteDialog} onAction={handleAction} />}
             {lastViewedPlan && (

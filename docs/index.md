@@ -282,6 +282,7 @@ src/
 | `/pricing` | Pricing | Yes | … + `PermissionGuard mainOwnerOnly` (the owner who registered the organization) |
 | `/support` | Contact Support | Yes | AuthorizationGuard → DashboardGuard (ungated) |
 | `/support/message` | Contact Support — form | Yes | AuthorizationGuard → DashboardGuard (ungated) |
+| `/administration/overview`, `…/payments`, `…/customers/:customerId/details` | Administration | Yes | AuthorizationGuard → AdministrationGuard (`super_admin`) |
 | `/administration/requests`, `…/:requestId/approve`, `…/:organizationId/plan` | Administration | Yes | AuthorizationGuard → AdministrationGuard (`super_admin`) |
 | `/administration/customers`, `…/:customerId/details` | Administration | Yes | AuthorizationGuard → AdministrationGuard (`super_admin`) |
 | `/administration/support`, `…/:messageId/details` | Administration | Yes | AuthorizationGuard → AdministrationGuard (`super_admin`) |
