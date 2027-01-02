@@ -1,33 +1,7 @@
-import {Box, Stack, Typography} from '@mui/material';
+import {Box} from '@mui/material';
 import {alpha} from '@mui/material/styles';
-import ChevronLeftRounded from '@mui/icons-material/ChevronLeftRounded';
-import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
-import IosShareRounded from '@mui/icons-material/IosShareRounded';
-import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined';
-import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
 
 import {WelcomePanel} from '@modules/authorization/styles/Welcome.styles';
-
-/** A simplified Safari toolbar highlights the control named in the instructions below. */
-export function SafariShareIllustration() {
-    return <Box role='img' aria-label='Safari toolbar with the Share button highlighted'
-        sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-around', p: 1.5,
-            borderRadius: 2, bgcolor: 'grey.200', color: 'grey.700'}}>
-        <ChevronLeftRounded/><ChevronRightRounded/>
-        <Box sx={{display: 'flex', p: 1, color: 'primary.main', border: '2px solid', borderColor: 'primary.main', borderRadius: '50%'}}>
-            <IosShareRounded/>
-        </Box>
-        <MenuBookOutlined/><ContentCopyOutlined/>
-    </Box>;
-}
-
-export function InstallAppIllustration() {
-    return <WelcomePanel sx={{flexDirection: 'column', py: 3, textAlign: 'center'}}>
-        <Box component='img' src='/favicon.svg' alt='' sx={{width: 64, height: 64}}/>
-        <Typography sx={{fontWeight: 600}}>Table Tune</Typography>
-        <Typography variant='body2' color='text.secondary' sx={{overflowWrap: 'anywhere'}}>Install directly from your browser</Typography>
-    </WelcomePanel>;
-}
 
 /** Decorative app grid. The installed shortcut uses the real Table Tune icon. */
 export function HomeScreenIllustration() {
@@ -42,17 +16,4 @@ export function HomeScreenIllustration() {
             </Box>)}
         </Box>
     </WelcomePanel>;
-}
-
-export function IPhoneInstallSteps() {
-    const instructions = ['Tap the Share button, marked above', 'Choose Add to Home Screen.', 'Tap Add.'];
-
-    return <Stack component='ol' spacing={1.25} sx={{p: 0, m: 0, listStyle: 'none'}}>
-        {instructions.map((text, i) => <WelcomePanel as='li' key={text}>
-            <Box component='span' sx={theme => ({width: 24, height: 24, flexShrink: 0, borderRadius: '50%',
-                bgcolor: alpha(theme.palette.primary.main, .25), color: 'primary.light',
-                display: 'grid', placeItems: 'center', fontSize: 13, fontWeight: 600})}>{i + 1}</Box>
-            <Typography variant='body2'>{text}</Typography>
-        </WelcomePanel>)}
-    </Stack>;
 }

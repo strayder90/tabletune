@@ -242,6 +242,8 @@ src/
 | Path | Page | Auth | Guard |
 |------|------|------|-------|
 | `/` | Login (`AuthorizationPage`) | No | None |
+| `/?forgot=1` | [Password recovery](pages/AuthorizationPage.md#password-recovery) | No | None |
+| `/auth/action` | [Email actions](pages/AuthorizationPage.md#email-actions) (`AuthActionPage`) | No | None |
 | `/welcome` | Installation wizard (`WelcomePage`) | No | None |
 | `/venues` | Venues List | Yes | AuthorizationGuard → OnboardingGuard → PermissionGuard (`venues` READ) |
 | `/venues/add` | Venues List (create dialog) | Yes | … + `venues` CREATE |

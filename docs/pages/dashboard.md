@@ -4,6 +4,8 @@
 
 ## Purpose
 
+An idle phone can display a dismissible [installation reminder](welcome.md#installation-after-login) when there is no active event. Operators can also open the guide from Settings.
+
 Main operations overview hub for venue staff. Shows the live operations of the event or of the restaurant at a glance — key metrics
 (reservations, guests, occupancy, VIP tables), a read-only scaled floor preview, and a recent-activity feed — all
 driven by real Firestore data via the `useDashboardOverview` query chain. A venue that is both has the tabs

@@ -1,27 +1,54 @@
 # Page: Login
 
-> Last verified: 2026-09-14
-
 ## Purpose
 
-Provides email/password authentication for staff and administrators. Authenticated users are redirected to `/venues`
-(has venues) or `/onboarding` (no venues). Unauthenticated users see the login form. Also serves as a
-catch-all redirect for unknown routes.
-
-**Route configuration:** `src/modules/routes.tsx:32-35`
+Staff and administrators sign in at `/`. Anyone can request a password link at `/?forgot=1`, including someone who
+opens an expired link in a browser signed into a different account.
 
 ## Route
 
-- **URL:** `/`
-- **Layout:** `AuthorizationLayout` — centered layout with venue logo
-- **Guard:** None (public)
-- **Redirect:** Authenticated users are redirected via the authed-user `useEffect` in `AuthorizationPage.tsx:32-48`,
-  gated by `useOnboardingGate` (`selectHasVenues`) plus `selectIsAuthenticated`. While the gate query is in flight
-  (`hasVenues === null` or `hasVenues && venues === undefined`) the page renders `<LoadingSpinner />` and never
-  navigates; the spinner keeps rendering until the redirect effect fires and navigation unmounts the component (no
-  blank/logo-only frame). Then `navigate('/venues', {replace: true})` when `hasVenues === true` or
-  `navigate('/onboarding', {replace: true})` when `false`. A failed gate query (`isError` with `hasVenues === null`,
-  or persisted `hasVenues === true` + `venues === undefined`) renders `ErrorState` with `onRetry={refetch}`.
+The public login page in `src/modules/routes.tsx` uses `AuthorizationLayout`. After authentication the page waits
+for the profile. Staff go to the dashboard. Owners without venues go to onboarding, owners with one venue go to
+the dashboard, and those with several choose a venue. Recovery bypasses this redirect and leaves the session in place.
+
+## Password recovery
+
+**Forgot password?** opens a separate form at `/?forgot=1`. Enter a real mailbox and choose **Send reset link**.
+People with a team username should ask their manager for help. TableTune never sends to a stored synthetic
+team address or the reserved legacy domain. An address ending in `.org` can also be a real owner's mailbox.
+
+`useRecoveryForm` validates the address before calling `sendRecoveryEmail` in `src/services/passwordRecovery.ts`.
+It makes one Firebase Auth request per valid submission to a non-reserved address. The continuation is
+`/?flow=recovery` on this origin, or `/welcome?flow=onboarding` when the form was opened from an expired setup link. There is no account lookup or automatic retry. Unknown and disabled accounts get
+the same conditional notice as successful requests. **Resend reset link** makes a new request. After a network
+error, check the inbox before retrying. **Back to login** returns to `/` and resumes normal session routing.
+
+The login form, the recovery form and `/auth/action` stand on `CurvedBackdrop` with `curvedBackgroundSx`, the same background as the
+[welcome page](welcome.md) and the page of a paused organization.
+
+The emulator test in `e2e/password-recovery.spec.ts` checks recovery, old and new credentials, failed requests and resending.
+
+## Email actions
+
+`/auth/action` is public. `src/emailActionEntry.ts` removes the query from the address bar before the router starts.
+Reloading loses the in-memory link. Reopen the original email if the link is still valid. The app checks the code
+with Firebase and shows the returned email as read-only. Opening a link alone never submits the change.
+
+For `resetPassword`, enter the same password twice. The form requires at least 8 characters with uppercase and
+lowercase ASCII letters, a digit, and ASCII punctuation. The button stays disabled until every check passes.
+Firebase may reject a password under its own policy. The minimum length is
+`MIN_PASSWORD_LENGTH` in `src/constants/password.ts`, shared with login, Settings and Staff. Those ask for the length only.
+
+First-time setup offers the [installation guide](welcome.md) after success unless the app is already running
+standalone. Recovery offers **Continue to login**. Neither action automatically signs in the recipient.
+The [email configuration guide](../../email-templates/README.md) explains how the page chooses the wording.
+
+The handler also supports `verifyEmail`, `recoverEmail`, `verifyAndChangeEmail` and `revertSecondFactorAddition`.
+The code must match the requested operation. The user confirms before the app applies it.
+If the initial check fails offline, retry the check. For invalid or expired links, open the latest message.
+**Request a new password link** opens the form above. For the link of a new customer it adds `&flow=onboarding`, so the
+next email leads to the first-time setup again. When the result of saving is uncertain, check
+the account before trying again.
 
 ## User
 
@@ -83,8 +110,7 @@ create team accounts.
 8. **Post-login redirect:** `useLoginActions` navigates to the path stored in `location.state.from` (set by
    `AuthorizationGuard`), or `/dashboard` by default; the authed-user effect immediately re-routes — gated by
    `useOnboardingGate` so no navigation happens until `hasVenues` resolves (`null` → renders `<LoadingSpinner />`)
-9. **Already authenticated:** Redirects via `useEffect` watching `isAuthenticated` + `hasVenues` — `/venues` when the
-   user has venues, otherwise `/onboarding`. While `hasVenues === null` (query pending) the page renders
+9. **Already authenticated** — Normal login follows the [route](#route) above. While the venue gate is pending the page renders
    `<LoadingSpinner />` and never navigates; it keeps rendering `<LoadingSpinner />` until the redirect effect
    navigates and unmounts the component (no blank/logo-only frame). A failed gate query (`isError` when
    `hasVenues === null` or persisted `hasVenues === true` with `venues === undefined`) shows `ErrorState` with Retry
@@ -98,8 +124,7 @@ create team accounts.
 - **Error (venue gate):** authenticated + `useOnboardingGate.isError` + unresolved gate (`hasVenues === null`, or
   persisted `hasVenues === true` with `venues === undefined`) → page-level `ErrorState` with `onRetry={refetch}`
   (Retry re-runs the venues query before any redirect)
-- **Auth — already logged in:** `useEffect` checks `isAuthenticated` on mount and redirects immediately — `/venues`
-  or `/onboarding` per `hasVenues` state
+- **Auth — already logged in** — `/?forgot=1` remains available even when a session is active.
 - **Auth — stale persisted state:** an old login on disk is only a hint for which code to load. Firebase decides, and nothing redirects before it has
 - **Unknown route (`*`):** Caught at `src/modules/routes.tsx:119-122` and redirected to `/`
 

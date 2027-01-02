@@ -15,6 +15,7 @@ Modules under `src/services/` export async functions that read and write named F
 | `registrationRequests.ts` | `registrationRequests`, `organizations`, `users` | `approveRequest`, `declineRequest` |
 | `supportMessages.ts` | `supportMessages`, `users` | `sendSupportMessage`, `watchSupportMessages`, `countNewSupportMessages`, `setSupportMessageStatus`, `deleteSupportMessage` |
 | `identityToolkit.ts` | Identity Toolkit REST | `signUpWithIdentityToolkit`, `deleteAuthAccount`, `sendPasswordEmail` |
+| `passwordRecovery.ts`, `emailAction.ts` | Firebase Auth | `sendRecoveryEmail`, `inspectEmailAction`, `actionFailure` |
 | `events.ts`, `eventFloorMaps.ts` | `events`, `eventFloorMaps` | `createEvent`, `updateEvent`, `getEventFloorMap` |
 | `floorMaps.ts`, `floors.ts` | `floorMaps`, `events`, `eventFloorMaps` | `getFloorMapUsage`, `setActiveFloorMap`, `addSecondFloor` |
 | `reservations.ts`, `tables.ts`, `guests.ts` | `reservations`, `tables`, `guestProfiles` | `createReservationWithTableAssignment`, `getTablesByVenue` |
@@ -22,11 +23,11 @@ Modules under `src/services/` export async functions that read and write named F
 | `activityLogs.ts` | `activity_logs` | `createActivityLog`, `logActivity` |
 
 ## Architecture
-Password emails from `sendPasswordEmail` include the shared `WELCOME_URL` from
-`src/constants/welcome.ts`, currently `https://tabletuneio-staging.web.app/welcome`.
+Administrator password emails from `sendPasswordEmail` use the current origin and `/welcome?flow=onboarding`.
 If Firebase rejects that address with `UNAUTHORIZED_DOMAIN` or `INVALID_CONTINUE_URI`, with or without an explanation behind ` : `,
 the service retries once without it. Other failures propagate without retry.
-Firebase Authentication must authorize the staging domain (Authentication, Settings, Authorized domains) for the Continue link to appear.
+Self-service recovery uses `sendRecoveryEmail` with `/?flow=recovery` on the same origin. It never retries automatically.
+See the [email configuration guide](../../../email-templates/README.md) for deployment checks and the shared action URL.
 
 `useUpdateFloorMap` sends second-floor upgrades from map settings through `addSecondFloor`. The transaction
 rejects an upgrade when the map has disappeared or Floor 2 already exists, protecting concurrent edits.

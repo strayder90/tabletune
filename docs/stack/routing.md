@@ -3,7 +3,9 @@
 ## Overview
 
 Uses React Router DOM 7 with `useRoutes()` via the `RoutesConfig` array in `src/modules/routes.tsx`. Routes are split
-into public login and [welcome](../pages/welcome.md) pages and protected groups; the catch-all redirects unknown paths to `/`.
+into protected groups and public pages for [login and recovery](../pages/AuthorizationPage.md),
+[email actions](../pages/AuthorizationPage.md#email-actions) and [installation](../pages/welcome.md).
+The catch-all redirects unknown paths to `/`.
 
 **This guide is intentionally concise.** The verified, canonical route table — every path, page, and guard — is
 [Documentation Index → Routes](../index.md#routes). The source of truth is `src/modules/routes.tsx`; do not duplicate
@@ -42,7 +44,8 @@ target is itself gated, so a redirect would loop. A denied route renders an inli
 ### Layout notes
 
 - `preloadEntryPage` fetches the code of the first page while Firebase restores the session, at every address: for somebody who is signed in
-  the page at that address (at `/` the dashboard), for a guest the login form and then the dashboard, at `/welcome` the page for invitations.
+  the page at that address (at `/` the dashboard), for a guest the login form and then the dashboard.
+  The public paths `/welcome` and `/auth/action` preload their own pages regardless of the session.
   The guards still control mounting. Each mount keeps the same component even if the preload finishes during rendering
   (`utils/preloadable.tsx`). It brings its own loader and does without `lazy` and `Suspense`: after such a loader React waits 300 ms before
   it shows the page, even if the code came after 20.

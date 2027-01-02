@@ -86,6 +86,13 @@ describe('the code that is fetched before the first page opens', () => {
         expect(loaded).toEqual(['WelcomePage']);
     });
 
+    test.each([true, false])('email links load only the action page (signed in %s)', async signedIn => {
+        storeLogin(signedIn);
+        await preloadEntryPage('/auth/action');
+
+        expect(loaded).toEqual(['AuthActionPage']);
+    });
+
     test('a lost connection does not stop the start of the app', async () => {
         storeLogin(true);
         failing.page = 'Dashboard';

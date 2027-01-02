@@ -23,11 +23,12 @@ beforeEach(() => {
 test('desktop fallback can be completed, backtracked and skipped to login', () => {
     open();
     fireEvent.click(screen.getByRole('button', {name: 'Get started'}));
-    expect(screen.getByText(/browser does not offer installation/)).toBeVisible();
+    expect(screen.getByText('Find the install icon')).toBeVisible();
     fireEvent.click(screen.getByRole('button', {name: 'I have added it'}));
     expect(screen.getByText(/from your desktop/)).toBeVisible();
     fireEvent.click(screen.getByRole('button', {name: 'Back'}));
-    expect(screen.getByText('Step 2 of 3')).toBeVisible();
+    expect(screen.getByRole('dialog', {name: 'Install TableTune'})).toBeVisible();
+    fireEvent.click(screen.getByRole('button', {name: 'Close installation guide'}));
     fireEvent.click(screen.getByRole('link', {name: 'Skip and log in here'}));
     expect(screen.getByRole('heading', {name: 'Login destination'})).toBeVisible();
 });
@@ -37,10 +38,10 @@ test('iPhone embedded browser offers Safari guidance while keeping normal steps 
     open();
     fireEvent.click(screen.getByRole('button', {name: 'Get started'}));
     expect(screen.getByText(/Open this page in Safari/)).toBeVisible();
-    expect(screen.getByText('Choose Add to Home Screen.')).toBeVisible();
+    expect(screen.getByText('Tap Share in Safari')).toBeVisible();
     fireEvent.click(screen.getByRole('button', {name: 'I have added it'}));
     expect(screen.getByText(/from your Home Screen/)).toBeVisible();
-    expect(screen.getByRole('link', {name: 'Need help? Write to us'})).toHaveAttribute('href', expect.stringContaining('mailto:'));
+    expect(screen.getByRole('link', {name: 'Need help? Contact support'})).toHaveAttribute('href', expect.stringContaining('mailto:'));
 });
 
 test.each(['accepted', 'dismissed', 'error'] as const)('handles an early install prompt that is %s', async outcome => {
@@ -51,14 +52,14 @@ test.each(['accepted', 'dismissed', 'error'] as const)('handles an early install
     window.dispatchEvent(event);
     open();
     fireEvent.click(screen.getByRole('button', {name: 'Get started'}));
-    fireEvent.click(screen.getByRole('button', {name: 'Install Table Tune'}));
+    fireEvent.click(screen.getByRole('button', {name: 'Install TableTune'}));
     await waitFor(() => expect(prompt).toHaveBeenCalledOnce());
     if (outcome === 'accepted') {
         expect(await screen.findByText('Step 3 of 3')).toBeVisible();
     } else {
         expect(await screen.findByText(/Installation was not completed/)).toBeVisible();
-        expect(screen.getByText('Step 2 of 3')).toBeVisible();
-        expect(screen.queryByRole('button', {name: 'Install Table Tune'})).not.toBeInTheDocument();
+        expect(screen.getByRole('dialog', {name: 'Install TableTune'})).toBeVisible();
+        expect(screen.queryByRole('button', {name: 'Install TableTune'})).not.toBeInTheDocument();
     }
 });
 
@@ -89,7 +90,7 @@ test('an install event arriving after the page loads becomes available', () => {
     act(() => { window.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), {
         prompt: vi.fn(), userChoice: Promise.resolve({outcome: 'accepted'}),
     })); });
-    expect(screen.getByRole('button', {name: 'Install Table Tune'})).toBeVisible();
+    expect(screen.getByRole('button', {name: 'Install TableTune'})).toBeVisible();
 });
 
 test('a completed installation removes the saved prompt', () => {
@@ -98,8 +99,8 @@ test('a completed installation removes the saved prompt', () => {
     }));
     open();
     fireEvent.click(screen.getByRole('button', {name: 'Get started'}));
-    expect(screen.getByRole('button', {name: 'Install Table Tune'})).toBeVisible();
+    expect(screen.getByRole('button', {name: 'Install TableTune'})).toBeVisible();
     act(() => { window.dispatchEvent(new Event('appinstalled')); });
-    expect(screen.queryByRole('button', {name: 'Install Table Tune'})).not.toBeInTheDocument();
-    expect(screen.getByText(/browser does not offer installation/)).toBeVisible();
+    expect(screen.queryByRole('button', {name: 'Install TableTune'})).not.toBeInTheDocument();
+    expect(screen.getByText('Step 3 of 3')).toBeVisible();
 });

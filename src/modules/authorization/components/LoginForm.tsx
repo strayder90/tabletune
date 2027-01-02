@@ -1,5 +1,6 @@
 import React from 'react';
-import {CircularProgress} from '@mui/material';
+import {Button, CircularProgress} from '@mui/material';
+import {Link} from 'react-router-dom';
 import EmailOutlined from '@mui/icons-material/EmailOutlined';
 import {z} from 'zod';
 
@@ -82,6 +83,10 @@ function LoginForm({serverError, submitLogin}: LoginFormProps): React.JSX.Elemen
             >
                 {isSubmitting ? <><CircularProgress size={20} sx={{color: 'inherit', mr: 1}} /> Log In</> : 'Log In'}
             </SubmitButton>
+            <Button component={Link} to='/?forgot=1' disabled={isSubmitting}
+                sx={{alignSelf: 'center', minHeight: 44, textTransform: 'none'}}>
+                Forgot password?
+            </Button>
         </Form>
     );
 }

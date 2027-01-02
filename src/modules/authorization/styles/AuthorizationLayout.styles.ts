@@ -2,6 +2,7 @@ import {Box} from '@mui/material';
 import {styled} from '@mui/material/styles';
 
 import AppLogo from '@modules/app/components/AppLogo';
+import {curvedBackgroundSx} from '@modules/app/constants/curvedBackgroundSx';
 
 const LayoutRoot = styled(Box)(({theme}) => ({
     minHeight: '100vh',
@@ -9,7 +10,7 @@ const LayoutRoot = styled(Box)(({theme}) => ({
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    background: theme.palette.background.default,
+    ...curvedBackgroundSx(theme),
     padding: theme.spacing(2),
 }));
 

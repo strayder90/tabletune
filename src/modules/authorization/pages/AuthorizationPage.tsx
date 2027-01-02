@@ -1,5 +1,5 @@
 import React, {useEffect} from 'react';
-import {useNavigate} from 'react-router-dom';
+import {useLocation, useNavigate} from 'react-router-dom';
 
 import ErrorState from '@modules/app/components/ErrorState';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
@@ -13,6 +13,9 @@ import {selectVenue} from '@redux/venue/VenueSlice';
 import {useUser} from '@/hooks/users.hooks';
 import {isAccountOff, isStaffRole} from '@utils/roleUtils';
 import {toLoadError} from '@utils/errors/appError';
+import {preloadable} from '@utils/preloadable';
+
+const RecoveryForm = preloadable(() => import('@modules/authorization/components/RecoveryForm'), <LoadingSpinner inline />);
 
 function AuthorizationPage(): React.JSX.Element {
     const isAuthenticated: boolean = useAppSelector(selectIsAuthenticated);
@@ -22,6 +25,8 @@ function AuthorizationPage(): React.JSX.Element {
     const navigate: ReturnType<typeof useNavigate> = useNavigate();
     const dispatch = useAppDispatch();
     const {submitLogin, serverError} = useLoginActions();
+    const {search} = useLocation();
+    const recovering = new URLSearchParams(search).get('forgot') === '1';
 
     // The Firestore profile carries role + venueIds, which routing needs to send
     // org-assigned staff straight to /dashboard instead of onboarding.
@@ -30,7 +35,7 @@ function AuthorizationPage(): React.JSX.Element {
     const skipsOnboarding: boolean = isStaffRole(profile?.role) || isAccountOff(profile);
 
     useEffect(() => {
-        if (!authInitialized || !isAuthenticated) {
+        if (recovering || !authInitialized || !isAuthenticated) {
             return;
         }
 
@@ -72,7 +77,10 @@ function AuthorizationPage(): React.JSX.Element {
         }
 
         navigate('/venues', {replace: true});
-    }, [authInitialized, isAuthenticated, profile, skipsOnboarding, hasVenues, venues, navigate, dispatch]);
+    }, [recovering, authInitialized, isAuthenticated, profile, skipsOnboarding, hasVenues, venues, navigate, dispatch]);
+
+    // An expired action may be opened in a browser signed into a different account.
+    if (recovering) return <RecoveryForm />;
 
     // Don't render the login form at "/" when already authenticated.
     // The useEffect above handles navigation to the correct route.

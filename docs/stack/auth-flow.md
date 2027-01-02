@@ -1,8 +1,10 @@
 # Authentication Flow
 
-> Last verified: 2026-12-29 (start of the session), 2026-11-26 (§Account Security reconciled with the password-only Security page; remainder last audited 2026-11-21)
-
 ## Overview
+
+[Password recovery](../pages/AuthorizationPage.md#password-recovery) stays available with an active session.
+The [email action handler](../pages/AuthorizationPage.md#email-actions) strips the link query before router startup.
+The code identifies the account through Firebase independently of any existing browser session.
 
 Authentication uses Firebase Auth (email/password) synced into Redux via a single `onAuthStateChanged` listener. The flow ensures the app never shows a flash of unauthenticated content before Firebase resolves the user's session. Authorization (roles, venues, permissions) is resolved from Firestore through TanStack Query, not from Redux.
 

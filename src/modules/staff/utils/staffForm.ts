@@ -1,5 +1,6 @@
 import {z} from 'zod';
 
+import {MIN_PASSWORD_LENGTH} from '@/constants/password';
 import type {CreateStaffInput, StaffMember} from '@modules/staff/types';
 import {normalizePhoneNumber} from '@modules/staff/utils/phoneNumber';
 import {getRoleKey, toRoleAssignment} from '@modules/staff/utils/staffRole';
@@ -98,8 +99,8 @@ export function validateForm(state: StaffFormState, isEditMode: boolean, loginDo
 
         if (!state.password) {
             errors.password = 'Password is required';
-        } else if (state.password.length < 8) {
-            errors.password = 'Password must be at least 8 characters';
+        } else if (state.password.length < MIN_PASSWORD_LENGTH) {
+            errors.password = `Password must be at least ${MIN_PASSWORD_LENGTH} characters`;
         }
     }
 

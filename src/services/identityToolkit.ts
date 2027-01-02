@@ -1,5 +1,5 @@
 import {firebaseConfig} from '@/firebase/config';
-import {WELCOME_URL} from '@/constants/welcome';
+import {ONBOARDING_URL} from '@/constants/welcome';
 import {useFirebaseEmulators} from '@/firebase/emulator-config';
 import {FirestoreServiceError} from '@/services/errors';
 
@@ -147,7 +147,7 @@ export async function sendPasswordEmail(email: string): Promise<void> {
     const context = 'Failed to send the password email';
 
     try {
-        await callIdentityToolkit('accounts:sendOobCode', {...payload, continueUrl: WELCOME_URL}, context);
+        await callIdentityToolkit('accounts:sendOobCode', {...payload, continueUrl: ONBOARDING_URL}, context);
     } catch (error) {
         if (!(error instanceof FirestoreServiceError) || error.code !== 'auth/invalid-continue-uri') throw error;
 

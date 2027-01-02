@@ -65,6 +65,7 @@ services:
     volumes:
       - ./src:/usr/src/app/src:ro
       - ./e2e:/usr/src/app/e2e:ro
+      - ./email-templates:/usr/src/app/email-templates:ro
       - ./public:/usr/src/app/public:ro
       - ./index.html:/usr/src/app/index.html:ro
       - ./vite.config.ts:/usr/src/app/vite.config.ts:ro

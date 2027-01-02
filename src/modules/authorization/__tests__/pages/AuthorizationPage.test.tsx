@@ -158,6 +158,20 @@ describe('AuthorizationPage', () => {
         expect(screen.getByLabelText(/email address/i)).toBeInTheDocument();
         expect(screen.getByLabelText(/^password/i)).toBeInTheDocument();
         expect(screen.getByRole('button', {name: /log in/i})).toBeInTheDocument();
+        expect(screen.getByRole('link', {name: 'Forgot password?'})).toHaveAttribute('href', '/?forgot=1');
+    });
+
+    test.each([true, false])('direct recovery is reachable even with another session (signed in %s)', async isAuthenticated => {
+        mockSelectors({authInitialized: true, isAuthenticated});
+        window.history.replaceState(null, '', '/?forgot=1');
+        try {
+            renderPage();
+            expect(await screen.findByRole('button', {name: 'Send reset link'})).toBeEnabled();
+            expect(mockNavigate).not.toHaveBeenCalled();
+            expect(screen.queryByLabelText(/^password/i)).toBeNull();
+        } finally {
+            window.history.replaceState(null, '', '/');
+        }
     });
 
     test('shows validation errors from form state', () => {

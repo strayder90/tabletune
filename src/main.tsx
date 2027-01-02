@@ -1,3 +1,4 @@
+import './emailActionEntry';
 import './session';
 import {StrictMode} from 'react';
 import type {Root} from 'react-dom/client';

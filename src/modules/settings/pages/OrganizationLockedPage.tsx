@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {Box, Button, Container, Stack, Typography} from '@mui/material';
-import {alpha, darken, type Theme} from '@mui/material/styles';
+import {alpha, type Theme} from '@mui/material/styles';
 import {Link} from 'react-router-dom';
 import EmailOutlined from '@mui/icons-material/EmailOutlined';
 import Logout from '@mui/icons-material/Logout';
@@ -23,17 +23,15 @@ import {selectSelectedVenueId} from '@redux/venue/venueSelectors';
 import type {BillingPeriod} from '@/types/firestore';
 import {formButtonSx} from '@utils/mui/formButtonSx';
 import AppLogo from '@modules/app/components/AppLogo';
+import CurvedBackdrop from '@modules/app/components/CurvedBackdrop';
 import ErrorBanner from '@modules/app/components/ErrorBanner';
 import NoticeSnackbar from '@modules/app/components/NoticeSnackbar';
+import {curvedBackgroundSx} from '@modules/app/constants/curvedBackgroundSx';
 import type {Notice} from '@modules/app/types';
 
 const linkSx = {...formButtonSx, px: 2.5, color: 'text.primary', borderColor: 'borderLight'};
 
-const pausedPageSx = ({palette}: Theme) => ({
-    position: 'relative' as const,
-    isolation: 'isolate' as const,
-    background: `radial-gradient(ellipse at 68% 115%, ${alpha(palette.primary.main, 0.13)}, transparent 58%),
-        linear-gradient(135deg, ${darken(palette.background.default, 0.7)}, ${darken(palette.background.default, 0.42)})`,
+const pausedButtonsSx = ({palette}: Theme) => ({
     '& [data-lock-actions] .MuiButton-root': {
         minHeight: {xs: 52, md: 60}, minWidth: {sm: 150, md: 172}, borderRadius: '20px',
         fontSize: {xs: '1rem', md: '1.1rem'}, borderColor: alpha(palette.text.secondary, 0.25),
@@ -47,26 +45,6 @@ const pausedPageSx = ({palette}: Theme) => ({
         '&.Mui-focusVisible': {outline: '2px solid currentColor', outlineOffset: 4},
     },
 });
-
-function PausedBackdrop(): React.JSX.Element {
-    return (
-        <Box component='svg' aria-hidden='true' viewBox='0 0 1080 650' preserveAspectRatio='none'
-            sx={{position: 'absolute', inset: 0, width: '100%', height: '100%', zIndex: -1, pointerEvents: 'none', color: 'primary.main'}}>
-            <defs>
-                <linearGradient id='pause-rim'>
-                    <stop stopColor='currentColor' stopOpacity='.05' />
-                    <stop offset='.7' stopColor='currentColor' />
-                    <stop offset='1' stopColor='currentColor' stopOpacity='.15' />
-                </linearGradient>
-                <path id='pause-curve' d='M-10 164 C85 83 215 112 330 -10 M580 660 C832 510 902 633 1090 425' />
-            </defs>
-            <g stroke='url(#pause-rim)' fill='none'>
-                <use href='#pause-curve' strokeWidth='54' opacity='.45' style={{filter: 'blur(30px)'}} />
-                <use href='#pause-curve' strokeWidth='1.6' />
-            </g>
-        </Box>
-    );
-}
 
 /** What the main owner sees in place of the app after the free trial, or while TableTune has paused the organization. */
 function OrganizationLockedPage(): React.JSX.Element | null {
@@ -94,10 +72,10 @@ function OrganizationLockedPage(): React.JSX.Element | null {
                 minHeight: '100vh', '@supports (height: 100dvh)': {minHeight: '100dvh'},
                 display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 3,
                 pt: 'calc(24px + env(safe-area-inset-top))', pb: 'calc(24px + env(safe-area-inset-bottom))',
-                ...(isPaused && {gap: {xs: 3.5, sm: 5}, ...pausedPageSx(theme)}),
+                ...(isPaused && {gap: {xs: 3.5, sm: 5}, ...curvedBackgroundSx(theme), ...pausedButtonsSx(theme)}),
             })}
         >
-            {isPaused && <PausedBackdrop />}
+            {isPaused && <CurvedBackdrop />}
             {logoutError && <ErrorBanner error={logoutError} />}
 
             <Stack spacing={isPaused ? 2 : 1} sx={{alignItems: 'center', textAlign: 'center'}}>

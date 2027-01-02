@@ -7,6 +7,7 @@ import EventOutlined from '@mui/icons-material/EventOutlined';
 
 import AppBanner from '@modules/app/components/AppBanner';
 import BannerLinkButton from '@modules/app/components/BannerLinkButton';
+import InstallAccess from '@modules/app/components/installation/InstallAccess';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import OverviewHeading from '@modules/app/components/OverviewHeading';
 import OperationsTabs from '@modules/app/components/OperationsTabs';
@@ -144,6 +145,8 @@ function Dashboard(): React.JSX.Element {
                 {/* Overview section — always visible (events/reservations have dedicated pages) */}
                 <Stack spacing={2.5}>
                     <TrialEndingNotice />
+                    {mobile && user?.uid && venueId && !isLoading && !isError && !isLoggingOut && !hasActiveEvent &&
+                        <InstallAccess key={user.uid} reminderFor={user.uid}/>}
                     {showsHeaderRow ? (
                         <Box data-testid='dashboard-header-row' sx={DASHBOARD_COLUMNS_SX}>
                             {/* Only an event has a second column here, for the feed heading. */}
